@@ -44,6 +44,20 @@ public class ShiftResource {
     }
 
     @GET
+    @Path("colleagues")
+    public Response getColleagues(@Context ContainerRequestContext ctx) {
+        Long employeeId = (Long) ctx.getProperty(JwtFilter.EMPLOYEE_ID_PROPERTY);
+        List<EmployeeDto> dtos = em.createQuery(
+                        "SELECT e FROM Employee e WHERE e.id != :eid ORDER BY e.name", Employee.class)
+                .setParameter("eid", employeeId)
+                .getResultList()
+                .stream()
+                .map(EmployeeDto::from)
+                .toList();
+        return Response.ok(dtos).build();
+    }
+
+    @GET
     @Path("shifts/{id}")
     public Response getShift(@PathParam("id") Long id) {
         Shift shift = em.find(Shift.class, id);
