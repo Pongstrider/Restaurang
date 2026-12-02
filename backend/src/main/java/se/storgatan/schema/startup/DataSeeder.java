@@ -5,7 +5,6 @@ import jakarta.ejb.Singleton;
 import jakarta.ejb.Startup;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import jakarta.transaction.Transactional;
 import se.storgatan.schema.auth.PasswordUtil;
 import se.storgatan.schema.entity.Employee;
 
@@ -30,7 +29,6 @@ public class DataSeeder {
     private EntityManager em;
 
     @PostConstruct
-    @Transactional
     public void init() {
         Long count = em.createQuery("SELECT COUNT(e) FROM Employee e", Long.class).getSingleResult();
         if (count > 0) return;

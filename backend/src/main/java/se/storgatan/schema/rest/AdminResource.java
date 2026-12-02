@@ -79,6 +79,7 @@ public class AdminResource {
         shift.setEmployee(employee);
         shift.setStatus(ShiftStatus.ASSIGNED);
         em.persist(shift);
+        em.flush();
 
         return Response.status(Response.Status.CREATED)
                 .entity(ShiftDto.from(shift, Collections.emptyList()))

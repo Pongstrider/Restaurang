@@ -1,0 +1,2 @@
+create-jdbc-connection-pool --datasourceclassname org.h2.jdbcx.JdbcDataSource --restype javax.sql.DataSource --property url=jdbc\:h2\:mem\:schema_db\;DB_CLOSE_DELAY\=-1\;MODE\=MySQL:user=sa:password=sa MySqlPool
+create-jdbc-resource --connectionpoolid MySqlPool jdbc/MySqlPool
