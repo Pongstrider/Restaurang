@@ -5,8 +5,12 @@
              version="3.2">
     <persistence-unit name="default" transaction-type="JTA">
         <jta-data-source>jdbc/MySqlPool</jta-data-source>
+        <class>se.storgatan.schema.entity.Employee</class>
+        <class>se.storgatan.schema.entity.Shift</class>
+        <class>se.storgatan.schema.entity.SwapRequest</class>
+        <class>se.storgatan.schema.entity.Notification</class>
+        <class>se.storgatan.schema.entity.DeviceToken</class>
         <properties>
-            <!-- Automatically creates database tables for your entities during development -->
             <property name="jakarta.persistence.schema-generation.database.action" value="create"/>
         </properties>
     </persistence-unit>
