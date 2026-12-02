@@ -1,0 +1,2 @@
+create-jdbc-connection-pool --datasourceclassname com.mysql.cj.jdbc.MysqlDataSource --restype javax.sql.DataSource --property user=schema:password=schema123:databaseName=schema_db:serverName=mysql:portNumber=3306:useSSL=false:allowPublicKeyRetrieval=true MySqlPool
+create-jdbc-resource --connectionpoolid MySqlPool jdbc/MySqlPool
