@@ -2,6 +2,7 @@ package se.storgatan.schema.ui.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Badge
@@ -21,6 +22,7 @@ import se.storgatan.schema.ui.theme.TextMuted
 
 enum class BottomTab(val label: String, val icon: ImageVector, val route: Any) {
     MY_SHIFTS("Mina pass", Icons.Outlined.CalendarMonth, MyShiftsRoute),
+    CALENDAR("Kalender", Icons.Outlined.DateRange, CalendarRoute),
     AVAILABLE("Lediga pass", Icons.Outlined.SwapHoriz, AvailableShiftsRoute),
     NOTIFICATIONS("Notiser", Icons.Outlined.Notifications, NotificationsRoute),
 }

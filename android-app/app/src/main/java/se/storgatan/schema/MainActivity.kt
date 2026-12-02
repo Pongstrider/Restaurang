@@ -20,6 +20,7 @@ import se.storgatan.schema.data.session.SessionStore
 import se.storgatan.schema.domain.ShiftRepository
 import se.storgatan.schema.ui.navigation.AvailableShiftsRoute
 import se.storgatan.schema.ui.navigation.BottomTab
+import se.storgatan.schema.ui.navigation.CalendarRoute
 import se.storgatan.schema.ui.navigation.LoginRoute
 import se.storgatan.schema.ui.navigation.MyShiftsRoute
 import se.storgatan.schema.ui.navigation.NotificationsRoute
@@ -60,6 +61,7 @@ private fun SchemaApp(session: SessionStore, shiftRepository: ShiftRepository) {
 
     val currentTab = when {
         currentRoute?.contains("MyShiftsRoute") == true -> BottomTab.MY_SHIFTS
+        currentRoute?.contains("CalendarRoute") == true -> BottomTab.CALENDAR
         currentRoute?.contains("AvailableShiftsRoute") == true -> BottomTab.AVAILABLE
         currentRoute?.contains("NotificationsRoute") == true -> BottomTab.NOTIFICATIONS
         else -> null
@@ -85,6 +87,7 @@ private fun SchemaApp(session: SessionStore, shiftRepository: ShiftRepository) {
                     onTabSelected = { tab ->
                         val route = when (tab) {
                             BottomTab.MY_SHIFTS -> MyShiftsRoute as Any
+                            BottomTab.CALENDAR -> CalendarRoute as Any
                             BottomTab.AVAILABLE -> AvailableShiftsRoute as Any
                             BottomTab.NOTIFICATIONS -> NotificationsRoute as Any
                         }

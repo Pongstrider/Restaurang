@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import se.storgatan.schema.ui.screens.available.AvailableShiftsScreen
+import se.storgatan.schema.ui.screens.calendar.CalendarScreen
 import se.storgatan.schema.ui.screens.confirmation.ConfirmationScreen
 import se.storgatan.schema.ui.screens.detail.ShiftDetailScreen
 import se.storgatan.schema.ui.screens.login.LoginScreen
@@ -37,6 +38,12 @@ fun SchemaNavHost(
 
         composable<MyShiftsRoute> {
             MyShiftsScreen(
+                onShiftClick = { shiftId -> navController.navigate(ShiftDetailRoute(shiftId)) },
+            )
+        }
+
+        composable<CalendarRoute> {
+            CalendarScreen(
                 onShiftClick = { shiftId -> navController.navigate(ShiftDetailRoute(shiftId)) },
             )
         }

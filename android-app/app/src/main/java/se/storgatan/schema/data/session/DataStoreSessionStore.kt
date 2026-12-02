@@ -16,6 +16,8 @@ import se.storgatan.schema.domain.Employee
 
 private val Context.dataStore by preferencesDataStore(name = "session")
 
+private val json = Json { ignoreUnknownKeys = true }
+
 class DataStoreSessionStore(
     private val context: Context,
     scope: CoroutineScope,
@@ -36,8 +38,12 @@ class DataStoreSessionStore(
         val token = prefs[tokenKey]
         val empJson = prefs[employeeKey]
         if (token != null && empJson != null) {
-            val stored = Json.decodeFromString<StoredEmployee>(empJson)
-            _state.value = SessionState.LoggedIn(token, stored.toDomain())
+            try {
+                val stored = json.decodeFromString<StoredEmployee>(empJson)
+                _state.value = SessionState.LoggedIn(token, stored.toDomain())
+            } catch (e: Exception) {
+                clear()
+            }
         } else {
             _state.value = SessionState.LoggedOut
         }
@@ -46,7 +52,7 @@ class DataStoreSessionStore(
     override suspend fun save(token: String, employee: Employee) {
         context.dataStore.edit { prefs ->
             prefs[tokenKey] = token
-            prefs[employeeKey] = Json.encodeToString(StoredEmployee.from(employee))
+            prefs[employeeKey] = json.encodeToString(StoredEmployee.from(employee))
         }
         _state.value = SessionState.LoggedIn(token, employee)
     }
