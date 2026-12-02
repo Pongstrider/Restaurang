@@ -44,6 +44,8 @@ enum class Screen {
     Bestallning
 }
 
+enum class TableStatus { Ledig, Upptagen, Attention }
+
 data class CartItem(
     val id: String,
     val title: String,
@@ -65,30 +67,133 @@ data class MenuItemModel(
     val availableTillbehor: List<String> = emptyList()
 )
 
+data class TableInfoModel(
+    val id: Int,
+    val name: String,
+    val seats: String,
+    var statusText: String,
+    var status: TableStatus,
+    var guestCount: Int,
+    var bookingName: String?,
+    var cartItems: List<CartItem>,
+    var sentOrders: List<CartItem>,
+    var drinksSent: Boolean,
+    var foodSent: Boolean,
+    var attentionMessage: String?,
+    var currentCategory: String = "Dryck"
+)
+
 @Composable
 fun RestaurantApp() {
     var currentScreen by remember { mutableStateOf(Screen.BordsOversikt) }
-    var selectedCategory by remember { mutableStateOf("Dryck") }
     var bookingFilter by remember { mutableStateOf("Alla") }
 
-    // Cart state shared across categories (active un-sent items)
-    val cartItems = remember { mutableStateOf(listOf<CartItem>()) }
+    // State for all 12 tables
+    val tables = remember {
+        mutableStateOf(
+            listOf(
+                TableInfoModel(1, "Bord 01", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, emptyList(), emptyList(), false, false, null, "Dryck"),
+                TableInfoModel(2, "Bord 02", "4 platser", "UPPTAGET", TableStatus.Upptagen, 4, "Erik Johansson", emptyList(), emptyList(), true, true, null, "Dryck"),
+                TableInfoModel(3, "Bord 03", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, emptyList(), emptyList(), false, false, null, "Dryck"),
+                TableInfoModel(4, "Bord 04", "4 platser", "NEEDS ATTENTION", TableStatus.Attention, 4, "Anna Andersson", emptyList(), emptyList(), true, true, "Förrätt och varmrätt är klara att hämtas i köket!", "Varmrätt"),
+                TableInfoModel(5, "Bord 05", "4 platser", "UPPTAGET", TableStatus.Upptagen, 4, "Johan Svensson", emptyList(), emptyList(), true, false, null, "Dryck"),
+                TableInfoModel(6, "Bord 06", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, emptyList(), emptyList(), false, false, null, "Dryck"),
+                TableInfoModel(7, "Bord 07", "6 platser", "UPPTAGET", TableStatus.Upptagen, 6, "Sara Nilsson", emptyList(), emptyList(), true, true, null, "Dryck"),
+                TableInfoModel(8, "Bord 08", "4 platser", "LEDIGT", TableStatus.Ledig, 4, null, emptyList(), emptyList(), false, false, null, "Dryck"),
+                TableInfoModel(9, "Bord 09", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, emptyList(), emptyList(), false, false, null, "Dryck"),
+                TableInfoModel(10, "Bord 10", "4 platser", "NEEDS ATTENTION", TableStatus.Attention, 4, "Kalle Karlsson", emptyList(), emptyList(), true, true, "Efterrätt redo att plockas upp i köket!", "Efterrätt"),
+                TableInfoModel(11, "Bord 11", "4 platser", "UPPTAGET", TableStatus.Upptagen, 4, "Maria Olsson", emptyList(), emptyList(), true, false, null, "Dryck"),
+                TableInfoModel(12, "Bord 12", "6 platser", "LEDIGT", TableStatus.Ledig, 6, null, emptyList(), emptyList(), false, false, null, "Dryck")
+            )
+        )
+    }
 
-    // Sent orders (Hela notan)
-    val sentOrders = remember { mutableStateOf(listOf<CartItem>()) }
-
-    var drinksSent by remember { mutableStateOf(false) }
-    var foodSent by remember { mutableStateOf(false) }
+    var activeTableId by remember { mutableStateOf<Int?>(null) }
+    var actionTable by remember { mutableStateOf<TableInfoModel?>(null) }
+    var attentionTable by remember { mutableStateOf<TableInfoModel?>(null) }
+    var showBookingSelect by remember { mutableStateOf<TableInfoModel?>(null) }
     var showHelaNotan by remember { mutableStateOf(false) }
+
+    val activeTable = tables.value.find { it.id == activeTableId } ?: tables.value[3]
 
     val bgBackgroundColor = Color(0xFFF4F3ED)
 
+    // Dialog when clicking a Ledig table
+    if (actionTable != null) {
+        TableActionDialog(
+            table = actionTable!!,
+            onDismiss = { actionTable = null },
+            onSelectBokat = {
+                val tableToEdit = actionTable!!
+                actionTable = null
+                showBookingSelect = tableToEdit
+            },
+            onSelectEjBokat = {
+                val tableToEdit = actionTable!!
+                tables.value = tables.value.map {
+                    if (it.id == tableToEdit.id) {
+                        it.copy(status = TableStatus.Upptagen, statusText = "UPPTAGET", bookingName = "Walk-in")
+                    } else it
+                }
+                actionTable = null
+                activeTableId = tableToEdit.id
+                currentScreen = Screen.Bestallning
+            }
+        )
+    }
+
+    // Dialog for selecting from booking list
+    if (showBookingSelect != null) {
+        BookingSelectDialog(
+            table = showBookingSelect!!,
+            onDismiss = { showBookingSelect = null },
+            onSelectBooking = { guestName, guests ->
+                val tableToEdit = showBookingSelect!!
+                tables.value = tables.value.map {
+                    if (it.id == tableToEdit.id) {
+                        it.copy(status = TableStatus.Upptagen, statusText = "UPPTAGET", bookingName = guestName, guestCount = guests)
+                    } else it
+                }
+                showBookingSelect = null
+                activeTableId = tableToEdit.id
+                currentScreen = Screen.Bestallning
+            }
+        )
+    }
+
+    // Dialog when clicking an Attention table
+    if (attentionTable != null) {
+        AttentionDialog(
+            table = attentionTable!!,
+            onDismiss = { attentionTable = null },
+            onOpenBestallning = {
+                val tableToEdit = attentionTable!!
+                attentionTable = null
+                activeTableId = tableToEdit.id
+                currentScreen = Screen.Bestallning
+            },
+            onMarkAsPickedUp = {
+                val tableToEdit = attentionTable!!
+                tables.value = tables.value.map {
+                    if (it.id == tableToEdit.id) {
+                        it.copy(status = TableStatus.Upptagen, statusText = "UPPTAGET", attentionMessage = null)
+                    } else it
+                }
+                attentionTable = null
+            }
+        )
+    }
+
     if (showHelaNotan) {
         HelaNotanDialog(
-            sentItems = sentOrders.value,
+            table = activeTable,
             onDismiss = { showHelaNotan = false },
             onRemoveItem = { itemId ->
-                sentOrders.value = sentOrders.value.filter { it.id != itemId }
+                tables.value = tables.value.map { t ->
+                    if (t.id == activeTable.id) {
+                        t.copy(sentOrders = t.sentOrders.filter { it.id != itemId })
+                    } else t
+                }
             }
         )
     }
@@ -135,48 +240,81 @@ fun RestaurantApp() {
                 BordsOversiktScreen(
                     bookingFilter = bookingFilter,
                     onFilterChange = { bookingFilter = it },
-                    onTableClick = { currentScreen = Screen.Bestallning }
+                    tables = tables.value,
+                    onTableClick = { table ->
+                        when (table.status) {
+                            TableStatus.Ledig -> {
+                                actionTable = table
+                            }
+                            TableStatus.Upptagen -> {
+                                activeTableId = table.id
+                                currentScreen = Screen.Bestallning
+                            }
+                            TableStatus.Attention -> {
+                                attentionTable = table
+                            }
+                        }
+                    }
                 )
             } else {
                 BestallningScreen(
-                    selectedCategory = selectedCategory,
-                    onCategoryChange = { selectedCategory = it },
-                    onBackToTables = { currentScreen = Screen.BordsOversikt },
-                    cartItems = cartItems.value,
-                    onUpdateCart = { cartItems.value = it },
-                    drinksSent = drinksSent,
-                    foodSent = foodSent,
-                    onSendOrder = {
-                        if (cartItems.value.isNotEmpty()) {
-                            val currentSent = sentOrders.value.toMutableList()
-                            for (item in cartItems.value) {
-                                val existingIndex = currentSent.indexOfFirst { it.id == item.id && it.options == item.options }
-                                if (existingIndex >= 0) {
-                                    currentSent[existingIndex] = currentSent[existingIndex].copy(quantity = currentSent[existingIndex].quantity + item.quantity)
-                                } else {
-                                    currentSent.add(item)
-                                }
-                            }
-                            sentOrders.value = currentSent
-                            cartItems.value = emptyList()
+                    table = activeTable,
+                    selectedCategory = activeTable.currentCategory,
+                    onCategoryChange = { newCat ->
+                        tables.value = tables.value.map {
+                            if (it.id == activeTable.id) it.copy(currentCategory = newCat) else it
                         }
-                        // Advance tab automatically
-                        when (selectedCategory) {
+                    },
+                    onBackToTables = { currentScreen = Screen.BordsOversikt },
+                    onUpdateCart = { newCart ->
+                        tables.value = tables.value.map {
+                            if (it.id == activeTable.id) it.copy(cartItems = newCart) else it
+                        }
+                    },
+                    onSendOrder = {
+                        val currentTable = activeTable
+                        val currentSent = currentTable.sentOrders.toMutableList()
+                        for (item in currentTable.cartItems) {
+                            val existingIndex = currentSent.indexOfFirst { it.id == item.id && it.options == item.options }
+                            if (existingIndex >= 0) {
+                                currentSent[existingIndex] = currentSent[existingIndex].copy(quantity = currentSent[existingIndex].quantity + item.quantity)
+                            } else {
+                                currentSent.add(item)
+                            }
+                        }
+
+                        var newDrinksSent = currentTable.drinksSent
+                        var newFoodSent = currentTable.foodSent
+                        var nextCategory = currentTable.currentCategory
+
+                        when (currentTable.currentCategory) {
                             "Dryck" -> {
-                                drinksSent = true
-                                selectedCategory = "Förrätt"
+                                newDrinksSent = true
+                                nextCategory = "Förrätt"
                             }
                             "Förrätt" -> {
-                                foodSent = true
-                                selectedCategory = "Varmrätt"
+                                newFoodSent = true
+                                nextCategory = "Varmrätt"
                             }
                             "Varmrätt" -> {
-                                foodSent = true
-                                selectedCategory = "Efterrätt"
+                                newFoodSent = true
+                                nextCategory = "Efterrätt"
                             }
                             "Efterrätt" -> {
-                                foodSent = true
+                                newFoodSent = true
                             }
+                        }
+
+                        tables.value = tables.value.map {
+                            if (it.id == currentTable.id) {
+                                it.copy(
+                                    sentOrders = currentSent,
+                                    cartItems = emptyList(),
+                                    drinksSent = newDrinksSent,
+                                    foodSent = newFoodSent,
+                                    currentCategory = nextCategory
+                                )
+                            } else it
                         }
                     },
                     onOpenHelaNotan = { showHelaNotan = true }
@@ -187,8 +325,218 @@ fun RestaurantApp() {
 }
 
 @Composable
+fun TableActionDialog(
+    table: TableInfoModel,
+    onDismiss: () -> Unit,
+    onSelectBokat: () -> Unit,
+    onSelectEjBokat: () -> Unit
+) {
+    val darkGreen = Color(0xFF2F4F3E)
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "${table.name} är ledigt",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1D2421)
+                )
+                Text(
+                    text = "Har gästen en befintlig bokning eller är det en drop-in (ej bokat)?",
+                    fontSize = 14.sp,
+                    color = Color.Gray
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = onSelectBokat,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = darkGreen),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Text(text = "Ja, har bokat (välj från bokningslista)", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = onSelectEjBokat,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Text(text = "Nej, ej bokat (Gör bordet upptaget direkt)", color = Color(0xFF1D2421), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun BookingSelectDialog(
+    table: TableInfoModel,
+    onDismiss: () -> Unit,
+    onSelectBooking: (String, Int) -> Unit
+) {
+    val darkGreen = Color(0xFF2F4F3E)
+    val bookings = listOf(
+        BookingItemData("Anna Andersson", "17:30 · 2 gäster", 2),
+        BookingItemData("Sara Nilsson", "18:30 · 6 gäster", 6),
+        BookingItemData("Johan Svensson", "19:00 · 3 gäster", 3)
+    )
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(
+                    text = "Välj bokning för ${table.name}",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1D2421)
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    bookings.forEach { b ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .border(1.dp, Color(0xFFEFEEEA), RoundedCornerShape(12.dp))
+                                .clickable { onSelectBooking(b.name, b.guests) }
+                                .padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(text = b.name, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF1D2421))
+                                Text(text = b.timeAndGuests, fontSize = 12.sp, color = Color.Gray)
+                            }
+                            Text(text = "Välj", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = darkGreen)
+                        }
+                    }
+                }
+
+                OutlinedButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Text(text = "Avbryt", color = Color(0xFF1D2421))
+                }
+            }
+        }
+    }
+}
+
+data class BookingItemData(
+    val name: String,
+    val timeAndGuests: String,
+    val guests: Int
+)
+
+@Composable
+fun AttentionDialog(
+    table: TableInfoModel,
+    onDismiss: () -> Unit,
+    onOpenBestallning: () -> Unit,
+    onMarkAsPickedUp: () -> Unit
+) {
+    val darkGreen = Color(0xFF2F4F3E)
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color(0xFFF9F3DC)
+                ) {
+                    Text(
+                        text = "NEEDS ATTENTION",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF8C6D1F)
+                    )
+                }
+
+                Text(
+                    text = table.name,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1D2421)
+                )
+
+                Text(
+                    text = table.attentionMessage ?: "Order redo att hämtas i köket.",
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF1D2421)
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = onMarkAsPickedUp,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = darkGreen),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Text(text = "Maten är hämtad (Ändra till Upptagen)", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = onOpenBestallning,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp)
+                ) {
+                    Text(text = "Öppna bordets beställning", color = Color(0xFF1D2421), fontWeight = FontWeight.Bold)
+                }
+
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = "Stäng", color = Color.Gray)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun HelaNotanDialog(
-    sentItems: List<CartItem>,
+    table: TableInfoModel,
     onDismiss: () -> Unit,
     onRemoveItem: (String) -> Unit
 ) {
@@ -214,7 +562,7 @@ fun HelaNotanDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Hela notan (Bord 04)",
+                        text = "Hela notan (${table.name} - ${table.bookingName ?: "Gäst"})",
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1D2421)
@@ -234,7 +582,7 @@ fun HelaNotanDialog(
 
                 HorizontalDivider(color = Color(0xFFEFEEEA), thickness = 1.dp)
 
-                if (sentItems.isEmpty()) {
+                if (table.sentOrders.isEmpty()) {
                     Text(
                         text = "Inga beställda varor på notan ännu.",
                         fontSize = 14.sp,
@@ -248,7 +596,7 @@ fun HelaNotanDialog(
                             .heightIn(max = 300.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
-                        sentItems.forEach { item ->
+                        table.sentOrders.forEach { item ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -296,7 +644,7 @@ fun HelaNotanDialog(
 
                 HorizontalDivider(color = Color(0xFFEFEEEA), thickness = 1.dp)
 
-                val grandTotal = sentItems.sumOf { it.price * it.quantity }
+                val grandTotal = table.sentOrders.sumOf { it.price * it.quantity }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -333,7 +681,8 @@ fun HelaNotanDialog(
 fun BordsOversiktScreen(
     bookingFilter: String,
     onFilterChange: (String) -> Unit,
-    onTableClick: () -> Unit
+    tables: List<TableInfoModel>,
+    onTableClick: (TableInfoModel) -> Unit
 ) {
     val darkGreen = Color(0xFF2F4F3E)
 
@@ -373,24 +722,14 @@ fun BordsOversiktScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            SummaryCard(number = "12", label = "Totalt antal bord", modifier = Modifier.weight(1f))
-            SummaryCard(number = "6", label = "Lediga bord", modifier = Modifier.weight(1f))
-            SummaryCard(number = "4", label = "Upptagna bord", modifier = Modifier.weight(1f))
-            SummaryCard(number = "2", label = "Needs attention", modifier = Modifier.weight(1f))
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
+        // Two-pane tablet layout
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
             horizontalArrangement = Arrangement.spacedBy(24.dp)
         ) {
+            // Left Pane: Huvudsalen Table Grid
             Card(
                 modifier = Modifier
                     .weight(1.4f)
@@ -417,7 +756,7 @@ fun BordsOversiktScreen(
                                 color = Color(0xFF1D2421)
                             )
                             Text(
-                                text = "Välj ett ledigt bord för att placera en bokning",
+                                text = "Välj ett bord för att hantera beställning eller bokning",
                                 fontSize = 13.sp,
                                 color = Color.Gray
                             )
@@ -432,21 +771,6 @@ fun BordsOversiktScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    val tables = listOf(
-                        TableInfo("Bord 01", "2 platser", "LEDIGT", TableStatus.Ledig),
-                        TableInfo("Bord 02", "4 platser", "UPPTAGET", TableStatus.Upptagen),
-                        TableInfo("Bord 03", "2 platser", "LEDIGT", TableStatus.Ledig),
-                        TableInfo("Bord 04", "4 platser", "NEEDS ATTENTION", TableStatus.Attention),
-                        TableInfo("Bord 05", "4 platser", "UPPTAGET", TableStatus.Upptagen),
-                        TableInfo("Bord 06", "2 platser", "LEDIGT", TableStatus.Ledig),
-                        TableInfo("Bord 07", "6 platser", "UPPTAGET", TableStatus.Upptagen),
-                        TableInfo("Bord 08", "4 platser", "LEDIGT", TableStatus.Ledig),
-                        TableInfo("Bord 09", "2 platser", "LEDIGT", TableStatus.Ledig),
-                        TableInfo("Bord 10", "4 platser", "NEEDS ATTENTION", TableStatus.Attention),
-                        TableInfo("Bord 11", "4 platser", "UPPTAGET", TableStatus.Upptagen),
-                        TableInfo("Bord 12", "6 platser", "LEDIGT", TableStatus.Ledig),
-                    )
-
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(4),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -454,7 +778,7 @@ fun BordsOversiktScreen(
                         modifier = Modifier.weight(1f)
                     ) {
                         items(tables) { table ->
-                            TableCard(table = table, onClick = onTableClick)
+                            TableCard(table = table, onClick = { onTableClick(table) })
                         }
                     }
 
@@ -471,6 +795,7 @@ fun BordsOversiktScreen(
                 }
             }
 
+            // Right Pane: Bookings & Selected Booking
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -556,72 +881,13 @@ fun BordsOversiktScreen(
                         }
                     }
                 }
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp)
-                    ) {
-                        Text(
-                            text = "VALD BOKNING",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Gray,
-                            letterSpacing = 1.2.sp
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Anna Andersson",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1D2421)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "17:30 · 2 gäster · 60 minuters sittning",
-                            fontSize = 13.sp,
-                            color = Color.Gray
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Välj ett ledigt bord i planlösningen.",
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFF1D2421)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = { /* No-op */ },
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2F4F3E)),
-                            shape = RoundedCornerShape(24.dp)
-                        ) {
-                            Text(text = "Tilldela bord", color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
             }
         }
     }
 }
 
-enum class TableStatus { Ledig, Upptagen, Attention }
-
-data class TableInfo(
-    val name: String,
-    val seats: String,
-    val statusText: String,
-    val status: TableStatus
-)
-
 @Composable
-fun TableCard(table: TableInfo, onClick: () -> Unit) {
+fun TableCard(table: TableInfoModel, onClick: () -> Unit) {
     val bgColor = when (table.status) {
         TableStatus.Ledig -> Color(0xFFE8F2EC)
         TableStatus.Upptagen -> Color(0xFFEFEEEA)
@@ -662,36 +928,6 @@ fun TableCard(table: TableInfo, onClick: () -> Unit) {
                     color = Color(0xFF1D2421)
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun SummaryCard(number: String, label: String, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(20.dp)
-        ) {
-            Text(
-                text = number,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF1D2421)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = label,
-                fontSize = 13.sp,
-                color = Color.Gray,
-                fontWeight = FontWeight.Medium
-            )
         }
     }
 }
@@ -774,13 +1010,11 @@ fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 fun BestallningScreen(
+    table: TableInfoModel,
     selectedCategory: String,
     onCategoryChange: (String) -> Unit,
     onBackToTables: () -> Unit,
-    cartItems: List<CartItem>,
     onUpdateCart: (List<CartItem>) -> Unit,
-    drinksSent: Boolean,
-    foodSent: Boolean,
     onSendOrder: () -> Unit,
     onOpenHelaNotan: () -> Unit
 ) {
@@ -802,13 +1036,13 @@ fun BestallningScreen(
                     category = itemToCustomize!!.category,
                     options = options
                 )
-                val existingIndex = cartItems.indexOfFirst { it.id == newItem.id }
+                val existingIndex = table.cartItems.indexOfFirst { it.id == newItem.id }
                 if (existingIndex >= 0) {
-                    val updated = cartItems.toMutableList()
+                    val updated = table.cartItems.toMutableList()
                     updated[existingIndex] = updated[existingIndex].copy(quantity = updated[existingIndex].quantity + 1)
                     onUpdateCart(updated)
                 } else {
-                    onUpdateCart(cartItems + newItem)
+                    onUpdateCart(table.cartItems + newItem)
                 }
                 itemToCustomize = null
             }
@@ -833,13 +1067,13 @@ fun BestallningScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Bord 04",
+                        text = table.name,
                         fontSize = 28.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF1D2421)
                     )
                     Text(
-                        text = "4 gäster",
+                        text = "${table.guestCount} gäster${if (table.bookingName != null) " · ${table.bookingName}" else ""}",
                         fontSize = 15.sp,
                         color = Color.Gray
                     )
@@ -848,7 +1082,7 @@ fun BestallningScreen(
                         color = Color(0xFFE8F2EC)
                     ) {
                         Text(
-                            text = "Bokat",
+                            text = if (table.bookingName != null) "Bokat" else "Aktivt",
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
@@ -882,7 +1116,7 @@ fun BestallningScreen(
                 StepCard(
                     number = "01",
                     title = "Dryck",
-                    status = if (drinksSent) "Tillagd ✓" else "Pågår",
+                    status = if (table.drinksSent) "Tillagd ✓" else "Pågår",
                     isSelected = selectedCategory == "Dryck",
                     modifier = Modifier.weight(1f),
                     onClick = { onCategoryChange("Dryck") }
@@ -986,13 +1220,13 @@ fun BestallningScreen(
                                                 quantity = 1,
                                                 category = item.category
                                             )
-                                            val existingIndex = cartItems.indexOfFirst { it.id == newItem.id && it.options.isEmpty() }
+                                            val existingIndex = table.cartItems.indexOfFirst { it.id == newItem.id && it.options.isEmpty() }
                                             if (existingIndex >= 0) {
-                                                val updated = cartItems.toMutableList()
+                                                val updated = table.cartItems.toMutableList()
                                                 updated[existingIndex] = updated[existingIndex].copy(quantity = updated[existingIndex].quantity + 1)
                                                 onUpdateCart(updated)
                                             } else {
-                                                onUpdateCart(cartItems + newItem)
+                                                onUpdateCart(table.cartItems + newItem)
                                             }
                                         }
                                     }
@@ -1051,13 +1285,13 @@ fun BestallningScreen(
                             }
 
                             Text(
-                                text = "Bord 04 · 4 gäster",
+                                text = "${table.name} · ${table.guestCount} gäster",
                                 fontSize = 13.sp,
                                 color = Color.Gray
                             )
 
                             // Feedback banner if drinks sent
-                            if (drinksSent && selectedCategory == "Förrätt") {
+                            if (table.drinksSent && selectedCategory == "Förrätt") {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = Color(0xFFE8F2EC)
@@ -1073,7 +1307,7 @@ fun BestallningScreen(
                             }
 
                             // Feedback banner if food sent
-                            if (foodSent && selectedCategory != "Förrätt" && selectedCategory != "Dryck") {
+                            if (table.foodSent && selectedCategory != "Förrätt" && selectedCategory != "Dryck") {
                                 Surface(
                                     shape = RoundedCornerShape(12.dp),
                                     color = Color(0xFFE8F2EC)
@@ -1090,7 +1324,7 @@ fun BestallningScreen(
 
                             HorizontalDivider(color = Color(0xFFEFEEEA), thickness = 1.dp)
 
-                            if (cartItems.isEmpty()) {
+                            if (table.cartItems.isEmpty()) {
                                 Text(
                                     text = "Inga nya varor i kundvagnen.",
                                     fontSize = 13.sp,
@@ -1101,17 +1335,17 @@ fun BestallningScreen(
                                     verticalArrangement = Arrangement.spacedBy(10.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    cartItems.forEach { cartItem ->
+                                    table.cartItems.forEach { cartItem ->
                                         CartItemRow(
                                             item = cartItem,
                                             onIncrement = {
-                                                val updated = cartItems.map {
+                                                val updated = table.cartItems.map {
                                                     if (it.id == cartItem.id) it.copy(quantity = it.quantity + 1) else it
                                                 }
                                                 onUpdateCart(updated)
                                             },
                                             onDecrement = {
-                                                val updated = cartItems.mapNotNull {
+                                                val updated = table.cartItems.mapNotNull {
                                                     if (it.id == cartItem.id) {
                                                         if (it.quantity > 1) it.copy(quantity = it.quantity - 1) else null
                                                     } else {
@@ -1121,7 +1355,7 @@ fun BestallningScreen(
                                                 onUpdateCart(updated)
                                             },
                                             onRemove = {
-                                                val updated = cartItems.filter { it.id != cartItem.id }
+                                                val updated = table.cartItems.filter { it.id != cartItem.id }
                                                 onUpdateCart(updated)
                                             }
                                         )
@@ -1131,7 +1365,7 @@ fun BestallningScreen(
 
                             HorizontalDivider(color = Color(0xFFEFEEEA), thickness = 1.dp)
 
-                            val totalSum = cartItems.sumOf { it.price * it.quantity }
+                            val totalSum = table.cartItems.sumOf { it.price * it.quantity }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
