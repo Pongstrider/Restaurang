@@ -2,11 +2,9 @@
 
 ## backend/
 Java Payara Jakarta Glassfish projektet.
-Här finns ett simpelt projekt som just nu har en databaskoppling till MariaDB.
-### Databas
-Den här funkar kanske, förutsatt att ni har MariaDB installerat, men den är inte viktig och inte den faktiska databasen vi kommer nyttja.
-Vår Databasgrupp Philip och Giosman kommer skapa en användbar databas och förklara hur den ska användas
-Om ni har frågor, ta upp det med dem.
+Backendprojektet använder för närvarande ingen databas. Kör en ren Maven-byggnad
+(`mvn clean package`) innan driftsättning för att rensa eventuella gamla
+databaskonfigurationer från tidigare byggresultat.
 
 ## android-app/
 Ett simpelt Hello World projekt i Android Studio
