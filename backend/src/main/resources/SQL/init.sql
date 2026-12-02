@@ -1,0 +1,14 @@
+CREATE DATABASE IF NOT EXISTS restaurant_db;
+USE restaurant_db;
+
+CREATE TABLE IF NOT EXISTS meny_ratter (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    namn VARCHAR(100) NOT NULL,
+    pris INT NOT NULL
+    );
+
+CREATE TABLE IF NOT EXISTS bestallningar (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    bord_nr INT NOT NULL,
+    skapad_tid TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
