@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal">
+
+    <!-- Vänster halva (45 %) -->
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="45"
+        android:background="@color/login_bg"
+        android:fillViewport="true">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="40dp"
+            android:paddingEnd="40dp"
+            android:paddingTop="32dp"
+            android:paddingBottom="32dp">
+
+            <se.antonsskafferi.koksvy.ui.common.MaxWidthLinearLayout
+                android:id="@+id/login_column"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:maxWidth="@dimen/login_column_max"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="@dimen/login_logo"
+                    android:layout_height="@dimen/login_logo"
+                    android:background="@drawable/bg_logo_circle"
+                    android:elevation="8dp"
+                    android:fontFamily="@font/playfair_display_bold"
+                    android:gravity="center"
+                    android:text="@string/logo_initials"
+                    android:textColor="@color/white"
+                    android:textSize="22sp" />
+
+                <TextView
+                    style="@style/Text.Bold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:letterSpacing="0.17"
+                    android:text="@string/restaurant_upper"
+                    android:textColor="@color/brand"
+                    android:textSize="11sp" />
+
+                <TextView
+                    style="@style/Text.Serif"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/login_title"
+                    android:textColor="@color/login_title"
+                    android:textSize="38sp" />
+
+                <TextView
+                    style="@style/Text"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/login_subtitle"
+                    android:textColor="@color/login_subtitle"
+                    android:textSize="15sp" />
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:layout_marginTop="32dp"
+                    android:labelFor="@+id/input_username"
+                    android:text="@string/label_username" />
+
+                <EditText
+                    android:id="@+id/input_username"
+                    style="@style/LoginEditText"
+                    android:autofillHints="username"
+                    android:hint="@string/hint_username"
+                    android:imeOptions="actionNext"
+                    android:inputType="text" />
+
+                <TextView
+                    style="@style/FieldLabel"
+                    android:layout_marginTop="18dp"
+                    android:labelFor="@+id/input_password"
+                    android:text="@string/label_password" />
+
+                <EditText
+                    android:id="@+id/input_password"
+                    style="@style/LoginEditText"
+                    android:autofillHints="password"
+                    android:hint="@string/hint_password"
+                    android:imeOptions="actionDone"
+                    android:inputType="textPassword" />
+
+                <TextView
+                    android:id="@+id/button_login"
+                    style="@style/Text.Bold"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/button_height"
+                    android:layout_marginTop="28dp"
+                    android:background="@drawable/bg_button_primary"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/button_login"
+                    android:textColor="@color/white"
+                    android:textSize="15sp" />
+
+                <TextView
+                    style="@style/Text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center"
+                    android:text="@string/login_help"
+                    android:textColor="@color/login_help"
+                    android:textSize="12sp" />
+            </se.antonsskafferi.koksvy.ui.common.MaxWidthLinearLayout>
+        </FrameLayout>
+    </ScrollView>
+
+    <!-- Höger halva: gradient, cirklar och slogan -->
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="55"
+        android:background="@drawable/bg_login_hero"
+        android:clipChildren="true">
+
+        <View
+            android:layout_width="420dp"
+            android:layout_height="420dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="-140dp"
+            android:layout_marginEnd="-120dp"
+            android:background="@drawable/bg_hero_circle" />
+
+        <View
+            android:layout_width="260dp"
+            android:layout_height="260dp"
+            android:layout_gravity="top|end"
+            android:layout_marginTop="-50dp"
+            android:layout_marginEnd="-30dp"
+            android:background="@drawable/bg_hero_circle" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:layout_margin="56dp"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Text.Bold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.24"
+                android:text="@string/koksvy_upper"
+                android:textColor="@color/white"
+                android:textSize="12sp" />
+
+            <TextView
+                style="@style/Text.Serif"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:includeFontPadding="true"
+                android:lineSpacingMultiplier="1.0"
+                android:text="@string/hero_text"
+                android:textColor="@color/white"
+                android:textSize="60sp" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

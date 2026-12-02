@@ -3,13 +3,13 @@ plugins {
 }
 
 android {
-    namespace = "com.example.demo1"
-    compileSdk = 35
+    namespace = "se.antonsskafferi.koksvy"
+    compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.demo1"
-        minSdk = 24
-        targetSdk = 35
+        applicationId = "se.antonsskafferi.koksvy"
+        minSdk = 26
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
@@ -34,6 +34,10 @@ android {
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
+    implementation(libs.androidx.recyclerview)
+    implementation(libs.androidx.lifecycle.viewmodel)
+    implementation(libs.androidx.lifecycle.livedata)
+    implementation(libs.flexbox)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

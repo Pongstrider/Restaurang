@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Liten ruta "Ny beställning" nere till höger, visas i 5 s -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    android:background="@drawable/bg_new_order_toast"
+    android:elevation="6dp"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="14dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="6dp"
+    android:paddingBottom="12dp">
+
+    <TextView
+        style="@style/Text.ExtraBold"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:background="@drawable/bg_logo_circle"
+        android:gravity="center"
+        android:text="!"
+        android:textColor="@color/white"
+        android:textSize="16sp"
+        tools:ignore="HardcodedText" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/text_toast_title"
+            style="@style/Text.Bold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/toast_title"
+            android:textSize="14sp"
+            tools:text="Ny beställning · Bord 2" />
+
+        <TextView
+            android:id="@+id/text_toast_body"
+            style="@style/Text"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textColor="@color/toast_text"
+            android:textSize="12sp"
+            tools:text="Förrätt till kön, huvudrätt och efterrätt senare" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/button_toast_close"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/close"
+        android:padding="9dp"
+        android:src="@drawable/ic_close"
+        android:tint="@color/toast_text" />
+</LinearLayout>

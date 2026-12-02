@@ -1,5 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.Demo1" parent="Theme.AppCompat.DayNight.NoActionBar" />
+    <style name="Theme.Koksvy" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/brand</item>
+        <item name="colorPrimaryVariant">@color/brand_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/brand</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorAccent">@color/brand</item>
+        <!-- Endast android:fontFamily här; app:fontFamily i temat skulle skriva över stilarnas vikter -->
+        <item name="android:fontFamily">@font/dm_sans_regular</item>
+        <item name="android:windowBackground">@color/kitchen_bg</item>
+        <item name="android:statusBarColor">@color/kitchen_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/kitchen_bg</item>
+    </style>
+
+    <!-- Textstilar -->
+    <style name="Text" parent="">
+        <item name="android:fontFamily">@font/dm_sans_regular</item><item name="fontFamily">@font/dm_sans_regular</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="Text.Medium"><item name="android:fontFamily">@font/dm_sans_medium</item><item name="fontFamily">@font/dm_sans_medium</item></style>
+    <style name="Text.SemiBold"><item name="android:fontFamily">@font/dm_sans_semibold</item><item name="fontFamily">@font/dm_sans_semibold</item></style>
+    <style name="Text.Bold"><item name="android:fontFamily">@font/dm_sans_bold</item><item name="fontFamily">@font/dm_sans_bold</item></style>
+    <style name="Text.ExtraBold"><item name="android:fontFamily">@font/dm_sans_extrabold</item><item name="fontFamily">@font/dm_sans_extrabold</item></style>
+    <style name="Text.Serif"><item name="android:fontFamily">@font/playfair_display_bold</item><item name="fontFamily">@font/playfair_display_bold</item></style>
+
+    <!-- Inloggningsfält (bakgrunden bg_field byter kantfärg vid fokus) -->
+    <style name="LoginEditText">
+        <item name="android:background">@drawable/bg_field</item>
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/field_height</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/login_title</item>
+        <item name="android:textColorHint">@color/login_help</item>
+        <item name="android:fontFamily">@font/dm_sans_regular</item><item name="fontFamily">@font/dm_sans_regular</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="FieldLabel" parent="Text.SemiBold">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/login_title</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
 </resources>

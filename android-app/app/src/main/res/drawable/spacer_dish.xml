@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Osynligt mellanrum (14dp) mellan rätterna i lappens rutnät -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+    <size android:width="@dimen/dish_gap" android:height="@dimen/dish_gap" />
+</shape>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Streckad ruta "Utan ändringar" -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/Text.Bold"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dashed_box"
+    android:paddingStart="18dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="14dp"
+    android:paddingBottom="14dp"
+    android:text="@string/no_changes"
+    android:textColor="@color/no_change_text"
+    android:textSize="16sp" />

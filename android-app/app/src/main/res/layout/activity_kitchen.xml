@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/kitchen_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- Röd list: ingen anslutning -->
+        <LinearLayout
+            android:id="@+id/offline_banner"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/offline_height"
+            android:background="@color/offline_bg"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="@dimen/page_margin"
+            android:paddingEnd="20dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_warning"
+                android:tint="@color/white" />
+
+            <TextView
+                style="@style/Text.Bold"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:text="@string/offline"
+                android:textColor="@color/white"
+                android:textSize="14sp" />
+
+            <ImageView
+                android:id="@+id/offline_close"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/close"
+                android:padding="10dp"
+                android:src="@drawable/ic_close"
+                android:tint="@color/white" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/page_margin"
+            android:paddingTop="10dp"
+            android:paddingEnd="@dimen/page_margin">
+
+            <!-- Rubrikrad -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/header_height"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="@dimen/header_logo"
+                    android:layout_height="@dimen/header_logo"
+                    android:background="@drawable/bg_logo_circle"
+                    android:elevation="6dp"
+                    android:fontFamily="@font/playfair_display_bold"
+                    android:gravity="center"
+                    android:text="@string/logo_initials"
+                    android:textColor="@color/white"
+                    android:textSize="17sp" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/Text.Bold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.17"
+                        android:text="@string/koksvy_upper"
+                        android:textColor="@color/brand"
+                        android:textSize="11sp" />
+
+                    <TextView
+                        style="@style/Text.Serif"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:includeFontPadding="true"
+                        android:text="@string/restaurant_name"
+                        android:textColor="@color/header_title"
+                        android:textSize="30sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/button_logout"
+                    style="@style/Text.SemiBold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/logout_height"
+                    android:background="@drawable/bg_outline_button"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="18dp"
+                    android:text="@string/button_logout"
+                    android:textColor="@color/outline_text"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="40dp"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/text_clock"
+                        style="@style/Text.Bold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/header_title"
+                        android:textSize="30sp"
+                        tools:text="19:02" />
+
+                    <TextView
+                        android:id="@+id/text_date"
+                        style="@style/Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp"
+                        tools:text="Onsdag 2 december 2026" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/divider" />
+
+            <!-- Verktygsrad -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/toolbar_margin"
+                android:layout_marginBottom="@dimen/toolbar_margin"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/tab_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/tab_height"
+                    android:background="@drawable/bg_tab"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        style="@style/Text.SemiBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tab_all"
+                        android:textColor="@color/tab_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tab_all_count"
+                        style="@style/Text.SemiBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/bg_tab_chip"
+                        android:gravity="center"
+                        android:minWidth="26dp"
+                        android:paddingStart="7dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="7dp"
+                        android:paddingBottom="4dp"
+                        android:textColor="@color/tab_text"
+                        android:textSize="13sp"
+                        tools:text="5" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/tab_done"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/tab_height"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_tab"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        style="@style/Text.SemiBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tab_done"
+                        android:textColor="@color/tab_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tab_done_count"
+                        style="@style/Text.SemiBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/bg_tab_chip"
+                        android:gravity="center"
+                        android:minWidth="26dp"
+                        android:paddingStart="7dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="7dp"
+                        android:paddingBottom="4dp"
+                        android:textColor="@color/tab_text"
+                        android:textSize="13sp"
+                        tools:text="6" />
+                </LinearLayout>
+
+                <Space
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="end"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/text_count"
+                        style="@style/Text.Bold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/count_text"
+                        android:textSize="14sp"
+                        tools:text="5 att laga" />
+
+                    <TextView
+                        android:id="@+id/text_swipe_hint"
+                        style="@style/Text.Bold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="@string/swipe_hint"
+                        android:textColor="@color/brand_dark"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/text_updated"
+                        style="@style/Text"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/updated_text"
+                        android:textSize="12sp"
+                        tools:text="Senast uppdaterad 19:02" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/divider" />
+
+            <!-- Lista -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/recycler_tickets"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipToPadding="false"
+                    android:overScrollMode="never"
+                    android:paddingTop="@dimen/ticket_spacing"
+                    android:paddingBottom="@dimen/page_margin"
+                    android:scrollbars="none" />
+
+                <TextView
+                    android:id="@+id/text_empty"
+                    style="@style/Text.SemiBold"
+                    android:layout_width="match_parent"
+                    android:layout_height="180dp"
+                    android:layout_marginTop="@dimen/ticket_spacing"
+                    android:background="@drawable/bg_empty_ticket"
+                    android:gravity="center"
+                    android:textColor="@color/empty_text"
+                    android:textSize="18sp"
+                    android:visibility="gone"
+                    tools:text="@string/empty_all" />
+            </FrameLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Rutor "Ny beställning" (högst 3, staplade nere till höger) -->
+    <LinearLayout
+        android:id="@+id/toast_container"
+        android:layout_width="@dimen/toast_width"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="28dp"
+        android:layout_marginBottom="28dp"
+        android:animateLayoutChanges="true"
+        android:gravity="bottom"
+        android:orientation="vertical" />
+</FrameLayout>

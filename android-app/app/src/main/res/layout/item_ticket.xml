@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- En lapp = en rättgång för ett bord. Bakgrunden (vänsterkant i rättgångens färg,
+     kant, hörn och glöd) ritas av TicketBackgroundDrawable som sätts i TicketAdapter. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/ticket_spacing">
+
+    <LinearLayout
+        android:id="@+id/ticket_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:elevation="2dp"
+        android:orientation="horizontal"
+        android:paddingStart="32dp"
+        android:paddingTop="@dimen/ticket_pad_v"
+        android:paddingEnd="@dimen/ticket_pad_h"
+        android:paddingBottom="@dimen/ticket_pad_v">
+
+        <!-- Vänster kolumn -->
+        <LinearLayout
+            android:layout_width="@dimen/ticket_left_column"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/text_table"
+                style="@style/Text.ExtraBold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/ticket_title"
+                android:textSize="38sp"
+                tools:text="Bord 7" />
+
+            <TextView
+                android:id="@+id/text_course"
+                style="@style/Text.ExtraBold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_pill"
+                android:paddingStart="14dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="14dp"
+                android:paddingBottom="7dp"
+                android:textColor="@color/white"
+                android:textSize="16sp"
+                tools:backgroundTint="@color/course_huvudratt"
+                tools:text="Huvudrätt" />
+
+            <!-- Steg (✓ Förrätt / ● Huvudrätt / ○ Efterrätt) eller "Endast huvudrätt" -->
+            <LinearLayout
+                android:id="@+id/steps_container"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="vertical" />
+
+            <!-- Bara på Klara -->
+            <LinearLayout
+                android:id="@+id/served_box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_served_box"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="12dp"
+                android:paddingBottom="10dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    style="@style/Text.Bold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/check_mark"
+                    android:textColor="@color/step_done"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/text_served"
+                    style="@style/Text.SemiBold"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="@color/served_text"
+                    android:textSize="13sp"
+                    tools:text="Serveringen meddelad 18:54" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/text_order_number"
+                style="@style/Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:textColor="@color/order_number"
+                android:textSize="13sp"
+                tools:text="#1023" />
+        </LinearLayout>
+
+        <!-- Höger kolumn: rätterna, två kolumner när det får plats -->
+        <com.google.android.flexbox.FlexboxLayout
+            android:id="@+id/dishes_container"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_weight="1"
+            app:alignItems="stretch"
+            app:dividerDrawable="@drawable/spacer_dish"
+            app:showDivider="middle"
+            app:flexDirection="row"
+            app:flexWrap="wrap"
+            app:justifyContent="flex_start" />
+    </LinearLayout>
+</FrameLayout>
