@@ -53,7 +53,8 @@ data class CartItem(
     val price: Int,
     var quantity: Int,
     val category: String,
-    val options: Map<String, String> = emptyMap()
+    val options: Map<String, String> = emptyMap(),
+    val comment: String = ""
 )
 
 data class MenuItemModel(
@@ -275,7 +276,7 @@ fun RestaurantApp() {
                         val currentTable = activeTable
                         val currentSent = currentTable.sentOrders.toMutableList()
                         for (item in currentTable.cartItems) {
-                            val existingIndex = currentSent.indexOfFirst { it.id == item.id && it.options == item.options }
+                            val existingIndex = currentSent.indexOfFirst { it.id == item.id && it.options == item.options && it.comment == item.comment }
                             if (existingIndex >= 0) {
                                 currentSent[existingIndex] = currentSent[existingIndex].copy(quantity = currentSent[existingIndex].quantity + item.quantity)
                             } else {
@@ -617,6 +618,14 @@ fun HelaNotanDialog(
                                             text = item.options.entries.joinToString(" · ") { "${it.key}: ${it.value}" },
                                             fontSize = 11.sp,
                                             color = Color.Gray
+                                        )
+                                    }
+                                    if (item.comment.isNotBlank()) {
+                                        Text(
+                                            text = "Obs: ${item.comment}",
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = Color(0xFFB35900)
                                         )
                                     }
                                     Text(
@@ -1021,20 +1030,21 @@ fun BestallningScreen(
     val darkGreen = Color(0xFF2F4F3E)
     var itemToCustomize by remember { mutableStateOf<MenuItemModel?>(null) }
 
-    // Dialog for options (stekgrad, tillbehör)
+    // Dialog for options (stekgrad, tillbehör, kommentar/allergier)
     if (itemToCustomize != null) {
         CustomizeItemDialog(
             item = itemToCustomize!!,
             onDismiss = { itemToCustomize = null },
-            onConfirm = { options ->
+            onConfirm = { options, comment ->
                 val newItem = CartItem(
-                    id = itemToCustomize!!.id + options.values.joinToString("_"),
+                    id = itemToCustomize!!.id + options.values.joinToString("_") + "_" + comment.hashCode(),
                     title = itemToCustomize!!.title,
                     description = itemToCustomize!!.description,
                     price = itemToCustomize!!.price,
                     quantity = 1,
                     category = itemToCustomize!!.category,
-                    options = options
+                    options = options,
+                    comment = comment
                 )
                 val existingIndex = table.cartItems.indexOfFirst { it.id == newItem.id }
                 if (existingIndex >= 0) {
@@ -1178,25 +1188,25 @@ fun BestallningScreen(
 
                         val itemsList = when (selectedCategory) {
                             "Dryck" -> listOf(
-                                MenuItemModel("d1", "Mineralvatten", "33 cl · naturell eller citron", 35, "Dryck"),
-                                MenuItemModel("d2", "Läsk", "33 cl · välj sort", 39, "Dryck"),
-                                MenuItemModel("d3", "Alkoholfri öl", "33 cl", 55, "Dryck"),
-                                MenuItemModel("d4", "Kaffe", "Bryggkaffe", 32, "Dryck"),
-                                MenuItemModel("d5", "Husets lemonad", "Citron · mynta · sodavatten", 45, "Dryck")
+                                MenuItemModel("d1", "Mineralvatten", "33 cl · naturell eller citron", 35, "Dryck", true),
+                                MenuItemModel("d2", "Läsk", "33 cl · välj sort", 39, "Dryck", true),
+                                MenuItemModel("d3", "Alkoholfri öl", "33 cl", 55, "Dryck", true),
+                                MenuItemModel("d4", "Kaffe", "Bryggkaffe", 32, "Dryck", true),
+                                MenuItemModel("d5", "Husets lemonad", "Citron · mynta · sodavatten", 45, "Dryck", true)
                             )
                             "Förrätt" -> listOf(
-                                MenuItemModel("f1", "Toast Skogen", "Räkor · dill · smörstekt bröd", 145, "Förrätt"),
-                                MenuItemModel("f2", "Dagens soppa", "Serveras med bröd", 125, "Förrätt")
+                                MenuItemModel("f1", "Toast Skogen", "Räkor · dill · smörstekt bröd", 145, "Förrätt", true),
+                                MenuItemModel("f2", "Dagens soppa", "Serveras med bröd", 125, "Förrätt", true)
                             )
                             "Varmrätt" -> listOf(
                                 MenuItemModel("v1", "Grillad oxfilé", "Potatisgratäng · rödvinssås", 349, "Varmrätt", true, listOf("Rare", "Medium", "Well-done"), listOf("Potatisgratäng", "Pommes frites", "Rostat ris")),
                                 MenuItemModel("v2", "Ugnsbakad röding", "Potatis · citronsås", 289, "Varmrätt", true, emptyList(), listOf("Kokt potatis", "Sötpotatispuré")),
-                                MenuItemModel("v3", "Svamprisotto", "Kantareller · parmesan · örter", 195, "Varmrätt")
+                                MenuItemModel("v3", "Svamprisotto", "Kantareller · parmesan · örter", 195, "Varmrätt", true)
                             )
                             "Efterrätt" -> listOf(
-                                MenuItemModel("e1", "Chokladfondant", "Serveras med vaniljglass", 115, "Efterrätt"),
-                                MenuItemModel("e2", "Crème brûlée", "Klassisk vaniljkräm", 105, "Efterrätt"),
-                                MenuItemModel("e3", "Vaniljglass med bär", "Svenska sommarbär", 85, "Efterrätt")
+                                MenuItemModel("e1", "Chokladfondant", "Serveras med vaniljglass", 115, "Efterrätt", true),
+                                MenuItemModel("e2", "Crème brûlée", "Klassisk vaniljkräm", 105, "Efterrätt", true),
+                                MenuItemModel("e3", "Vaniljglass med bär", "Svenska sommarbär", 85, "Efterrätt", true)
                             )
                             else -> emptyList()
                         }
@@ -1209,26 +1219,7 @@ fun BestallningScreen(
                                 DetailedMenuItemRow(
                                     item = item,
                                     onAdd = {
-                                        if (item.hasOptions) {
-                                            itemToCustomize = item
-                                        } else {
-                                            val newItem = CartItem(
-                                                id = item.id,
-                                                title = item.title,
-                                                description = item.description,
-                                                price = item.price,
-                                                quantity = 1,
-                                                category = item.category
-                                            )
-                                            val existingIndex = table.cartItems.indexOfFirst { it.id == newItem.id && it.options.isEmpty() }
-                                            if (existingIndex >= 0) {
-                                                val updated = table.cartItems.toMutableList()
-                                                updated[existingIndex] = updated[existingIndex].copy(quantity = updated[existingIndex].quantity + 1)
-                                                onUpdateCart(updated)
-                                            } else {
-                                                onUpdateCart(table.cartItems + newItem)
-                                            }
-                                        }
+                                        itemToCustomize = item
                                     }
                                 )
                             }
@@ -1270,7 +1261,7 @@ fun BestallningScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Kvitti / Beställning",
+                                    text = "Kvitto / Beställning",
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF1D2421)
@@ -1442,11 +1433,12 @@ fun BestallningScreen(
 fun CustomizeItemDialog(
     item: MenuItemModel,
     onDismiss: () -> Unit,
-    onConfirm: (Map<String, String>) -> Unit
+    onConfirm: (Map<String, String>, String) -> Unit
 ) {
     val darkGreen = Color(0xFF2F4F3E)
     var selectedStekgrad by remember { mutableStateOf(item.availableStekgrader.firstOrNull() ?: "") }
     var selectedTillbehor by remember { mutableStateOf(item.availableTillbehor.firstOrNull() ?: "") }
+    var commentText by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -1463,7 +1455,7 @@ fun CustomizeItemDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "Anpassa: ${item.title}",
+                    text = "Lägg till / Anpassa: ${item.title}",
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF1D2421)
@@ -1510,6 +1502,24 @@ fun CustomizeItemDialog(
                     }
                 }
 
+                Text(
+                    text = "Kommentar / Allergier",
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF1D2421)
+                )
+                OutlinedTextField(
+                    value = commentText,
+                    onValueChange = { commentText = it },
+                    placeholder = { Text("t.ex. Glutenfri, laktosintolerans...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = darkGreen,
+                        unfocusedBorderColor = Color(0xFFDCDAD5)
+                    )
+                )
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Row(
@@ -1528,7 +1538,7 @@ fun CustomizeItemDialog(
                             val options = mutableMapOf<String, String>()
                             if (selectedStekgrad.isNotEmpty()) options["Stekgrad"] = selectedStekgrad
                             if (selectedTillbehor.isNotEmpty()) options["Tillbehör"] = selectedTillbehor
-                            onConfirm(options)
+                            onConfirm(options, commentText)
                         },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(containerColor = darkGreen),
@@ -1570,6 +1580,14 @@ fun CartItemRow(
                     text = optText,
                     fontSize = 11.sp,
                     color = Color.Gray
+                )
+            }
+            if (item.comment.isNotBlank()) {
+                Text(
+                    text = "Obs: ${item.comment}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFFB35900)
                 )
             }
             Text(
