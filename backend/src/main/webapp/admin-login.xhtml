@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="sv"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:f="jakarta.faces.core"
+      xmlns:h="jakarta.faces.html">
+<f:view>
+  <h:head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#cdb18d" />
+    <title>Personalinloggning — Antons Skafferi</title>
+    <link rel="stylesheet" href="styles.css" />
+  </h:head>
+  <h:body>
+    <header class="site-header admin-site-header">
+      <a class="wordmark" href="index.xhtml"><strong>Antons Skafferi</strong></a>
+      <span></span>
+      <a class="booking-link" href="index.xhtml">TILLBAKA</a>
+    </header>
+
+    <main class="admin-login-page">
+      <section class="admin-login-card" aria-labelledby="admin-login-title">
+        <h1 id="admin-login-title">PERSONAL</h1>
+        <p class="admin-login-intro">Logga in för att fortsätta till administrationen.</p>
+        <form class="admin-login-form" id="admin-login-form">
+          <label for="admin-username">
+            Användarnamn
+            <input id="admin-username" name="username" type="text" autocomplete="username" />
+          </label>
+          <label for="admin-password">
+            Lösenord
+            <input id="admin-password" name="password" type="password" autocomplete="current-password" />
+          </label>
+          <button type="submit">LOGGA IN</button>
+        </form>
+        <a class="admin-login-back" href="index.xhtml">Tillbaka till restaurangen</a>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a href="index.xhtml"><strong>Antons Skafferi</strong></a>
+      <span>© Antons Skafferi</span>
+    </footer>
+    <script src="admin-login.js" defer="defer"></script>
+  </h:body>
+</f:view>
+</html>

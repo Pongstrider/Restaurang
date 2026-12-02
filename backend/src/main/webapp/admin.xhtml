@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="sv"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:f="jakarta.faces.core"
+      xmlns:h="jakarta.faces.html">
+<f:view>
+  <h:head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#eeeae2" />
+    <title>Administration — Antons Skafferi</title>
+    <link rel="stylesheet" href="admin.css" />
+  </h:head>
+  <h:body>
+    <div class="admin-app">
+      <aside class="admin-sidebar">
+        <a class="admin-brand" href="index.xhtml">Restaurant<small>ADMINISTRATION</small></a>
+        <nav class="admin-nav" aria-label="Administration">
+          <button type="button" class="is-active" data-admin-view="menus">Menyer</button>
+          <button type="button" data-admin-view="schedule">Schema</button>
+          <button type="button" data-admin-view="inventory">Inventarie</button>
+          <button type="button" data-admin-view="staff">Personal</button>
+          <button type="button" data-admin-view="music">Musik &amp; recensioner</button>
+        </nav>
+        <span class="admin-user">Administratör</span>
+      </aside>
+
+      <main class="admin-main">
+        <section class="admin-view is-visible" id="view-menus" data-view="menus">
+          <h1>Menyer</h1>
+          <div class="admin-panel current-menu">
+            <h2>Aktuell middagsmeny</h2>
+            <p>Gäller tills du publicerar en ny meny.</p>
+          </div>
+          <div class="admin-panel lunch-week-selector" hidden="hidden">
+            <h2>Vecka 49 · 30 nov – 6 dec</h2>
+            <div class="week-days">
+              <button type="button">Mån 30</button><button type="button">Tis 1</button>
+              <button type="button" class="is-selected">Ons 2</button><button type="button">Tor 3</button>
+              <button type="button">Fre 4</button>
+            </div>
+          </div>
+          <div class="admin-tabs" role="tablist" aria-label="Menytyp">
+            <button type="button" role="tab" aria-selected="false" data-menu-type="lunch">Lunch</button>
+            <button type="button" role="tab" aria-selected="true" class="is-selected" data-menu-type="dinner">Middag</button>
+          </div>
+          <div class="menu-admin-grid">
+            <div class="admin-panel menu-dishes-panel">
+              <h2>Sparade rätter</h2>
+              <div id="saved-dishes"></div>
+              <button type="button" class="button button-primary full-button" id="create-dish">+ Skapa ny rätt</button>
+            </div>
+            <div class="admin-panel active-menu-panel">
+              <h2 id="active-menu-title">Middagsmeny · À la carte</h2>
+              <div class="dish-categories" id="dish-categories"></div>
+              <div id="lunch-menu-content" hidden="hidden">
+                <h3 class="lunch-menu-heading">Dagens lunch</h3>
+                <div id="lunch-dishes"></div>
+              </div>
+              <button type="button" class="button button-primary add-lunch-dish" id="add-lunch-dish" hidden="hidden">+ Lägg till rätt</button>
+              <div class="menu-actions" id="dinner-actions">
+                <button type="button" class="button" id="preview-dinner">Förhandsvisa</button>
+                <button type="button" class="button button-primary" id="publish-dinner">Publicera meny</button>
+              </div>
+              <div class="menu-actions" id="lunch-actions" hidden="hidden">
+                <button type="button" class="button" id="preview-lunch">Förhandsvisa</button>
+                <button type="button" class="button button-primary" id="publish-menu">Publicera meny</button>
+              </div>
+            </div>
+          </div>
+          <p class="admin-status" id="menu-status" role="status" hidden="hidden"></p>
+        </section>
+
+        <section class="admin-view" id="view-schedule" data-view="schedule" hidden="hidden">
+          <h1>Schema</h1>
+          <div class="admin-panel schedule-panel">
+            <div class="panel-heading">
+              <h2 id="schedule-week">Vecka 49 · Arbetspass</h2>
+              <div class="week-controls">
+                <button type="button" class="button" id="previous-week">‹ Föregående</button>
+                <button type="button" class="button" id="next-week">Nästa ›</button>
+              </div>
+            </div>
+            <div class="schedule-grid" id="schedule-grid"></div>
+          </div>
+        </section>
+
+        <section class="admin-view" id="view-inventory" data-view="inventory" hidden="hidden">
+          <h1>Inventarie</h1>
+          <div class="inventory-columns">
+            <div class="admin-panel inventory-panel">
+              <h2>Lager</h2>
+              <div id="stock-list"></div>
+              <p class="scroll-hint">Scrolla för fler varor ↓</p>
+              <button type="button" class="button full-button" id="add-ingredient">+ Lägg till ingrediens</button>
+            </div>
+            <div class="admin-panel inventory-panel">
+              <h2>Inköpslista</h2>
+              <div id="shopping-list"></div>
+              <p class="scroll-hint">Scrolla för fler varor ↓</p>
+              <button type="button" class="button full-button" id="add-shopping-item">+ Lägg till vara</button>
+              <button type="button" class="button button-primary full-button" id="finish-shopping">Klart</button>
+            </div>
+          </div>
+          <div class="admin-panel weekly-usage">
+            <div class="panel-heading">
+              <h2>Denna vecka</h2>
+              <button type="button" class="button" id="reset-usage">Nollställ</button>
+            </div>
+            <div class="usage-grid" id="usage-grid"></div>
+          </div>
+          <p class="admin-status" id="inventory-status" role="status" hidden="hidden"></p>
+        </section>
+
+        <section class="admin-view" id="view-staff" data-view="staff" hidden="hidden">
+          <h1>Personal</h1>
+          <div class="admin-panel staff-panel">
+            <h2>Personalregister</h2>
+            <div class="staff-table" role="table" aria-label="Personalregister">
+              <div class="staff-row staff-heading" role="row"><span role="columnheader">Namn</span><span role="columnheader">Konto</span></div>
+              <div class="staff-row" role="row"><span role="cell">Anna Lind</span><span role="cell">Aktivt</span></div>
+              <div class="staff-row" role="row"><span role="cell">Erik Berg</span><span role="cell">Aktivt</span></div>
+              <div class="staff-row" role="row"><span role="cell">Sara Holm</span><span role="cell">Aktivt</span></div>
+              <div class="staff-row" role="row"><span role="cell">Alex Nilsson</span><span role="cell">Aktivt</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="admin-view" id="view-music" data-view="music" hidden="hidden">
+          <h1>Musik &amp; recensioner</h1>
+          <div class="admin-panel music-panel">
+            <div class="panel-heading">
+              <h2>Kommande uppträdanden</h2>
+              <button type="button" class="button" id="add-performance">+ Boka uppträdande</button>
+            </div>
+            <div id="performances"></div>
+          </div>
+          <div class="admin-panel reviews-panel">
+            <h2>Tidigare uppträdanden · Recensioner</h2>
+            <div id="reviews"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="admin-dialog" id="admin-dialog">
+      <form method="dialog" id="admin-dialog-form">
+        <h2 id="dialog-title">Skapa ny</h2>
+        <label id="dialog-label" for="dialog-input">Namn</label>
+        <input id="dialog-input" name="value" required="required" />
+        <div class="dialog-actions">
+          <button type="button" class="button" id="dialog-cancel">Avbryt</button>
+          <button type="submit" class="button button-primary">Spara</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="admin.js" defer="defer"></script>
+  </h:body>
+</f:view>
+</html>
