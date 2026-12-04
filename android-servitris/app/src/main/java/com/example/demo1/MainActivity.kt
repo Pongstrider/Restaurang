@@ -1,6 +1,11 @@
 package com.example.demo1
 
 import android.os.Bundle
+import com.example.demo1.data.DataState
+import com.example.demo1.data.MenuDish
+import com.example.demo1.data.PayaraHttpClient
+import com.example.demo1.data.PayaraMenuRepository
+import com.example.demo1.data.dataRequest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.BorderStroke
@@ -1029,6 +1034,12 @@ fun BestallningScreen(
 ) {
     val darkGreen = Color(0xFF2F4F3E)
     var itemToCustomize by remember { mutableStateOf<MenuItemModel?>(null) }
+    val menuRepository = remember { PayaraMenuRepository(PayaraHttpClient(BuildConfig.RESTAURANT_API_URL)) }
+    var menuRequest by remember { mutableIntStateOf(0) }
+    var menuState by remember { mutableStateOf<DataState<List<MenuDish>>>(DataState.Loading) }
+    LaunchedEffect(menuRequest) {
+        dataRequest { menuRepository.getMenu() }.collect { menuState = it }
+    }
 
     // Dialog for options (stekgrad, tillbehör, kommentar/allergier)
     if (itemToCustomize != null) {
@@ -1178,50 +1189,62 @@ fun BestallningScreen(
                             .fillMaxWidth()
                             .weight(1f)
                     ) {
-                        Text(
-                            text = selectedCategory,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF1D2421)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = selectedCategory,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF1D2421)
+                            )
+                            TextButton(
+                                enabled = menuState !is DataState.Loading,
+                                onClick = {
+                                    itemToCustomize = null
+                                    menuState = DataState.Loading
+                                    menuRequest++
+                                }
+                            ) {
+                                Text(if (menuState is DataState.Error) "Försök igen" else "Hämta om")
+                            }
+                        }
                         Spacer(modifier = Modifier.height(8.dp))
 
-                        val itemsList = when (selectedCategory) {
-                            "Dryck" -> listOf(
-                                MenuItemModel("d1", "Mineralvatten", "33 cl · naturell eller citron", 35, "Dryck", true),
-                                MenuItemModel("d2", "Läsk", "33 cl · välj sort", 39, "Dryck", true),
-                                MenuItemModel("d3", "Alkoholfri öl", "33 cl", 55, "Dryck", true),
-                                MenuItemModel("d4", "Kaffe", "Bryggkaffe", 32, "Dryck", true),
-                                MenuItemModel("d5", "Husets lemonad", "Citron · mynta · sodavatten", 45, "Dryck", true)
+                        when (val state = menuState) {
+                            DataState.Loading -> {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                Text("Hämtar menyn …")
+                            }
+                            is DataState.Error -> Text(
+                                state.message,
+                                color = MaterialTheme.colorScheme.error
                             )
-                            "Förrätt" -> listOf(
-                                MenuItemModel("f1", "Toast Skogen", "Räkor · dill · smörstekt bröd", 145, "Förrätt", true),
-                                MenuItemModel("f2", "Dagens soppa", "Serveras med bröd", 125, "Förrätt", true)
-                            )
-                            "Varmrätt" -> listOf(
-                                MenuItemModel("v1", "Grillad oxfilé", "Potatisgratäng · rödvinssås", 349, "Varmrätt", true, listOf("Rare", "Medium", "Well-done"), listOf("Potatisgratäng", "Pommes frites", "Rostat ris")),
-                                MenuItemModel("v2", "Ugnsbakad röding", "Potatis · citronsås", 289, "Varmrätt", true, emptyList(), listOf("Kokt potatis", "Sötpotatispuré")),
-                                MenuItemModel("v3", "Svamprisotto", "Kantareller · parmesan · örter", 195, "Varmrätt", true)
-                            )
-                            "Efterrätt" -> listOf(
-                                MenuItemModel("e1", "Chokladfondant", "Serveras med vaniljglass", 115, "Efterrätt", true),
-                                MenuItemModel("e2", "Crème brûlée", "Klassisk vaniljkräm", 105, "Efterrätt", true),
-                                MenuItemModel("e3", "Vaniljglass med bär", "Svenska sommarbär", 85, "Efterrätt", true)
-                            )
-                            else -> emptyList()
-                        }
-
-                        LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            items(itemsList) { item ->
-                                DetailedMenuItemRow(
-                                    item = item,
-                                    onAdd = {
-                                        itemToCustomize = item
+                            is DataState.Success -> {
+                                val dishes = state.value.filter { it.category == selectedCategory }
+                                if (dishes.isEmpty()) {
+                                    Text(if (state.value.isEmpty()) "Menyn är tom." else "Inga rätter i kategorin.")
+                                }
+                                LazyColumn(
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    items(dishes, key = { it.id }) { dish ->
+                                        val item = MenuItemModel(
+                                            id = dish.id.toString(),
+                                            title = dish.name,
+                                            description = dish.description,
+                                            price = dish.price,
+                                            category = dish.category,
+                                            hasOptions = true,
+                                            availableStekgrader = dish.temperatures,
+                                            availableTillbehor = dish.sides
+                                        )
+                                        DetailedMenuItemRow(item = item, onAdd = { itemToCustomize = item })
                                     }
-                                )
+                                }
                             }
                         }
                     }

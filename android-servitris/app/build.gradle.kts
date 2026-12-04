@@ -8,6 +8,10 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        val apiUrl = providers.gradleProperty("restaurantApiUrl")
+            .orElse("http://10.0.2.2:8080/restaurang/api/").get()
+        val escapedApiUrl = apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+        buildConfigField("String", "RESTAURANT_API_URL", "\"$escapedApiUrl\"")
         applicationId = "com.example.demo1"
         minSdk = 24
         targetSdk = 35
@@ -35,6 +39,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     packaging {
         resources {
