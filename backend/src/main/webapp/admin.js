@@ -19,20 +19,6 @@
     { title: "Dagens lunch", dish: "Grillad entrecôte" },
     { title: "Vegetarisk", dish: "Svamprisotto" }
   ];
-  const stock = [
-    { name: "Mjölk", value: "25.30" }, { name: "Kött", value: "2.90" },
-    { name: "Potatis", value: "18" }, { name: "Tomater", value: "6" },
-    { name: "Gul lök", value: "8" }
-  ];
-  const shopping = [
-    { name: "Mjölk", value: "20" }, { name: "Kött", value: "3" },
-    { name: "Tomater", value: "4" }, { name: "Ägg", value: "30" }
-  ];
-  const usage = [
-    { name: "Mjölk", value: "40 l" }, { name: "Kött", value: "4 kg" },
-    { name: "Potatis", value: "12 kg" }, { name: "Tomater", value: "8 kg" },
-    { name: "Gul lök", value: "5 kg" }, { name: "Ägg", value: "40 st" }
-  ];
   const performances = [
     { date: "5 dec 2026", day: "Lördag · 19:00", name: "The Midnight Quartet" },
     { date: "9 dec 2026", day: "Onsdag · 19:00", name: "Northern Lights" },
@@ -44,10 +30,33 @@
   const dialogInput = document.getElementById("dialog-input");
   const dialogTitle = document.getElementById("dialog-title");
   const dialogLabel = document.getElementById("dialog-label");
+  const purchaseAmountField = document.getElementById("purchase-amount-field");
+  const purchaseAmountInput = document.getElementById("purchase-amount-input");
   let dialogAction = null;
+  let dialogMode = "";
+  let inventoryDialogPending = false;
   let menuType = "dinner";
   let selectedDay = "Ons 2";
   let week = 49;
+
+  function updateInventoryStatus() {
+    const status = document.getElementById("inventory-status");
+    const message = document.getElementById("inventory-form:inventory-status-message");
+    if (status && message) {
+      status.hidden = !message.textContent.trim();
+    }
+  }
+
+  window.inventoryAjaxStatus = (data) => {
+    if (data.status === "success") {
+      updateInventoryStatus();
+      if (inventoryDialogPending) {
+        dialog.close();
+        inventoryDialogPending = false;
+      }
+    }
+  };
+  updateInventoryStatus();
 
   function showStatus(id, message) {
     const status = document.getElementById(id);
@@ -144,55 +153,6 @@
     }));
   }
 
-  function renderInventory(listId, items) {
-    const container = document.getElementById(listId);
-    container.replaceChildren(...items.map((item) => {
-      const row = document.createElement("div");
-      row.className = "inventory-row";
-      const name = document.createElement("span");
-      name.textContent = item.name;
-      const decrease = document.createElement("button");
-      decrease.type = "button";
-      decrease.className = "icon-button";
-      decrease.textContent = "−";
-      decrease.setAttribute("aria-label", `Minska ${item.name}`);
-      const value = document.createElement("input");
-      value.value = item.value;
-      value.setAttribute("aria-label", `${item.name}, antal`);
-      value.addEventListener("input", () => { item.value = value.value; });
-      const increase = document.createElement("button");
-      increase.type = "button";
-      increase.className = "icon-button";
-      increase.textContent = "+";
-      increase.setAttribute("aria-label", `Öka ${item.name}`);
-      const change = (amount) => {
-        const parsed = Number(item.value);
-        if (Number.isFinite(parsed)) {
-          item.value = String(Math.max(0, parsed + amount));
-          value.value = item.value;
-        }
-      };
-      decrease.addEventListener("click", () => change(-1));
-      increase.addEventListener("click", () => change(1));
-      row.append(name, decrease, value, increase);
-      return row;
-    }));
-  }
-
-  function renderUsage() {
-    const container = document.getElementById("usage-grid");
-    container.replaceChildren(...usage.map((item) => {
-      const card = document.createElement("div");
-      card.className = "usage-item";
-      const name = document.createElement("small");
-      name.textContent = item.name;
-      const value = document.createElement("strong");
-      value.textContent = item.value;
-      card.append(name, value);
-      return card;
-    }));
-  }
-
   function renderPerformances() {
     const container = document.getElementById("performances");
     container.replaceChildren(...performances.map((performance, index) => {
@@ -250,13 +210,33 @@
     }));
   }
 
-  function openDialog(title, label, value, action) {
+  function openDialog(title, label, value, action, mode = "") {
     dialogTitle.textContent = title;
     dialogLabel.textContent = label;
     dialogInput.value = value || "";
     dialogAction = action;
+    dialogMode = mode;
+    purchaseAmountField.hidden = mode !== "purchase";
+    purchaseAmountInput.required = mode === "purchase";
+    purchaseAmountInput.value = "";
     dialog.showModal();
     dialogInput.focus();
+  }
+
+  function submitInventoryDialog(name, amount) {
+    const nameField = document.getElementById("inventory-dialog-form:ingredient-name");
+    const amountField = document.getElementById("inventory-dialog-form:purchase-amount");
+    const buttonId = dialogMode === "ingredient"
+      ? "inventory-dialog-form:add-ingredient"
+      : "inventory-dialog-form:add-purchase";
+    const submitButton = document.getElementById(buttonId);
+    if (!nameField || !amountField || !submitButton) {
+      return;
+    }
+    nameField.value = name;
+    amountField.value = amount || "";
+    inventoryDialogPending = true;
+    submitButton.click();
   }
 
   navButtons.forEach((button) => {
@@ -390,24 +370,12 @@
   }));
 
   document.getElementById("add-ingredient").addEventListener("click", () => {
-    openDialog("Lägg till ingrediens", "Ingrediens", "", (name) => {
-      stock.push({ name, value: "0" });
-      renderInventory("stock-list", stock);
-    });
+    openDialog("Lägg till ingrediens", "Ingrediens", "",
+      (name) => submitInventoryDialog(name, ""), "ingredient");
   });
   document.getElementById("add-shopping-item").addEventListener("click", () => {
-    openDialog("Lägg till vara", "Vara", "", (name) => {
-      shopping.push({ name, value: "1" });
-      renderInventory("shopping-list", shopping);
-    });
-  });
-  document.getElementById("finish-shopping").addEventListener("click", () => {
-    showStatus("inventory-status", "Inköpslistan är markerad som klar.");
-  });
-  document.getElementById("reset-usage").addEventListener("click", () => {
-    usage.forEach((item) => { item.value = "0"; });
-    renderUsage();
-    showStatus("inventory-status", "Veckans förbrukning har nollställts.");
+    openDialog("Lägg till vara", "Vara", "",
+      (name, amount) => submitInventoryDialog(name, amount), "purchase");
   });
 
   document.getElementById("add-performance").addEventListener("click", () => {
@@ -421,7 +389,14 @@
     event.preventDefault();
     const value = dialogInput.value.trim();
     if (value && dialogAction) {
-      dialogAction(value);
+      if (dialogMode === "purchase" && !purchaseAmountInput.checkValidity()) {
+        purchaseAmountInput.reportValidity();
+        return;
+      }
+      dialogAction(value, purchaseAmountInput.value);
+      if (dialogMode === "ingredient" || dialogMode === "purchase") {
+        return;
+      }
     }
     dialog.close();
   });
@@ -430,9 +405,6 @@
   renderSavedDishes();
   renderCategories();
   renderLunchDishes();
-  renderInventory("stock-list", stock);
-  renderInventory("shopping-list", shopping);
-  renderUsage();
   renderPerformances();
   renderReviews();
 })();
