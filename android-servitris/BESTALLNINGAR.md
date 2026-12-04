@@ -4,13 +4,7 @@ Servitrisappen sparar varje skickning som en egen beställning för ett bord och
 
 ## Lokal uppsättning
 
-Använd den befintliga MariaDB-instansen och Payara-domänen enligt [MENY.md](MENY.md). Kör `01-menyschema.sql` och `02-menyimport.sql` vid ny installation. Kör sedan `03-bestallningar.sql` i MariaDB-klienten. Från `android-servitris` i PowerShell kan du köra migreringen så här. Klienten frågar efter lösenordet lokalt.
-
-```powershell
-$db = 'C:\Program Files\MariaDB 13.0\bin\mariadb.exe'
-$sql = (Resolve-Path ../backend/src/main/resources/SQL/03-bestallningar.sql).Path.Replace('\', '/')
-& $db --host=127.0.0.1 --port=3306 --user=root --password --default-character-set=utf8mb4 --abort-source-on-error --execute="SOURCE $sql;"
-```
+Kör den gemensamma filen `backend/src/main/resources/SQL/init.sql` enligt [MENY.md](MENY.md). Filen skapar eller uppgraderar schemat för både meny och beställningar och läser in menyn i samma körning. Använd befintlig MariaDB-instans och Payara-domän.
 
 Migreringen kompletterar databasgruppens `bestallningar`. Äldre orderhuvuden behålls och kan sakna besök. `bord` innehåller 12 bord, `bordsbesok` har en unik nyckel för aktivt bord, `bestallningsrader` lagrar historiska priser och `kokslappar` lagrar kökets status per rättgång. `bestallningsanrop` låser varje request-id under transaktionen och sparar dess koppling till ordern. Samma SQL kan köras igen.
 

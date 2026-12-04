@@ -2,19 +2,19 @@
 
 Servitrisappen hämtar menyn från `GET /restaurang/api/meny` på Payara. Payara läser `restaurant_db` via JDBC-resursen `jdbc/database`.
 
-## Kör schema och menyimport
+## Skapa eller uppgradera databasen
 
 Kör från `android-servitris` i PowerShell. MariaDB frågar efter lösenordet lokalt.
 
 ```powershell
 $db = 'C:\Program Files\MariaDB 13.0\bin\mariadb.exe'
-$sql = (Resolve-Path ../backend/src/main/resources/SQL).Path.Replace('\', '/')
-& $db --host=127.0.0.1 --port=3306 --user=root --password --default-character-set=utf8mb4 --abort-source-on-error --execute="SOURCE $sql/01-menyschema.sql; SOURCE $sql/02-menyimport.sql; SELECT COUNT(*) AS importerade FROM restaurant_db.servitrismeny_import;"
+$sql = (Resolve-Path ../backend/src/main/resources/SQL/init.sql).Path.Replace('\', '/')
+& $db --host=127.0.0.1 --port=3306 --user=root --password --default-character-set=utf8mb4 --abort-source-on-error --execute="SOURCE $sql;"
 ```
 
-`01-menyschema.sql` fungerar för en ny databas och för gruppens tidigare `meny_ratter`. Den skapar kategorier, kompletterar rätterna med beskrivning och kategori och skapar tabeller för stekgrader och tillbehör. Båda alternativtabellerna använder `(ratt_id, namn)` som primärnyckel. Äldre rätter kan ligga kvar utan kategori tills de kategoriseras.
+`init.sql` skapar `restaurant_db` vid behov och fungerar även för en befintlig databas. Den skapar menykategorier, kompletterar rätterna med beskrivning och kategori och skapar tabeller för stekgrader och tillbehör. Båda alternativtabellerna använder `(ratt_id, namn)` som primärnyckel. Äldre rätter kan ligga kvar utan kategori tills de kategoriseras. Samma fil innehåller också schemat för bord, besök, beställningar och kökslappar.
 
-`02-menyimport.sql` läser in de 13 rätterna från `MainActivity.kt` på `layout-framsida`. Tabellen `servitrismeny_import` sparar kopplingen mellan layoutens menykoder och databasens rätt-id. Kör filerna i samma ordning vid omkörning. Importen behåller befintliga priser och känner igen tidigare importerade rätter även efter ett namnbyte. Antalet importerade rätter ska vara 13. En databas med egna rätter kan ha fler rader i `meny_ratter`.
+Filen läser in de 13 rätterna från `MainActivity.kt` på `layout-framsida`. Tabellen `servitrismeny_import` sparar kopplingen mellan layoutens menykoder och databasens rätt-id. Samma fil kan köras igen. Importen behåller befintliga priser och känner igen tidigare importerade rätter även efter ett namnbyte. Antalet importerade rätter ska vara 13. En databas med egna rätter kan ha fler rader i `meny_ratter`.
 
 ## Återskapa Payara-konfigurationen
 
