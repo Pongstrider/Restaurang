@@ -1,32 +1,262 @@
 <!DOCTYPE html>
-<html lang="en"
+<html lang="sv"
       xmlns="http://www.w3.org/1999/xhtml"
       xmlns:f="jakarta.faces.core"
       xmlns:h="jakarta.faces.html">
 <f:view>
   <h:head>
-    <title>MariaDB Message App</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#cdb18d" />
+    <title>Antons Skafferi — Restaurang</title>
+    <link rel="stylesheet" href="styles.css" />
   </h:head>
   <h:body>
-    <h2>Add a Message</h2>
+    <header class="site-header">
+      <button class="menu-toggle" type="button" aria-label="Öppna meny"
+              aria-expanded="false" aria-controls="site-navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <a class="wordmark" href="#top"><strong>Antons Skafferi</strong></a>
+      <a class="booking-link" href="#booking">BOKA BORD</a>
+    </header>
 
-    <h:form>
-      <h:outputLabel for="msgInput" value="Message: " />
-      <h:inputText id="msgInput" value="#{messagelister.newMsg}" />
-      <h:commandButton value="Save" action="#{messagelister.save}" />
-    </h:form>
+    <nav class="site-navigation" id="site-navigation" aria-label="Huvudmeny" hidden="hidden">
+      <a href="#menu">Meny</a>
+      <a href="#entertainment">Underhållning</a>
+      <a href="#booking">Bokning</a>
+      <a class="admin-navigation-link" href="admin-login.xhtml">Personal</a>
+    </nav>
 
-    <h3>Message List from Database:</h3>
-    <h:dataTable value="#{messagelister.messages}" var="m" border="1">
-      <h:column>
-        <f:facet name="header">ID</f:facet>
-        #{m.id}
-      </h:column>
-      <h:column>
-        <f:facet name="header">Message Content</f:facet>
-        #{m.msg}
-      </h:column>
-    </h:dataTable>
+    <main id="top">
+      <section class="menu-page" id="menu" aria-labelledby="page-title">
+        <h1 id="page-title">SÄSONGENS MENY</h1>
+
+        <div class="menu-layout">
+          <aside class="opening-hours" aria-label="Öppettider">
+            <h2>ÖPPETTIDER</h2>
+            <p>Lunch<br />11.00 – 14.00</p>
+            <p>Middag<br />14.00 – 23.00</p>
+          </aside>
+
+          <div class="menus">
+            <nav class="menu-tabs" aria-label="Välj meny">
+              <a class="menu-tab is-active" href="#lunch-menu" data-menu-tab="lunch"
+                 aria-current="true">LUNCH</a>
+              <a class="menu-tab" href="#dinner-menu" data-menu-tab="dinner">MIDDAG</a>
+              <span class="tab-indicator" aria-hidden="true"></span>
+            </nav>
+
+            <section class="menu-section lunch-section" id="lunch-menu" aria-labelledby="lunch-title">
+              <h2 class="section-title" id="lunch-title">Veckans lunch</h2>
+              <div class="menu-list lunch-list">
+                <div class="menu-row">
+                  <span class="menu-day">Måndag</span>
+                  <span class="menu-description">Dagens lunch</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row">
+                  <span class="menu-day">Tisdag</span>
+                  <span class="menu-description">Dagens lunch</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row">
+                  <span class="menu-day">Onsdag</span>
+                  <span class="menu-description">Dagens lunch</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row">
+                  <span class="menu-day">Torsdag</span>
+                  <span class="menu-description">Dagens lunch</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row">
+                  <span class="menu-day">Fredag</span>
+                  <span class="menu-description">Dagens lunch</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+              </div>
+            </section>
+
+            <section class="menu-section dinner-section" id="dinner-menu" aria-labelledby="dinner-title">
+              <h2 class="section-title" id="dinner-title">Middagsmeny</h2>
+              <div class="menu-list dinner-list">
+                <div class="menu-row dinner-row">
+                  <span class="menu-day">Förrätter</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row dinner-row">
+                  <span class="menu-day">Varmrätter</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row dinner-row">
+                  <span class="menu-day">Desserter</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row dinner-row">
+                  <span class="menu-day">Avsmakningsmeny</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row dinner-row">
+                  <span class="menu-day">Dryckespaket</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <section class="entertainment-section" id="entertainment" aria-labelledby="entertainment-title">
+        <div class="entertainment-card" aria-live="polite">
+          <nav class="event-navigation" aria-label="Välj uppträdande">
+            <button type="button" data-event-index="0">&lt; Föregående</button>
+            <button type="button" data-event-index="1" aria-current="true">Idag</button>
+            <button type="button" data-event-index="2">Nästa &gt;</button>
+          </nav>
+          <h2 class="entertainment-title" id="entertainment-title">DAGENS LIVEBAND</h2>
+          <div class="event-image-placeholder" role="img" aria-label="Bild saknas"></div>
+          <div class="event-details" id="event-details">
+            <h3 class="event-name" id="event-name">Bandets namn</h3>
+            <p class="event-date" id="event-date">Speltid meddelas</p>
+            <button class="review-link" id="show-review" type="button" hidden="hidden">
+              Läs recensioner &gt;
+            </button>
+          </div>
+          <div class="review-details" id="review-details" hidden="hidden">
+            <p class="review-rating">Gäst 1 · <span aria-label="5 av 5 stjärnor">★★★★★</span></p>
+            <p class="review-quote">Fantastisk musik och mysig atmosfär!</p>
+            <button class="review-back" id="hide-review" type="button">&lt; Tillbaka</button>
+          </div>
+        </div>
+      </section>
+      <section class="booking-section" id="booking" aria-labelledby="booking-title">
+        <div class="booking-card">
+          <h2 id="booking-title">BOKA BORD</h2>
+          <ol class="booking-progress" aria-label="Bokningssteg" data-current-step="1">
+            <li data-progress-step="1"><span>1. Sällskap</span></li>
+            <li data-progress-step="2"><span>2. Datum &amp; tid</span></li>
+            <li data-progress-step="3"><span>3. Kontakt</span></li>
+          </ol>
+
+          <div class="booking-step" data-booking-step="1">
+            <p class="party-contact-note">För sällskap över 10 personer, vänligen kontakta oss via telefon.</p>
+            <h3>Hur många blir ni?</h3>
+            <div class="guest-counter" role="group" aria-label="Antal personer">
+              <button type="button" id="decrease-guests" aria-label="Färre personer">−</button>
+              <output id="guest-count" aria-live="polite">2</output>
+              <button type="button" id="increase-guests" aria-label="Fler personer">+</button>
+            </div>
+            <p class="guest-unit">personer</p>
+            <p class="booking-hint">Maximalt 10 personer per bokning</p>
+          </div>
+
+          <div class="booking-step" data-booking-step="2" hidden="hidden">
+            <h3 class="calendar-month">December 2026</h3>
+            <div class="calendar" role="group" aria-label="Välj datum i december 2026">
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>Mån</span><span>Tis</span><span>Ons</span><span>Tor</span>
+                <span>Fre</span><span>Lör</span><span>Sön</span>
+              </div>
+              <div class="calendar-days">
+                <span class="calendar-empty"></span>
+                <button type="button" data-date="2026-12-01">1</button>
+                <button type="button" data-date="2026-12-02">2</button>
+                <button type="button" class="is-full" disabled="disabled" aria-label="3 december, fullbokat">3</button>
+                <button type="button" data-date="2026-12-04">4</button>
+                <button type="button" class="is-full" disabled="disabled" aria-label="5 december, fullbokat">5</button>
+                <button type="button" data-date="2026-12-06">6</button>
+                <button type="button" data-date="2026-12-07">7</button>
+                <button type="button" data-date="2026-12-08">8</button>
+                <button type="button" data-date="2026-12-09">9</button>
+                <button type="button" data-date="2026-12-10">10</button>
+                <button type="button" data-date="2026-12-11">11</button>
+                <button type="button" class="is-full" disabled="disabled" aria-label="12 december, fullbokat">12</button>
+                <button type="button" class="is-full" disabled="disabled" aria-label="13 december, fullbokat">13</button>
+                <button type="button" data-date="2026-12-14">14</button>
+                <button type="button" data-date="2026-12-15">15</button>
+                <button type="button" data-date="2026-12-16">16</button>
+                <button type="button" data-date="2026-12-17">17</button>
+                <button type="button" data-date="2026-12-18">18</button>
+                <button type="button" class="is-full" disabled="disabled" aria-label="19 december, fullbokat">19</button>
+                <button type="button" data-date="2026-12-20">20</button>
+                <button type="button" data-date="2026-12-21">21</button>
+                <button type="button" data-date="2026-12-22">22</button>
+                <button type="button" data-date="2026-12-23">23</button>
+                <button type="button" class="is-full" disabled="disabled" aria-label="24 december, fullbokat">24</button>
+                <button type="button" class="is-full" disabled="disabled" aria-label="25 december, fullbokat">25</button>
+                <button type="button" class="is-full" disabled="disabled" aria-label="26 december, fullbokat">26</button>
+                <button type="button" data-date="2026-12-27">27</button>
+                <button type="button" data-date="2026-12-28">28</button>
+                <button type="button" data-date="2026-12-29">29</button>
+                <button type="button" data-date="2026-12-30">30</button>
+                <button type="button" data-date="2026-12-31">31</button>
+              </div>
+            </div>
+            <div class="calendar-legend" aria-label="Kalenderförklaring">
+              <span><i class="legend-available"></i>Vit: Tillgänglig</span>
+              <span><i class="legend-full"></i>Grå: Fullbokad</span>
+              <span><i class="legend-selected"></i>Champagne: Vald</span>
+            </div>
+            <div class="time-picker" id="time-picker" hidden="hidden">
+              <h4>Välj tid</h4>
+              <div class="time-options">
+                <button type="button">17:30</button><button type="button">17:45</button>
+                <button type="button">18:00</button><button type="button">18:15</button>
+                <button type="button">18:30</button><button type="button">18:45</button>
+                <button type="button">19:00</button><button type="button">19:15</button>
+                <button type="button">19:30</button><button type="button">19:45</button>
+                <button type="button">20:00</button><button type="button">20:15</button>
+                <button type="button">20:30</button><button type="button">20:45</button>
+                <button type="button">21:00</button>
+              </div>
+            </div>
+            <p class="booking-hint" id="choose-date-hint">Välj datum för att visa tider</p>
+          </div>
+
+          <div class="booking-step" data-booking-step="3" hidden="hidden">
+            <h3>Dina kontaktuppgifter</h3>
+            <p class="booking-summary" id="booking-summary"></p>
+            <div class="contact-methods" role="group" aria-label="Välj kontaktmetod">
+              <button type="button" data-contact-method="email" aria-pressed="true">Mejladress</button>
+              <button type="button" data-contact-method="phone" aria-pressed="false">Telefonnummer</button>
+            </div>
+            <label class="contact-input-label" for="contact-input">
+              <span id="contact-label">Din mejladress</span>
+              <input id="contact-input" type="email" autocomplete="email" placeholder="Din mejladress" required="required" />
+            </label>
+            <p class="booking-hint" id="confirmation-hint">Bekräftelse skickas via mejl</p>
+            <p class="booking-result" id="booking-result" role="status" hidden="hidden">
+              Detta är en förhandsvisning. Ingen bokning har skickats.
+            </p>
+          </div>
+
+          <div class="booking-actions">
+            <button type="button" class="booking-back" id="booking-back" hidden="hidden">&lt; Tillbaka</button>
+            <button type="button" class="booking-next" id="booking-next" disabled="disabled">FORTSÄTT</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a href="#top"><strong>Antons Skafferi</strong></a>
+      <span>© Antons Skafferi</span>
+    </footer>
+
+    <nav class="section-rail" aria-label="Sidans avsnitt">
+      <a class="rail-link is-active" href="#menu" data-rail-link="menu">
+        <span class="rail-dot" aria-hidden="true"></span><span>Meny</span>
+      </a>
+      <a class="rail-link" href="#entertainment" data-rail-link="entertainment">
+        <span class="rail-dot" aria-hidden="true"></span><span>Underhållning</span>
+      </a>
+      <a class="rail-link" href="#booking" data-rail-link="booking">
+        <span class="rail-dot" aria-hidden="true"></span><span>Bokning</span>
+      </a>
+    </nav>
+
+    <script src="menu.js" defer="defer"></script>
   </h:body>
 </f:view>
 </html>
