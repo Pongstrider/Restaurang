@@ -5,6 +5,8 @@ import com.example.demo1.data.DataState
 import com.example.demo1.data.MenuDish
 import com.example.demo1.data.PayaraHttpClient
 import com.example.demo1.data.PayaraMenuRepository
+import com.example.demo1.data.PayaraOrderRepository
+import java.util.UUID
 import com.example.demo1.data.dataRequest
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -59,7 +61,8 @@ data class CartItem(
     var quantity: Int,
     val category: String,
     val options: Map<String, String> = emptyMap(),
-    val comment: String = ""
+    val comment: String = "",
+    val dishId: Int
 )
 
 data class MenuItemModel(
@@ -118,7 +121,43 @@ fun RestaurantApp() {
     var actionTable by remember { mutableStateOf<TableInfoModel?>(null) }
     var attentionTable by remember { mutableStateOf<TableInfoModel?>(null) }
     var showBookingSelect by remember { mutableStateOf<TableInfoModel?>(null) }
-    var showHelaNotan by remember { mutableStateOf(false) }
+    val orderRepository = remember { PayaraOrderRepository(PayaraHttpClient(BuildConfig.RESTAURANT_API_URL)) }
+    var tableRequest by remember { mutableIntStateOf(0) }
+    var tablesLoading by remember { mutableStateOf(true) }
+    var tablesError by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(currentScreen, tableRequest) {
+        if (currentScreen == Screen.BordsOversikt) {
+            dataRequest { orderRepository.tables() }.collect { result ->
+                when (result) {
+                    DataState.Loading -> {
+                        tablesLoading = true
+                        tablesError = null
+                    }
+                    is DataState.Success -> {
+                        tables.value = tables.value.map { table ->
+                            val current = result.value.firstOrNull { it.number == table.id }
+                            val visit = current?.visit
+                            table.copy(
+                                seats = current?.let { "${it.seats} platser" } ?: table.seats,
+                                status = if (visit == null) TableStatus.Ledig else TableStatus.Upptagen,
+                                statusText = if (visit == null) "LEDIGT" else "UPPTAGET",
+                                guestCount = visit?.guests ?: current?.seats ?: table.guestCount,
+                                bookingName = visit?.guestName,
+                                attentionMessage = null,
+                                currentCategory = if (visit == null) "Dryck" else table.currentCategory
+                            )
+                        }
+                        tablesLoading = false
+                    }
+                    is DataState.Error -> {
+                        tablesError = result.message
+                        tablesLoading = false
+                    }
+                }
+            }
+        }
+    }
 
     val activeTable = tables.value.find { it.id == activeTableId } ?: tables.value[3]
 
@@ -190,20 +229,6 @@ fun RestaurantApp() {
         )
     }
 
-    if (showHelaNotan) {
-        HelaNotanDialog(
-            table = activeTable,
-            onDismiss = { showHelaNotan = false },
-            onRemoveItem = { itemId ->
-                tables.value = tables.value.map { t ->
-                    if (t.id == activeTable.id) {
-                        t.copy(sentOrders = t.sentOrders.filter { it.id != itemId })
-                    } else t
-                }
-            }
-        )
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -243,6 +268,15 @@ fun RestaurantApp() {
 
             // Content based on selected screen
             if (currentScreen == Screen.BordsOversikt) {
+                if (tablesLoading) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    return@Column
+                }
+                if (tablesError != null) {
+                    Text(tablesError.orEmpty(), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { tableRequest++ }) { Text("Försök igen") }
+                    return@Column
+                }
                 BordsOversiktScreen(
                     bookingFilter = bookingFilter,
                     onFilterChange = { bookingFilter = it },
@@ -263,68 +297,22 @@ fun RestaurantApp() {
                     }
                 )
             } else {
-                BestallningScreen(
-                    table = activeTable,
-                    selectedCategory = activeTable.currentCategory,
-                    onCategoryChange = { newCat ->
-                        tables.value = tables.value.map {
-                            if (it.id == activeTable.id) it.copy(currentCategory = newCat) else it
-                        }
-                    },
-                    onBackToTables = { currentScreen = Screen.BordsOversikt },
-                    onUpdateCart = { newCart ->
-                        tables.value = tables.value.map {
-                            if (it.id == activeTable.id) it.copy(cartItems = newCart) else it
-                        }
-                    },
-                    onSendOrder = {
-                        val currentTable = activeTable
-                        val currentSent = currentTable.sentOrders.toMutableList()
-                        for (item in currentTable.cartItems) {
-                            val existingIndex = currentSent.indexOfFirst { it.id == item.id && it.options == item.options && it.comment == item.comment }
-                            if (existingIndex >= 0) {
-                                currentSent[existingIndex] = currentSent[existingIndex].copy(quantity = currentSent[existingIndex].quantity + item.quantity)
-                            } else {
-                                currentSent.add(item)
+                key(activeTable.id) {
+                    ConnectedOrderScreen(
+                        table = activeTable,
+                        repository = orderRepository,
+                        onCategoryChange = { newCat ->
+                            tables.value = tables.value.map {
+                                if (it.id == activeTable.id) it.copy(currentCategory = newCat) else it
                             }
+                        },
+                        onBackToTables = { currentScreen = Screen.BordsOversikt },
+                        onVisitClosed = {
+                            activeTableId = null
+                            currentScreen = Screen.BordsOversikt
                         }
-
-                        var newDrinksSent = currentTable.drinksSent
-                        var newFoodSent = currentTable.foodSent
-                        var nextCategory = currentTable.currentCategory
-
-                        when (currentTable.currentCategory) {
-                            "Dryck" -> {
-                                newDrinksSent = true
-                                nextCategory = "Förrätt"
-                            }
-                            "Förrätt" -> {
-                                newFoodSent = true
-                                nextCategory = "Varmrätt"
-                            }
-                            "Varmrätt" -> {
-                                newFoodSent = true
-                                nextCategory = "Efterrätt"
-                            }
-                            "Efterrätt" -> {
-                                newFoodSent = true
-                            }
-                        }
-
-                        tables.value = tables.value.map {
-                            if (it.id == currentTable.id) {
-                                it.copy(
-                                    sentOrders = currentSent,
-                                    cartItems = emptyList(),
-                                    drinksSent = newDrinksSent,
-                                    foodSent = newFoodSent,
-                                    currentCategory = nextCategory
-                                )
-                            } else it
-                        }
-                    },
-                    onOpenHelaNotan = { showHelaNotan = true }
-                )
+                    )
+                }
             }
         }
     }
@@ -543,8 +531,13 @@ fun AttentionDialog(
 @Composable
 fun HelaNotanDialog(
     table: TableInfoModel,
+    total: Long,
     onDismiss: () -> Unit,
-    onRemoveItem: (String) -> Unit
+    busy: Boolean,
+    message: String?,
+    canClose: Boolean,
+    onReload: () -> Unit,
+    onCloseVisit: () -> Unit
 ) {
     val darkGreen = Color(0xFF2F4F3E)
 
@@ -634,22 +627,11 @@ fun HelaNotanDialog(
                                         )
                                     }
                                     Text(
-                                        text = "${item.price * item.quantity} kr",
+                                        text = "${item.price.toLong() * item.quantity} kr",
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = Color(0xFF1D2421)
                                     )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = Color(0xFFFEE8E8),
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .clickable { onRemoveItem(item.id) }
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(text = "×", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.Red)
-                                    }
                                 }
                             }
                         }
@@ -658,33 +640,39 @@ fun HelaNotanDialog(
 
                 HorizontalDivider(color = Color(0xFFEFEEEA), thickness = 1.dp)
 
-                val grandTotal = table.sentOrders.sumOf { it.price * it.quantity }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Total summa att betala",
+                        text = "Total summa",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = Color(0xFF1D2421)
                     )
                     Text(
-                        text = "$grandTotal kr",
+                        text = "$total kr",
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         color = Color(0xFF1D2421)
                     )
                 }
 
-                Button(
-                    onClick = onDismiss,
+                if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                if (message != null) Text(message)
+                Row(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = darkGreen),
-                    shape = RoundedCornerShape(24.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "Stäng", color = Color.White, fontWeight = FontWeight.Bold)
+                    TextButton(enabled = !busy, onClick = onReload) { Text("Hämta om") }
+                    TextButton(enabled = !busy, onClick = onDismiss) { Text("Stäng") }
+                    Button(
+                        enabled = canClose,
+                        onClick = onCloseVisit,
+                        colors = ButtonDefaults.buttonColors(containerColor = darkGreen),
+                        shape = RoundedCornerShape(24.dp)
+                    ) { Text("Avsluta besök") }
                 }
             }
         }
@@ -1028,6 +1016,14 @@ fun BestallningScreen(
     selectedCategory: String,
     onCategoryChange: (String) -> Unit,
     onBackToTables: () -> Unit,
+    cartEditable: Boolean,
+    canAdd: Boolean,
+    canSend: Boolean,
+    pending: Boolean,
+    sending: Boolean,
+    visitLoading: Boolean,
+    orderMessage: String?,
+    onRetryVisit: (() -> Unit)?,
     onUpdateCart: (List<CartItem>) -> Unit,
     onSendOrder: () -> Unit,
     onOpenHelaNotan: () -> Unit
@@ -1048,7 +1044,8 @@ fun BestallningScreen(
             onDismiss = { itemToCustomize = null },
             onConfirm = { options, comment ->
                 val newItem = CartItem(
-                    id = itemToCustomize!!.id + options.values.joinToString("_") + "_" + comment.hashCode(),
+                    id = UUID.randomUUID().toString(),
+                    dishId = itemToCustomize!!.id.toInt(),
                     title = itemToCustomize!!.title,
                     description = itemToCustomize!!.description,
                     price = itemToCustomize!!.price,
@@ -1057,13 +1054,15 @@ fun BestallningScreen(
                     options = options,
                     comment = comment
                 )
-                val existingIndex = table.cartItems.indexOfFirst { it.id == newItem.id }
+                val existingIndex = table.cartItems.indexOfFirst {
+                    it.dishId == newItem.dishId && it.options == newItem.options && it.comment == newItem.comment
+                }
                 if (existingIndex >= 0) {
                     val updated = table.cartItems.toMutableList()
                     updated[existingIndex] = updated[existingIndex].copy(quantity = updated[existingIndex].quantity + 1)
-                    onUpdateCart(updated)
+                    if (cartEditable) onUpdateCart(updated)
                 } else {
-                    onUpdateCart(table.cartItems + newItem)
+                    if (cartEditable) onUpdateCart(table.cartItems + newItem)
                 }
                 itemToCustomize = null
             }
@@ -1242,7 +1241,7 @@ fun BestallningScreen(
                                             availableStekgrader = dish.temperatures,
                                             availableTillbehor = dish.sides
                                         )
-                                        DetailedMenuItemRow(item = item, onAdd = { itemToCustomize = item })
+                                        DetailedMenuItemRow(item = item, onAdd = { if (cartEditable && canAdd) itemToCustomize = item })
                                     }
                                 }
                             }
@@ -1356,7 +1355,7 @@ fun BestallningScreen(
                                                 val updated = table.cartItems.map {
                                                     if (it.id == cartItem.id) it.copy(quantity = it.quantity + 1) else it
                                                 }
-                                                onUpdateCart(updated)
+                                                if (cartEditable) onUpdateCart(updated)
                                             },
                                             onDecrement = {
                                                 val updated = table.cartItems.mapNotNull {
@@ -1366,11 +1365,11 @@ fun BestallningScreen(
                                                         it
                                                     }
                                                 }
-                                                onUpdateCart(updated)
+                                                if (cartEditable) onUpdateCart(updated)
                                             },
                                             onRemove = {
                                                 val updated = table.cartItems.filter { it.id != cartItem.id }
-                                                onUpdateCart(updated)
+                                                if (cartEditable) onUpdateCart(updated)
                                             }
                                         )
                                     }
@@ -1379,7 +1378,16 @@ fun BestallningScreen(
 
                             HorizontalDivider(color = Color(0xFFEFEEEA), thickness = 1.dp)
 
-                            val totalSum = table.cartItems.sumOf { it.price * it.quantity }
+                            if (sending || visitLoading) {
+                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                                Text(if (sending) "Skickar beställningen …" else "Hämtar besöket …")
+                            }
+                            if (orderMessage != null) Text(orderMessage)
+                            if (onRetryVisit != null) {
+                                TextButton(onClick = onRetryVisit) { Text("Hämta besöket igen") }
+                            }
+
+                            val totalSum = table.cartItems.sumOf { it.price.toLong() * it.quantity }
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -1405,20 +1413,22 @@ fun BestallningScreen(
                             if (selectedCategory == "Dryck") {
                                 Button(
                                     onClick = onSendOrder,
+                                    enabled = canSend,
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = darkGreen),
                                     shape = RoundedCornerShape(24.dp)
                                 ) {
-                                    Text(text = "Lägg till i beställning", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text(text = if (pending) "Försök skicka igen" else "Lägg till i beställning", color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             } else {
                                 Button(
                                     onClick = onSendOrder,
+                                    enabled = canSend,
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(containerColor = darkGreen),
                                     shape = RoundedCornerShape(24.dp)
                                 ) {
-                                    Text(text = "Skicka till köket", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text(text = if (pending) "Försök skicka igen" else "Skicka till köket", color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -1614,7 +1624,7 @@ fun CartItemRow(
                 )
             }
             Text(
-                text = "${item.price * item.quantity} kr",
+                text = "${item.price.toLong() * item.quantity} kr",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Color(0xFF1D2421)

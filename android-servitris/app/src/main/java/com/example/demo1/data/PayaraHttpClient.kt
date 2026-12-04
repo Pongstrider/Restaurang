@@ -2,6 +2,7 @@
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URI
@@ -35,6 +36,7 @@ class PayaraHttpClient(baseUrl: String) {
                 connection.connectTimeout = 10_000
                 connection.readTimeout = 10_000
                 connection.instanceFollowRedirects = false
+                connection.useCaches = false
                 connection.setRequestProperty("Accept", "application/json")
                 if (json != null) {
                     connection.doOutput = true
@@ -43,7 +45,18 @@ class PayaraHttpClient(baseUrl: String) {
                 }
 
                 val status = connection.responseCode
-                if (status !in 200..299) throw HttpStatusException(status)
+                if (status !in 200..299) {
+                    val body = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                    val details = body?.let {
+                        runCatching { JSONObject(it) }.getOrNull()
+                    }
+                    throw HttpStatusException(
+                        status,
+                        details?.optString("message")?.takeIf { it.isNotBlank() },
+                        details?.optString("code")?.takeIf { it.isNotBlank() }
+                    )
+                }
+                if (status == HttpURLConnection.HTTP_NO_CONTENT) return@withContext ""
                 connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
             } finally {
                 connection.disconnect()
@@ -51,4 +64,8 @@ class PayaraHttpClient(baseUrl: String) {
         }
 }
 
-class HttpStatusException(val statusCode: Int) : IOException("HTTP $statusCode")
+class HttpStatusException(
+    val statusCode: Int,
+    val serverMessage: String? = null,
+    val serverCode: String? = null
+) : IOException("HTTP $statusCode")
