@@ -1,2 +1,2 @@
-create-jdbc-connection-pool --datasourceclassname org.h2.jdbcx.JdbcDataSource --restype javax.sql.DataSource --property url=jdbc\:h2\:mem\:schema_db\;DB_CLOSE_DELAY\=-1\;MODE\=MySQL:user=sa:password=sa MySqlPool
+create-jdbc-connection-pool --datasourceclassname com.mysql.cj.jdbc.MysqlDataSource --restype javax.sql.DataSource --property user=schema:password=schema123:databaseName=schema_db:serverName=localhost:portNumber=3306:useSSL=false:allowPublicKeyRetrieval=true MySqlPool
 create-jdbc-resource --connectionpoolid MySqlPool jdbc/MySqlPool

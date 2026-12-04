@@ -20,7 +20,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Byt till false för att prata med riktig backend (se README.md).
-        buildConfigField("boolean", "USE_FAKE_BACKEND", "true")
+        buildConfigField("boolean", "USE_FAKE_BACKEND", "false")
         // 10.0.2.2 = datorn som kör emulatorn. Måste sluta med "/".
         buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8080/schema/api/\"")
     }
