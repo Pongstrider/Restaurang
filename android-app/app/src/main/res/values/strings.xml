@@ -1,3 +1,91 @@
 <resources>
     <string name="app_name">Schema Storgatan</string>
+
+    <!-- Login -->
+    <string name="login_title">Schema</string>
+    <string name="login_subtitle">Storgatan</string>
+    <string name="login_email_label">E-post</string>
+    <string name="login_password_label">Lösenord</string>
+    <string name="login_button">Logga in</string>
+    <string name="login_empty_fields">Fyll i både e-post och lösenord.</string>
+
+    <!-- My Shifts -->
+    <string name="my_shifts_title">Mina pass</string>
+    <string name="my_shifts_next">Nästa pass</string>
+    <string name="my_shifts_rest">Resten av veckan</string>
+    <string name="my_shifts_empty_title">Inga pass</string>
+    <string name="my_shifts_empty_body">Du har inga kommande pass den här veckan.</string>
+
+    <!-- Calendar -->
+    <string name="calendar_title">Kalender</string>
+    <string name="calendar_empty_title">Inga pass</string>
+    <string name="calendar_empty_body">Du har inga pass inbokade.</string>
+
+    <!-- Shift Detail -->
+    <string name="detail_title">Passdetalj</string>
+    <string name="detail_coworkers">Jobbar också</string>
+    <string name="detail_info">Vill du lägga ut passet kan en kollega ta det direkt – Anders behöver inte godkänna.</string>
+    <string name="detail_release">Lägg ut passet</string>
+    <string name="detail_swap">Byt direkt med en kollega</string>
+    <string name="detail_unrelease">Ångra utläggningen</string>
+
+    <!-- Release Shift -->
+    <string name="release_title">Lägg ut pass</string>
+    <string name="release_reason_label">Anledning (valfritt)</string>
+    <string name="release_target_title">Vem ska kunna ta passet?</string>
+    <string name="release_target_all">Alla kollegor</string>
+    <string name="release_info">Passet är ditt tills någon tar det. Du kan ångra utläggningen så länge.</string>
+    <string name="release_submit">Lägg ut passet</string>
+
+    <!-- Available Shifts -->
+    <string name="available_title">Lediga pass</string>
+    <string name="available_empty_title">Inga lediga pass</string>
+    <string name="available_empty_body">Just nu finns inga pass att ta.</string>
+    <string name="available_claim">Ta passet</string>
+    <string name="available_conflict">Krockar med ditt pass</string>
+
+    <!-- Confirmation -->
+    <string name="confirmation_title">Passet är ditt!</string>
+    <string name="confirmation_schedule">Schemat är uppdaterat</string>
+    <string name="confirmation_colleague">Din kollega har fått besked</string>
+    <string name="confirmation_manager">Anders har fått en notis</string>
+    <string name="confirmation_done">Tillbaka till lediga pass</string>
+
+    <!-- Notifications -->
+    <string name="notifications_title">Notiser</string>
+    <string name="notifications_swaps">Bytesförfrågningar</string>
+    <string name="notifications_all">Alla notiser</string>
+    <string name="notifications_empty_title">Inga notiser</string>
+    <string name="notifications_empty_body">Du har inga notiser just nu.</string>
+    <string name="swap_accept">Acceptera</string>
+    <string name="swap_decline">Avböj</string>
+
+    <!-- Bottom nav -->
+    <string name="nav_my_shifts">Mina pass</string>
+    <string name="nav_calendar">Kalender</string>
+    <string name="nav_available">Lediga pass</string>
+    <string name="nav_notifications">Notiser</string>
+
+    <!-- Common -->
+    <string name="back">Tillbaka</string>
+    <string name="logout">Logga ut</string>
+    <string name="badge_released">Utlagt</string>
+    <string name="released_by">Utlagt av %1$s · %2$s</string>
+    <string name="coworkers_label">Jobbar också:</string>
+
+    <!-- Release (additional) -->
+    <string name="release_who">Vem ska kunna ta passet?</string>
+    <string name="release_all">Alla kollegor</string>
+    <string name="release_colleague">En specifik kollega</string>
+    <string name="release_confirm">Lägg ut passet</string>
+
+    <!-- Confirmation (additional) -->
+    <string name="confirm_back">Tillbaka till mina pass</string>
+
+    <!-- Notifications (additional) -->
+    <string name="notifications_mark_all">Markera alla</string>
+
+    <!-- Available (additional) -->
+    <string name="available_swap_requests">Bytesförfrågningar</string>
+    <string name="available_take">Ta passet</string>
 </resources>
