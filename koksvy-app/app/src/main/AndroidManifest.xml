@@ -17,20 +17,14 @@
         android:theme="@style/Theme.Koksvy">
 
         <activity
-            android:name=".ui.login.LoginActivity"
+            android:name=".ui.kitchen.KitchenActivity"
             android:exported="true"
-            android:screenOrientation="landscape"
-            android:windowSoftInputMode="adjustResize">
+            android:screenOrientation="landscape">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <activity
-            android:name=".ui.kitchen.KitchenActivity"
-            android:exported="false"
-            android:screenOrientation="landscape" />
     </application>
 
 </manifest>

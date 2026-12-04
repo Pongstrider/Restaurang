@@ -13,25 +13,12 @@
     <color name="course_huvudratt">#B5682E</color>
     <color name="course_efterratt">#8A4F7D</color>
 
-    <!-- Inloggning -->
-    <color name="login_bg">#F7F3EE</color>
-    <color name="login_title">#302721</color>
-    <color name="login_subtitle">#746D67</color>
-    <color name="login_help">#918981</color>
-    <color name="field_stroke">#D9D0C7</color>
-    <color name="hero_start">#C9854F</color>
-    <color name="hero_mid">#9B5426</color>
-    <color name="hero_end">#54321F</color>
-    <color name="hero_overlay">#59000000</color>
-    <color name="hero_circle">#40FFFFFF</color>
-
     <!-- Köksskärm -->
     <color name="kitchen_bg">#F5F1EB</color>
     <color name="divider">#DDD5CB</color>
     <color name="header_title">#332821</color>
     <color name="text_muted">#746D67</color>
     <color name="outline_stroke">#DED6CC</color>
-    <color name="outline_text">#5E5853</color>
     <color name="tab_text_inactive">#625B55</color>
     <color name="tab_chip">#EBE5DD</color>
     <color name="count_text">#4C4641</color>

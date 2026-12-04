@@ -3,23 +3,10 @@
 
     <!-- Gemensamt -->
     <string name="logo_initials">AS</string>
-    <string name="restaurant_upper">ANTONS SKAFFERI</string>
     <string name="restaurant_name">Antons Skafferi</string>
     <string name="koksvy_upper">KÖKSVY</string>
 
-    <!-- Inloggning -->
-    <string name="login_title">Välkommen till Köksvy</string>
-    <string name="login_subtitle">Logga in för att se dagens beställningar.</string>
-    <string name="label_username">Användarnamn</string>
-    <string name="hint_username">Ange användarnamn</string>
-    <string name="label_password">Lösenord</string>
-    <string name="hint_password">Ange lösenord</string>
-    <string name="button_login">Logga in</string>
-    <string name="login_help">Behöver du hjälp? Kontakta restaurangansvarig.</string>
-    <string name="hero_text">Full kontroll.\nFrån beställning\ntill servering.</string>
-
     <!-- Köksskärm -->
-    <string name="button_logout">Logga ut</string>
     <string name="tab_all">Alla</string>
     <string name="tab_done">Klara</string>
     <string name="count_to_cook">%1$d att laga</string>

@@ -26,28 +26,4 @@
     <style name="Text.Bold"><item name="android:fontFamily">@font/dm_sans_bold</item><item name="fontFamily">@font/dm_sans_bold</item></style>
     <style name="Text.ExtraBold"><item name="android:fontFamily">@font/dm_sans_extrabold</item><item name="fontFamily">@font/dm_sans_extrabold</item></style>
     <style name="Text.Serif"><item name="android:fontFamily">@font/playfair_display_bold</item><item name="fontFamily">@font/playfair_display_bold</item></style>
-
-    <!-- Inloggningsfält (bakgrunden bg_field byter kantfärg vid fokus) -->
-    <style name="LoginEditText">
-        <item name="android:background">@drawable/bg_field</item>
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">@dimen/field_height</item>
-        <item name="android:paddingStart">16dp</item>
-        <item name="android:paddingEnd">16dp</item>
-        <item name="android:paddingTop">0dp</item>
-        <item name="android:paddingBottom">0dp</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textColor">@color/login_title</item>
-        <item name="android:textColorHint">@color/login_help</item>
-        <item name="android:fontFamily">@font/dm_sans_regular</item><item name="fontFamily">@font/dm_sans_regular</item>
-        <item name="android:maxLines">1</item>
-    </style>
-
-    <style name="FieldLabel" parent="Text.SemiBold">
-        <item name="android:layout_width">wrap_content</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/login_title</item>
-        <item name="android:layout_marginBottom">8dp</item>
-    </style>
 </resources>

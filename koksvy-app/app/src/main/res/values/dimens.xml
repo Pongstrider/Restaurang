@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Inloggning -->
-    <dimen name="login_column_max">420dp</dimen>
-    <dimen name="login_logo">72dp</dimen>
-    <dimen name="field_height">54dp</dimen>
-    <dimen name="button_height">56dp</dimen>
-    <dimen name="corner_field">12dp</dimen>
-
     <!-- Köksskärm -->
     <dimen name="page_margin">42dp</dimen>
     <dimen name="header_height">88dp</dimen>
     <dimen name="header_logo">54dp</dimen>
     <dimen name="toolbar_margin">16dp</dimen>
-    <dimen name="logout_height">44dp</dimen>
     <dimen name="tab_height">46dp</dimen>
     <dimen name="corner_tab">12dp</dimen>
     <dimen name="ticket_spacing">14dp</dimen>

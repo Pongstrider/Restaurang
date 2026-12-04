@@ -1,6 +1,5 @@
 package se.antonsskafferi.koksvy.ui.kitchen;
 
-import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,7 +17,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import se.antonsskafferi.koksvy.R;
 import se.antonsskafferi.koksvy.model.Order;
 import se.antonsskafferi.koksvy.ui.common.SystemBars;
-import se.antonsskafferi.koksvy.ui.login.LoginActivity;
 import se.antonsskafferi.koksvy.util.TimeFormat;
 
 /**
@@ -73,7 +71,6 @@ public class KitchenActivity extends AppCompatActivity {
 
         toasts = new NewOrderToastController((LinearLayout) findViewById(R.id.toast_container));
 
-        findViewById(R.id.button_logout).setOnClickListener(v -> logout());
         findViewById(R.id.offline_close).setOnClickListener(v -> {
             offlineDismissed = true;
             offlineBanner.setVisibility(View.GONE);
@@ -172,14 +169,6 @@ public class KitchenActivity extends AppCompatActivity {
         long now = System.currentTimeMillis();
         clockText.setText(TimeFormat.time(now));
         dateText.setText(TimeFormat.date(now));
-    }
-
-    private void logout() {
-        // Riktig backend: logga ut här (t.ex. FirebaseAuth.getInstance().signOut()).
-        Intent intent = new Intent(this, LoginActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
-        finish();
     }
 
     @Override
