@@ -2,7 +2,9 @@
 <html lang="sv"
       xmlns="http://www.w3.org/1999/xhtml"
       xmlns:f="jakarta.faces.core"
-      xmlns:h="jakarta.faces.html">
+      xmlns:h="jakarta.faces.html"
+      xmlns:pt="jakarta.faces.passthrough"
+      xmlns:ui="jakarta.faces.facelets">
 <f:view>
   <h:head>
     <meta charset="UTF-8" />
@@ -85,32 +87,120 @@
           </div>
         </section>
 
+        <h:form id="inventory-form">
         <section class="admin-view" id="view-inventory" data-view="inventory" hidden="hidden">
           <h1>Inventarie</h1>
           <div class="inventory-columns">
             <div class="admin-panel inventory-panel">
-              <h2>Lager</h2>
-              <div id="stock-list"></div>
+              <h2>Ingredienser och lager</h2>
+              <h:panelGroup id="stock-list" layout="block">
+                <ui:repeat value="#{inventoryBean.inventoryList}" var="item">
+                  <div class="inventory-row">
+                    <h:outputText value="#{item.name}" />
+                    <h:commandButton value="−" styleClass="icon-button"
+                                     style="width:36px;min-width:36px;min-height:36px;padding:0;border:1px solid var(--admin-line);border-radius:5px;background:#f1eee9;color:inherit;cursor:pointer"
+                                     pt:aria-label="Minska #{item.name}"
+                                     action="#{inventoryBean.adjustInventory(item, -1)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:inputText value="#{item.amount}" pt:aria-label="#{item.name}, mängd i gram"
+                                 onchange="this.closest('.inventory-row').querySelector('.inventory-save').click()">
+                      <f:convertNumber pattern="#0.###" />
+                    </h:inputText>
+                    <h:commandButton value="+" styleClass="icon-button"
+                                     style="width:36px;min-width:36px;min-height:36px;padding:0;border:1px solid var(--admin-line);border-radius:5px;background:#f1eee9;color:inherit;cursor:pointer"
+                                     pt:aria-label="Öka #{item.name}"
+                                     action="#{inventoryBean.adjustInventory(item, 1)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:commandButton value="Spara" styleClass="inventory-save" style="display:none"
+                                     action="#{inventoryBean.saveInventoryAmount(item)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Inga ingredienser eller lagersaldon finns registrerade ännu."
+                              rendered="#{empty inventoryBean.inventoryList}" />
+              </h:panelGroup>
               <p class="scroll-hint">Scrolla för fler varor ↓</p>
               <button type="button" class="button full-button" id="add-ingredient">+ Lägg till ingrediens</button>
             </div>
             <div class="admin-panel inventory-panel">
               <h2>Inköpslista</h2>
-              <div id="shopping-list"></div>
+              <h:panelGroup id="shopping-list" layout="block">
+                <ui:repeat value="#{inventoryBean.shoppingList}" var="purchase">
+                  <div class="inventory-row">
+                    <h:outputText value="#{purchase.name}" />
+                    <h:commandButton value="−" styleClass="icon-button"
+                                     style="width:36px;min-width:36px;min-height:36px;padding:0;border:1px solid var(--admin-line);border-radius:5px;background:#f1eee9;color:inherit;cursor:pointer"
+                                     pt:aria-label="Minska #{purchase.name}"
+                                     action="#{inventoryBean.adjustPurchase(purchase, -1)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:inputText value="#{purchase.amount}" pt:aria-label="#{purchase.name}, mängd i gram"
+                                 onchange="this.closest('.inventory-row').querySelector('.purchase-save').click()">
+                      <f:convertNumber pattern="#0.###" />
+                    </h:inputText>
+                    <h:commandButton value="+" styleClass="icon-button"
+                                     style="width:36px;min-width:36px;min-height:36px;padding:0;border:1px solid var(--admin-line);border-radius:5px;background:#f1eee9;color:inherit;cursor:pointer"
+                                     pt:aria-label="Öka #{purchase.name}"
+                                     action="#{inventoryBean.adjustPurchase(purchase, 1)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:commandButton value="Spara" styleClass="purchase-save" style="display:none"
+                                     action="#{inventoryBean.savePurchaseAmount(purchase)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Inga aktiva inköp finns i inköpslistan."
+                              rendered="#{empty inventoryBean.shoppingList}" />
+              </h:panelGroup>
               <p class="scroll-hint">Scrolla för fler varor ↓</p>
               <button type="button" class="button full-button" id="add-shopping-item">+ Lägg till vara</button>
-              <button type="button" class="button button-primary full-button" id="finish-shopping">Klart</button>
+              <h:commandButton id="finish-shopping" value="Klart" styleClass="button button-primary full-button"
+                               action="#{inventoryBean.completeShopping}">
+                <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                        onevent="inventoryAjaxStatus" />
+              </h:commandButton>
             </div>
           </div>
           <div class="admin-panel weekly-usage">
             <div class="panel-heading">
-              <h2>Denna vecka</h2>
-              <button type="button" class="button" id="reset-usage">Nollställ</button>
+              <h2>Använda ingredienser</h2>
+              <h:commandButton id="reset-usage" value="Nollställ" styleClass="button"
+                               action="#{inventoryBean.resetUsage}">
+                <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                        onevent="inventoryAjaxStatus" />
+              </h:commandButton>
             </div>
-            <div class="usage-grid" id="usage-grid"></div>
+            <h:panelGroup id="usage-grid" layout="block" styleClass="usage-grid">
+              <ui:repeat value="#{inventoryBean.usedIngredients}" var="used">
+                <div class="usage-item">
+                  <small><h:outputText value="#{used.name}" /></small>
+                  <strong>
+                    <h:outputText value="#{used.amount}">
+                      <f:convertNumber pattern="#0.###" />
+                    </h:outputText>
+                    <span> g</span>
+                  </strong>
+                </div>
+              </ui:repeat>
+              <h:outputText value="Ingen användning har registrerats ännu."
+                            rendered="#{empty inventoryBean.usedIngredients}" />
+            </h:panelGroup>
           </div>
-          <p class="admin-status" id="inventory-status" role="status" hidden="hidden"></p>
+          <p class="admin-status" id="inventory-status" role="status" hidden="hidden">
+            <h:outputText id="inventory-status-message" value="#{inventoryBean.statusMessage}" />
+          </p>
         </section>
+        </h:form>
 
         <section class="admin-view" id="view-staff" data-view="staff" hidden="hidden">
           <h1>Personal</h1>
@@ -143,11 +233,30 @@
       </main>
     </div>
 
+    <h:form id="inventory-dialog-form" style="display:none">
+      <h:inputHidden id="ingredient-name" value="#{inventoryBean.dialogIngredientName}" />
+      <h:inputHidden id="purchase-amount" value="#{inventoryBean.dialogPurchaseAmount}" />
+      <h:commandButton id="add-ingredient" value="Spara ingrediens"
+                       action="#{inventoryBean.addIngredientFromDialog}">
+        <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                onevent="inventoryAjaxStatus" />
+      </h:commandButton>
+      <h:commandButton id="add-purchase" value="Spara inköp"
+                       action="#{inventoryBean.addPurchaseFromDialog}">
+        <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                onevent="inventoryAjaxStatus" />
+      </h:commandButton>
+    </h:form>
+
     <dialog class="admin-dialog" id="admin-dialog">
       <form method="dialog" id="admin-dialog-form">
         <h2 id="dialog-title">Skapa ny</h2>
         <label id="dialog-label" for="dialog-input">Namn</label>
         <input id="dialog-input" name="value" required="required" />
+        <label id="purchase-amount-field" for="purchase-amount" hidden="hidden">
+          Mängd (gram)
+          <input id="purchase-amount-input" name="amount" type="number" min="0.001" step="0.001" />
+        </label>
         <div class="dialog-actions">
           <button type="button" class="button" id="dialog-cancel">Avbryt</button>
           <button type="submit" class="button button-primary">Spara</button>
