@@ -13,7 +13,7 @@ import java.sql.PreparedStatement;
 
 import miun.se.restaurang.dto.DeviceTokenRequest;
 
-@Path("me")
+@Path("")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class DeviceTokenResource {
@@ -22,7 +22,7 @@ public class DeviceTokenResource {
     private DataSource ds;
 
     @POST
-    @Path("device-token")
+    @Path("me/device-token")
     public Response register(DeviceTokenRequest req, @Context ContainerRequestContext ctx) {
         String me = (String) ctx.getProperty("employeeId");
         String sql = "INSERT INTO device_tokens (employee_id, fcm_token) VALUES (?, ?) " +

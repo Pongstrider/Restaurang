@@ -17,7 +17,7 @@ import java.util.List;
 import miun.se.restaurang.dto.MarkReadRequest;
 import miun.se.restaurang.dto.NotificationDto;
 
-@Path("me")
+@Path("")
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class NotificationResource {
@@ -26,7 +26,7 @@ public class NotificationResource {
     private DataSource ds;
 
     @GET
-    @Path("notifications")
+    @Path("me/notifications")
     public Response notifications(@Context ContainerRequestContext ctx) {
         String me = (String) ctx.getProperty("employeeId");
         String sql = "SELECT * FROM notifications WHERE employee_id = ? ORDER BY created_at DESC";
@@ -54,7 +54,7 @@ public class NotificationResource {
     }
 
     @POST
-    @Path("notifications/read")
+    @Path("me/notifications/read")
     public Response markRead(MarkReadRequest req, @Context ContainerRequestContext ctx) {
         String me = (String) ctx.getProperty("employeeId");
         if (req.getIds() == null || req.getIds().isEmpty()) {
