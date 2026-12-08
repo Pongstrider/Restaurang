@@ -6,4 +6,5 @@ public class DeviceTokenRequest {
     public DeviceTokenRequest() {}
 
     public String getFcmToken() { return fcmToken; }
+    public void setFcmToken(String fcmToken) { this.fcmToken = fcmToken; }
 }
