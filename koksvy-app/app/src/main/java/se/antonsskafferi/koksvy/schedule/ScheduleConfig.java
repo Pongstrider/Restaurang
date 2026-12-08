@@ -15,8 +15,6 @@ import se.antonsskafferi.koksvy.model.Dish;
  */
 public final class ScheduleConfig {
 
-    private static final long MINUTE_MS = 60_000L;
-
     /** Önskat avstånd mellan två rättgångar, nyckel = "FRÅN>TILL". */
     private final Map<String, Integer> intervals;
     private final Map<Course, Integer> defaultPrep;
@@ -83,7 +81,7 @@ public final class ScheduleConfig {
     }
 
     public long maxWaitMillis(Course course) {
-        return maxWaitMinutes(course) * MINUTE_MS;
+        return TimeAndDate.minutesToMillis(maxWaitMinutes(course));
     }
 
     /** Åldrandefaktorn a i prioritetsnyckeln deadline − a × väntat. */
@@ -94,7 +92,7 @@ public final class ScheduleConfig {
 
     public int getDelayStepMinutes() { return delayStepMinutes; }
 
-    public long getDelayStepMillis() { return delayStepMinutes * MINUTE_MS; }
+    public long getDelayStepMillis() { return TimeAndDate.minutesToMillis(delayStepMinutes); }
 
     private static String key(Course from, Course to) {
         return from.name() + ">" + to.name();

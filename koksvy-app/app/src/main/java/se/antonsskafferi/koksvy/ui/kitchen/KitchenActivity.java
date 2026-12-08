@@ -59,7 +59,7 @@ public class KitchenActivity extends AppCompatActivity {
             updateClock();
             viewModel.onClockTick();
             // Nästa tick precis vid nästa hel sekund
-            long delay = 1000 - (System.currentTimeMillis() % 1000);
+            long delay = 1000 - (RepositoryProvider.clock().now() % 1000);
             clockHandler.postAtTime(this, SystemClock.uptimeMillis() + delay);
         }
     };
@@ -218,7 +218,7 @@ public class KitchenActivity extends AppCompatActivity {
     }
 
     private void updateClock() {
-        long now = System.currentTimeMillis();
+        long now = RepositoryProvider.clock().now();
         clockText.setText(TimeFormat.time(now));
         dateText.setText(TimeFormat.date(now));
     }

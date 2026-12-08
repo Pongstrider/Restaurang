@@ -42,8 +42,6 @@ import se.antonsskafferi.koksvy.model.TicketState;
  */
 public final class CourseScheduler {
 
-    private static final long MINUTE_MS = 60_000L;
-
     private final KitchenClock clock;
     private final ScheduleConfig config;
     private final TicketPriorityComparator comparator;
@@ -122,7 +120,7 @@ public final class CourseScheduler {
             int interval = config.intervalMinutes(ticket.getCourse(), next.getCourse());
             int prep = config.prepMinutes(next.getCourse(), next.getDishes());
             Cooldown cooldown = new Cooldown(ticket.getCourse(), interval, prep);
-            long releaseAt = doneAt + cooldown.getCooldownMinutes() * MINUTE_MS;
+            long releaseAt = TimeAndDate.plusMinutes(doneAt, cooldown.getCooldownMinutes());
 
             Ticket waiting = next.waiting(releaseAt, cooldown);
             if (cooldown.getCooldownMinutes() == 0) {

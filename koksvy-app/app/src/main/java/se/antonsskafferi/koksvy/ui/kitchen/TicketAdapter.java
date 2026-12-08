@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Set;
 
 import se.antonsskafferi.koksvy.R;
+import se.antonsskafferi.koksvy.data.RepositoryProvider;
 import se.antonsskafferi.koksvy.model.Ticket;
 import se.antonsskafferi.koksvy.model.TicketState;
 import se.antonsskafferi.koksvy.util.TimeFormat;
@@ -158,7 +159,7 @@ public class TicketAdapter extends RecyclerView.Adapter<TicketAdapter.TicketView
 
         Ticket t = item.ticket;
         boolean recent = t.getFiredAt() != null
-                && System.currentTimeMillis() - t.getFiredAt() < NEW_TICKET_MS;
+                && RepositoryProvider.clock().now() - t.getFiredAt() < NEW_TICKET_MS;
         boolean isNew = t.getState() == TicketState.LAGA && (recent || pendingGlow.remove(t.getId()));
         if (isNew && glowShown.add(t.getId())) {
             holder.background.startGlow();
