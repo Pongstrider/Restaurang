@@ -17,12 +17,18 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "BASE_URL", "\"https://schema.storgatan.se/api/\"")
-        buildConfigField("boolean", "USE_FAKE_BACKEND", "true")
     }
 
     buildTypes {
+        debug {
+            // Fake-backend som standard vid utveckling.
+            // Ändra USE_FAKE_BACKEND till false för att testa mot lokal Payara.
+            buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8080/restaurang/api/\"")
+            buildConfigField("boolean", "USE_FAKE_BACKEND", "true")
+        }
         release {
+            buildConfigField("String", "BASE_URL", "\"https://schema.storgatan.se/api/\"")
+            buildConfigField("boolean", "USE_FAKE_BACKEND", "false")
             minifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
