@@ -5,12 +5,12 @@ Personalen kan se sina pass, lägga ut pass till kollegor och ta lediga pass –
 
 ## Teknik
 
-- **Kotlin** · Jetpack Compose · Material 3
-- **MVVM**: ViewModel + StateFlow
+- **Java** · Views (XML) · Material 3
+- **MVVM**: ViewModel + LiveData
 - **Hilt** för dependency injection
-- **Retrofit** + kotlinx.serialization (REST)
-- **DataStore** för inloggningstoken
-- minSdk 26 · targetSdk 36
+- **Retrofit** + Gson (REST)
+- **SharedPreferences** för inloggningstoken
+- minSdk 26 · targetSdk 35
 
 ## Köra appen
 
@@ -23,8 +23,8 @@ Appen använder FakeRepository med testdata som standard – du behöver ingen b
 
 ## Byta till riktig backend
 
-1. I `app/build.gradle.kts`, ändra `USE_FAKE_BACKEND` till `false`.
-2. Ändra `BASE_URL` till din Payara-server, t.ex. `"http://10.0.2.2:8080/schema/api/"`.
+1. I `app/build.gradle`, under `buildTypes > debug`, ändra `USE_FAKE_BACKEND` till `false`.
+2. `BASE_URL` pekar redan på `http://10.0.2.2:8080/restaurang/api/` (emulatorn → lokal Payara).
 3. Synka Gradle och kör appen.
 4. API-kontraktet finns i `docs/openapi.yaml`.
 
@@ -36,12 +36,9 @@ app/src/main/java/se/storgatan/schema/
 ├── data/
 │   ├── fake/        FakeRepository med testdata
 │   ├── remote/      Retrofit API, DTOs, interceptor, RemoteRepository
-│   └── session/     SessionStore (DataStore)
+│   └── session/     SessionStore (SharedPreferences)
 ├── domain/          Modeller, repository-interfaces, felklasser, formatering
 └── ui/
-    ├── theme/       Färger, typografi, former
-    ├── components/  Delade UI-komponenter (ShiftCard, badges)
-    ├── navigation/  Routes, NavHost, BottomBar
     └── screens/     login, myshifts, detail, release, available, confirmation, notifications
 ```
 
