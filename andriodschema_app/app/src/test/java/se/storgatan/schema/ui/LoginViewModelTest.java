@@ -5,7 +5,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import org.junit.Rule;
 import org.junit.Test;
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 
 import se.storgatan.schema.data.fake.FakeData;
 import se.storgatan.schema.data.fake.FakeRepository;
@@ -18,6 +21,9 @@ import se.storgatan.schema.domain.AuthRepository;
  * These tests cover the underlying repository logic directly.
  */
 public class LoginViewModelTest {
+
+    @Rule
+    public InstantTaskExecutorRule instantTaskExecutorRule = new InstantTaskExecutorRule();
 
     private final InMemorySessionStore session = new InMemorySessionStore();
     private final AuthRepository repo = new FakeRepository(session, 0);
