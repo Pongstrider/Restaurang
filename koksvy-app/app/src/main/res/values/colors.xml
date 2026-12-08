@@ -32,7 +32,7 @@
     <color name="step_done">#468A5F</color>
     <color name="step_later">#9A918A</color>
     <color name="step_single">#6F665F</color>
-    <color name="order_number">#A39A93</color>
+    <color name="order_number">#6F665F</color>
     <color name="served_bg">#F1F0EE</color>
     <color name="served_text">#77716C</color>
 
@@ -56,4 +56,10 @@
     <color name="toast_stroke">#E2C9B1</color>
     <color name="toast_title">#6B3A14</color>
     <color name="toast_text">#7D5636</color>
+
+    <!-- Väntar (bottenark) -->
+    <color name="waiting_stroke">#B8ACA1</color>
+    <color name="waiting_row_bg">#FFFDFA</color>
+    <color name="waiting_track">#EBE5DD</color>
+    <color name="waiting_held">#A3352D</color>
 </resources>

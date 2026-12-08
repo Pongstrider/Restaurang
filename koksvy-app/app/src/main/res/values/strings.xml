@@ -16,9 +16,24 @@
     <string name="empty_all">Inget att laga just nu.</string>
     <string name="empty_done">Inga klara rätter ännu.</string>
 
+    <!-- Väntar (bottenark) -->
+    <string name="tab_waiting">Väntar</string>
+    <string name="waiting_sheet_title">Väntande rätter</string>
+    <string name="waiting_empty">Ingen rätt väntar just nu.</string>
+    <string name="waiting_row_title">Bord %1$d · %2$s</string>
+    <string name="waiting_in_min">om %1$d min</string>
+    <string name="waiting_in_sec">om %1$d s</string>
+    <string name="waiting_now">släpps nu</string>
+    <string name="waiting_held">Pausad</string>
+    <string name="waiting_more">Fler val</string>
+    <string name="action_fire_now">Skicka nu</string>
+    <string name="action_delay">Fördröj %1$d min</string>
+    <string name="action_hold">Pausa</string>
+    <string name="action_resume">Återuppta</string>
+
     <!-- Lapp -->
     <string name="table">Bord %1$d</string>
-    <string name="order_number">#%1$d</string>
+    <string name="order_number">Order %1$d</string>
     <string name="step_done">✓ %1$s</string>
     <string name="step_current">● %1$s</string>
     <string name="step_later">○ %1$s</string>

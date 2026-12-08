@@ -15,21 +15,32 @@ import se.antonsskafferi.koksvy.model.Ticket;
  *
  * Dataflöde med riktig backend:
  *  - Servitörens app skickar en beställning där varje rätt har en rättgång
- *    (Förrätt/Huvudrätt/Efterrätt). Backend (eller den här klassen) delar upp den i en lapp per
- *    rättgång. Första rättgången blir LAGA direkt, resten KOMMANDE.
- *  - När kocken sveper en lapp skickar köket "rättgång klar" tillbaka till servitörens app
- *    och nästa rättgång för samma bord blir LAGA.
+ *    (Förrätt/Huvudrätt/Efterrätt). Den delas upp i en lapp per rättgång. Första beställda
+ *    rättgången blir LAGA direkt, resten KOMMANDE.
+ *  - När kocken sveper en lapp skickas "rättgång klar" tillbaka till servitörens app. Bordets
+ *    nästa rättgång blir VANTAR (nedkylning) till releaseAt och kommer sedan in överst i
+ *    aktiva kön som LAGA.
+ *  - I dag räknar {@link se.antonsskafferi.koksvy.schedule.CourseScheduler} ut nedkylningen
+ *    lokalt. I framtiden ska backend äga nedkylningen och kön (releaseAt, held, låsta kort) så
+ *    att alla enheter är överens; alla tider är absoluta tidsstämplar så att kön går att
+ *    återskapa efter en omstart.
  */
 public interface OrderRepository {
 
     /**
-     * Alla lappar (alla statusar). ViewModel filtrerar och sorterar.
+     * Alla lappar (alla statusar). ViewModel filtrerar.
      *
      * Firebase: lyssna med addSnapshotListener på samlingen "tickets" och posta listan.
      * REST:     hämta GET /tickets vid start och polla, eller kombinera med WebSocket.
      * WebSocket: ta emot "ticket_updated"-meddelanden och uppdatera listan i minnet.
      */
     LiveData<List<Ticket>> getTickets();
+
+    /** LAGA-lapparna i exakt den ordning köket ska laga dem (aktiva kön). */
+    LiveData<List<Ticket>> getActiveTickets();
+
+    /** VANTAR-lappar (nedkylning) sorterade på releaseAt. KOMMANDE-lappar ingår inte. */
+    LiveData<List<Ticket>> getWaitingTickets();
 
     /**
      * Händelse för varje ny beställning – används för rutan "Ny beställning · Bord N".
@@ -40,12 +51,30 @@ public interface OrderRepository {
     LiveData<Order> getNewOrderEvents();
 
     /**
-     * Markerar en rättgång som klar: meddelar serveringen och startar nästa rättgång
-     * (KOMMANDE -> LAGA) för samma bord.
+     * Markerar en rättgång som klar: meddelar serveringen och startar nedkylningen för samma
+     * bords nästa rättgång (KOMMANDE -> VANTAR).
      *
-     * Firebase: transaktion som sätter state=KLAR/doneAt och nästa lapps state=LAGA/firedAt.
+     * Firebase: transaktion som sätter state=KLAR/doneAt och nästa lapps state=VANTAR/releaseAt.
      * REST:     POST /tickets/{ticketId}/done
      * WebSocket: skicka {"type":"course_done","ticketId":...} – servitörens app får beskedet.
+     *
+     * @return false om lappen inte var LAGA (t.ex. dubbelsvep) – då ändras inget.
      */
-    void markCourseDone(String ticketId);
+    boolean markCourseDone(String ticketId);
+
+    /** "Skicka nu": en VANTAR-lapp går direkt till LAGA, överst i kön. */
+    void fireNow(String ticketId);
+
+    /** "Fördröj 5 min": skjuter fram en VANTAR-lapps releaseAt. */
+    void delay(String ticketId);
+
+    /** "Pausa" / "Återuppta" en VANTAR-lapp. */
+    void setHeld(String ticketId, boolean held);
+
+    /**
+     * Kocken har dragit en LAGA-lapp till plats toIndex i aktiva kön. Den nya ordningen låses.
+     *
+     * @return false om lappen inte var LAGA – då ändras inget.
+     */
+    boolean moveTicket(String ticketId, int toIndex);
 }

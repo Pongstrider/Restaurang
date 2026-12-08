@@ -224,6 +224,47 @@
                         tools:text="6" />
                 </LinearLayout>
 
+                <!-- Väntar: byter inte lista, öppnar bottenarket "Väntande rätter" -->
+                <LinearLayout
+                    android:id="@+id/tab_waiting"
+                    android:layout_width="wrap_content"
+                    android:layout_height="@dimen/tab_height"
+                    android:layout_marginStart="10dp"
+                    android:background="@drawable/bg_tab_waiting"
+                    android:clickable="true"
+                    android:contentDescription="@string/waiting_sheet_title"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="18dp"
+                    android:paddingEnd="12dp">
+
+                    <TextView
+                        style="@style/Text.SemiBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/tab_waiting"
+                        android:textColor="@color/tab_text"
+                        android:textSize="14sp" />
+
+                    <TextView
+                        android:id="@+id/tab_waiting_count"
+                        style="@style/Text.SemiBold"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/bg_tab_chip"
+                        android:gravity="center"
+                        android:minWidth="26dp"
+                        android:paddingStart="7dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="7dp"
+                        android:paddingBottom="4dp"
+                        android:textColor="@color/tab_text"
+                        android:textSize="13sp"
+                        tools:text="3" />
+                </LinearLayout>
+
                 <Space
                     android:layout_width="0dp"
                     android:layout_height="0dp"

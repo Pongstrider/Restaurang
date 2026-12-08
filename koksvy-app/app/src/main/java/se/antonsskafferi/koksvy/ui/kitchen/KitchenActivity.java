@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import se.antonsskafferi.koksvy.R;
+import se.antonsskafferi.koksvy.data.RepositoryProvider;
 import se.antonsskafferi.koksvy.model.Order;
 import se.antonsskafferi.koksvy.ui.common.SystemBars;
 import se.antonsskafferi.koksvy.util.TimeFormat;
@@ -32,14 +33,21 @@ public class KitchenActivity extends AppCompatActivity {
     private TextView emptyText;
     private View tabAll;
     private View tabDone;
+    private View tabWaiting;
     private TextView tabAllCount;
     private TextView tabDoneCount;
+    private TextView tabWaitingCount;
+    private WaitingSheetController waitingSheet;
     private TextView countText;
     private TextView swipeHint;
     private TextView updatedText;
     private TextView clockText;
     private TextView dateText;
     private View offlineBanner;
+
+    private TicketMoveCallback touchCallback;
+    /** Senaste läget från ViewModel, så att det kan visas när kocken släpper ett kort. */
+    private KitchenUiState latestState;
 
     private KitchenUiState.Tab shownTab;
     private boolean offlineDismissed;
@@ -49,6 +57,7 @@ public class KitchenActivity extends AppCompatActivity {
         @Override
         public void run() {
             updateClock();
+            viewModel.onClockTick();
             // Nästa tick precis vid nästa hel sekund
             long delay = 1000 - (System.currentTimeMillis() % 1000);
             clockHandler.postAtTime(this, SystemClock.uptimeMillis() + delay);
@@ -89,8 +98,10 @@ public class KitchenActivity extends AppCompatActivity {
         emptyText = findViewById(R.id.text_empty);
         tabAll = findViewById(R.id.tab_all);
         tabDone = findViewById(R.id.tab_done);
+        tabWaiting = findViewById(R.id.tab_waiting);
         tabAllCount = findViewById(R.id.tab_all_count);
         tabDoneCount = findViewById(R.id.tab_done_count);
+        tabWaitingCount = findViewById(R.id.tab_waiting_count);
         countText = findViewById(R.id.text_count);
         swipeHint = findViewById(R.id.text_swipe_hint);
         updatedText = findViewById(R.id.text_updated);
@@ -104,31 +115,70 @@ public class KitchenActivity extends AppCompatActivity {
         recycler.setLayoutManager(new LinearLayoutManager(this));
         recycler.setAdapter(adapter);
 
-        SwipeToDoneCallback callback = new SwipeToDoneCallback(this, new SwipeToDoneCallback.Listener() {
+        touchCallback = new TicketMoveCallback(this, adapter, viewModel, new TicketMoveCallback.Listener() {
             @Override
-            public boolean isSwipeEnabled() {
+            public boolean isAllTab() {
                 return shownTab == KitchenUiState.Tab.ALLA;
             }
 
             @Override
-            public String labelFor(int position) {
-                return adapter.swipeLabel(KitchenActivity.this, position);
+            public void onSwipedDone(int position) {
+                if (!viewModel.markDone(adapter.itemAt(position).ticket)) {
+                    // Lappen var inte längre LAGA (dubbelsvep o.d.): lägg tillbaka kortet.
+                    adapter.notifyItemChanged(position);
+                }
             }
 
             @Override
-            public void onSwipedDone(int position) {
-                viewModel.markDone(adapter.itemAt(position).ticket);
+            public void onDragEnded() {
+                // Listan väntade under dragningen: visa senaste läget nu.
+                if (latestState != null) render(latestState);
             }
         });
-        new ItemTouchHelper(callback).attachToRecyclerView(recycler);
+        new ItemTouchHelper(touchCallback).attachToRecyclerView(recycler);
+
+        // En rättgång som släpps från "Väntar" läggs överst: visa den om listan redan står överst.
+        adapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+            @Override
+            public void onItemRangeInserted(int positionStart, int itemCount) {
+                LinearLayoutManager lm = (LinearLayoutManager) recycler.getLayoutManager();
+                if (positionStart == 0 && lm != null && lm.findFirstVisibleItemPosition() <= 0) {
+                    recycler.scrollToPosition(0);
+                }
+            }
+        });
     }
 
     private void setupTabs() {
         tabAll.setOnClickListener(v -> viewModel.selectTab(KitchenUiState.Tab.ALLA));
         tabDone.setOnClickListener(v -> viewModel.selectTab(KitchenUiState.Tab.KLARA));
+
+        waitingSheet = new WaitingSheetController(this, RepositoryProvider.config().getDelayStepMinutes(),
+                new WaitingSheetController.Actions() {
+                    @Override
+                    public void fireNow(String ticketId) {
+                        viewModel.fireNow(ticketId);
+                    }
+
+                    @Override
+                    public void delay(String ticketId) {
+                        viewModel.delay(ticketId);
+                    }
+
+                    @Override
+                    public void setHeld(String ticketId, boolean held) {
+                        viewModel.setHeld(ticketId, held);
+                    }
+                });
+        // Byter inte lista – öppnar bottenarket "Väntande rätter".
+        tabWaiting.setOnClickListener(v -> waitingSheet.show());
     }
 
     private void render(KitchenUiState state) {
+        latestState = state;
+        // Medan kocken drar ett kort får listan inte uppdateras; onDragEnded() visar det senare.
+        if (touchCallback != null && touchCallback.isDragging()) return;
+
         boolean tabChanged = state.tab != shownTab;
         shownTab = state.tab;
         boolean all = state.tab == KitchenUiState.Tab.ALLA;
@@ -137,6 +187,8 @@ public class KitchenActivity extends AppCompatActivity {
         tabDone.setSelected(!all);
         tabAllCount.setText(String.valueOf(state.activeCount));
         tabDoneCount.setText(String.valueOf(state.doneCount));
+        tabWaitingCount.setText(String.valueOf(state.waitingCount));
+        waitingSheet.update(state.waiting);
 
         countText.setText(all
                 ? getString(R.string.count_to_cook, state.activeCount)
@@ -187,6 +239,7 @@ public class KitchenActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         toasts.clear();
+        waitingSheet.dismiss();
         super.onDestroy();
     }
 }

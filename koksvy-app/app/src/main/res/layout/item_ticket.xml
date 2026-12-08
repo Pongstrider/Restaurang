@@ -34,6 +34,17 @@
                 android:textSize="38sp"
                 tools:text="Bord 7" />
 
+            <!-- Beställningens nummer; samma på alla rättgångar från beställningen -->
+            <TextView
+                android:id="@+id/text_order_number"
+                style="@style/Text.Bold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/order_number"
+                android:textSize="18sp"
+                tools:text="Order 1031" />
+
             <TextView
                 android:id="@+id/text_course"
                 style="@style/Text.ExtraBold"
@@ -94,16 +105,6 @@
                     android:textSize="13sp"
                     tools:text="Serveringen meddelad 18:54" />
             </LinearLayout>
-
-            <TextView
-                android:id="@+id/text_order_number"
-                style="@style/Text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:textColor="@color/order_number"
-                android:textSize="13sp"
-                tools:text="#1023" />
         </LinearLayout>
 
         <!-- Höger kolumn: rätterna, två kolumner när det får plats -->
