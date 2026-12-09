@@ -66,16 +66,20 @@
             <section class="menu-section dinner-section" id="dinner-menu" aria-labelledby="dinner-title">
               <h2 class="section-title" id="dinner-title">Middagsmeny</h2>
               <div class="menu-list dinner-list">
-                <ui:repeat value="#{kundMenyBean.dinnerDishes}" var="dish">
-                  <div class="menu-row dinner-row">
-                    <span class="menu-day"><h:outputText value="#{dish.categoryName}" /></span>
-                    <span class="menu-description">
-                      <strong><h:outputText value="#{dish.name}" /></strong>
-                      <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
-                      <h:outputText value=" · #{dish.price} kr" />
-                    </span>
-                    <span class="row-mark" aria-hidden="true">−</span>
-                  </div>
+                <ui:repeat value="#{kundMenyBean.dinnerCategories}" var="category">
+                  <section class="dinner-category">
+                    <h3 class="dinner-category-title"><h:outputText value="#{category.name}" /></h3>
+                    <ui:repeat value="#{category.dishes}" var="dish">
+                      <div class="menu-row dinner-row">
+                        <span class="menu-description">
+                          <strong><h:outputText value="#{dish.name}" /></strong>
+                          <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                          <h:outputText value=" · #{dish.price} kr" />
+                        </span>
+                        <span class="row-mark" aria-hidden="true">−</span>
+                      </div>
+                    </ui:repeat>
+                  </section>
                 </ui:repeat>
                 <h:outputText value="Ingen publicerad meny ännu." rendered="#{empty kundMenyBean.dinnerDishes and empty kundMenyBean.errorMessage}" />
                 <h:outputText value="#{kundMenyBean.errorMessage}" rendered="#{not empty kundMenyBean.errorMessage}" />

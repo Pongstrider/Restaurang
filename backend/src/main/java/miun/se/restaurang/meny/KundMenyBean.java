@@ -7,7 +7,10 @@ import jakarta.inject.Named;
 
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -42,6 +45,22 @@ public class KundMenyBean {
         return publishedDishes.stream()
                 .filter(dish -> dish.getCategoryName() == null || !dish.getCategoryName().equalsIgnoreCase("Lunch"))
                 .toList();
+    }
+
+    public List<MenyKategori> getDinnerCategories() {
+        Map<String, MenyKategori> categories = new LinkedHashMap<>();
+        for (MenyRatt dish : getDinnerDishes()) {
+            String categoryName = dish.getCategoryName();
+            if (categoryName == null || categoryName.isBlank()) {
+                categoryName = "Övrigt";
+            }
+            categories.computeIfAbsent(categoryName, MenyKategori::new).getDishes().add(dish);
+        }
+        List<MenyKategori> orderedCategories = new ArrayList<>(categories.values());
+        orderedCategories.sort(Comparator.comparing(category ->
+                category.getName().equalsIgnoreCase("Dryck") ||
+                        category.getName().equalsIgnoreCase("Drycker")));
+        return orderedCategories;
     }
 
     public String getErrorMessage() {

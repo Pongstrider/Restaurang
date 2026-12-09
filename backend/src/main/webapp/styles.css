@@ -252,7 +252,7 @@ button {
 
 .menu-layout {
   display: grid;
-  grid-template-columns: minmax(145px, 1fr) minmax(0, 1.5fr) minmax(145px, 1fr);
+  grid-template-columns: minmax(145px, 0.75fr) minmax(0, 2fr) minmax(145px, 0.75fr);
   gap: clamp(24px, 4vw, 55px);
 }
 
@@ -340,6 +340,7 @@ button {
 
 .menu-list {
   border-top: 0;
+  hyphens: none;
 }
 
 .lunch-list {
@@ -384,8 +385,19 @@ button {
   text-align: center;
 }
 
+.dinner-category + .dinner-category {
+  margin-top: 24px;
+}
+
+.dinner-category-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
 .dinner-row {
-  grid-template-columns: 1fr 24px;
+  grid-template-columns: minmax(0, 1fr) 24px;
   min-height: 94px;
 }
 
@@ -972,7 +984,7 @@ button {
   }
 
   .menu-layout {
-    grid-template-columns: minmax(145px, 1fr) minmax(0, 1.5fr) minmax(145px, 1fr);
+    grid-template-columns: minmax(145px, 0.75fr) minmax(0, 2fr) minmax(145px, 0.75fr);
     gap: clamp(20px, 4vw, 36px);
   }
 

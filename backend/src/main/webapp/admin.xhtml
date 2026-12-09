@@ -50,32 +50,38 @@
           <div class="menu-admin-grid">
             <div class="admin-panel menu-dishes-panel">
               <h2>Sparade rätter</h2>
-              <h:panelGroup id="saved-dishes" layout="block">
-                <ui:repeat value="#{menyBean.savedDishes}" var="dish">
-                  <div class="dish-entry">
-                    <span>
-                      <h:outputText value="#{dish.name}" />
-                      <small>
-                        <h:outputText value="#{dish.price}" /> kr ·
-                        <h:outputText value="#{dish.categoryName}" />
-                        <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
-                        <h:outputText value=" · Ingredienser: #{dish.recipeContents}"
-                                      rendered="#{not empty dish.recipeContents}" />
-                        <h:outputText value=" · Stekgrader: #{dish.steakGrades}"
-                                      rendered="#{not empty dish.steakGrades}" />
-                        <h:outputText value=" · Tillbehör: #{dish.accompaniments}"
-                                      rendered="#{not empty dish.accompaniments}" />
-                        <h:outputText value=" · I menyn" rendered="#{dish.inMenu}" />
-                      </small>
-                    </span>
-                    <h:commandButton value="+" styleClass="icon-button"
-                                     pt:aria-label="Lägg till #{dish.name}"
-                                     action="#{menyBean.addToMenu(dish.id)}">
-                      <f:ajax execute="@this"
-                              render=":menu-form:saved-dishes :menu-form:dish-categories :menu-form:lunch-dishes :menu-form:menu-status-message"
-                              onevent="menuAjaxStatus" />
-                    </h:commandButton>
-                  </div>
+              <h:panelGroup id="saved-dishes" layout="block" styleClass="dish-categories">
+                <ui:repeat value="#{menyBean.savedCategories}" var="category">
+                  <section class="dish-category">
+                    <h3><h:outputText value="#{category.name}" /></h3>
+                    <div class="dish-category-items">
+                      <ui:repeat value="#{category.dishes}" var="dish">
+                        <div class="dish-entry">
+                          <span>
+                            <h:outputText value="#{dish.name}" />
+                            <small>
+                              <h:outputText value="#{dish.price}" /> kr
+                              <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                              <h:outputText value=" · Ingredienser: #{dish.recipeContents}"
+                                            rendered="#{not empty dish.recipeContents}" />
+                              <h:outputText value=" · Stekgrader: #{dish.steakGrades}"
+                                            rendered="#{not empty dish.steakGrades}" />
+                              <h:outputText value=" · Tillbehör: #{dish.accompaniments}"
+                                            rendered="#{not empty dish.accompaniments}" />
+                              <h:outputText value=" · I menyn" rendered="#{dish.inMenu}" />
+                            </small>
+                          </span>
+                          <h:commandButton value="+" styleClass="icon-button"
+                                           pt:aria-label="Lägg till #{dish.name}"
+                                           action="#{menyBean.addToMenu(dish.id)}">
+                            <f:ajax execute="@this"
+                                    render=":menu-form:saved-dishes :menu-form:dish-categories :menu-form:lunch-dishes :menu-form:menu-status-message"
+                                    onevent="menuAjaxStatus" />
+                          </h:commandButton>
+                        </div>
+                      </ui:repeat>
+                    </div>
+                  </section>
                 </ui:repeat>
                 <h:outputText value="Inga sparade rätter finns i databasen."
                               rendered="#{empty menyBean.savedDishes}" />

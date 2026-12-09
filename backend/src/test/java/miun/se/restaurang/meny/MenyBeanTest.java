@@ -95,6 +95,58 @@ class MenyBeanTest {
         assertEquals(1, customerBean.getDinnerDishes().size());
     }
 
+    @Test
+    void groupsDinnerDishesUnderTheirCategoryHeadings() {
+        StubMenyDao dao = new StubMenyDao();
+        dao.allDishes.add(2, StubMenyDao.dish(3, "Kantarelltoast", "Förrätt"));
+        dao.publishedDishIds.addAll(Set.of(1, 2, 3));
+        KundMenyBean bean = new KundMenyBean();
+        bean.menyDao = dao;
+
+        bean.initialize();
+
+        assertEquals(2, bean.getDinnerCategories().size());
+        assertEquals("Förrätt", bean.getDinnerCategories().get(0).getName());
+        assertEquals(2, bean.getDinnerCategories().get(0).getDishes().size());
+        assertEquals("Toast Skogen", bean.getDinnerCategories().get(0).getDishes().get(0).getName());
+        assertEquals("Kantarelltoast", bean.getDinnerCategories().get(0).getDishes().get(1).getName());
+        assertEquals("Varmrätt", bean.getDinnerCategories().get(1).getName());
+        assertEquals("Svamprisotto", bean.getDinnerCategories().get(1).getDishes().get(0).getName());
+    }
+
+    @Test
+    void groupsAllSavedDishesUnderTheirCategoryHeadings() {
+        StubMenyDao dao = new StubMenyDao();
+        dao.allDishes.add(2, StubMenyDao.dish(3, "Kantarelltoast", "Förrätt"));
+        MenyBean bean = beanWith(dao);
+
+        assertEquals(2, bean.getSavedCategories().size());
+        assertEquals("Förrätt", bean.getSavedCategories().get(0).getName());
+        assertEquals(2, bean.getSavedCategories().get(0).getDishes().size());
+        assertEquals("Toast Skogen", bean.getSavedCategories().get(0).getDishes().get(0).getName());
+        assertEquals("Kantarelltoast", bean.getSavedCategories().get(0).getDishes().get(1).getName());
+        assertEquals("Varmrätt", bean.getSavedCategories().get(1).getName());
+        assertEquals("Svamprisotto", bean.getSavedCategories().get(1).getDishes().get(0).getName());
+    }
+
+    @Test
+    void placesDryckCategoryLastOnCustomerAndAdminMenus() {
+        StubMenyDao dao = new StubMenyDao();
+        dao.allDishes.add(0, StubMenyDao.dish(3, "Alkoholfri öl", "Dryck"));
+        dao.publishedDishIds.addAll(Set.of(1, 2, 3));
+        MenyBean adminBean = beanWith(dao);
+        adminBean.addToMenu(1);
+        adminBean.addToMenu(3);
+
+        KundMenyBean customerBean = new KundMenyBean();
+        customerBean.menyDao = dao;
+        customerBean.initialize();
+
+        assertEquals("Dryck", adminBean.getSavedCategories().get(2).getName());
+        assertEquals("Dryck", adminBean.getMenuCategories().get(1).getName());
+        assertEquals("Dryck", customerBean.getDinnerCategories().get(2).getName());
+    }
+
     private MenyBean beanWith(StubMenyDao dao) {
         MenyBean bean = new MenyBean();
         bean.menyDao = dao;

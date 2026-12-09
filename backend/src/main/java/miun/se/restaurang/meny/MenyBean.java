@@ -9,6 +9,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -27,6 +28,7 @@ public class MenyBean implements Serializable {
     MenyDao menyDao;
 
     private List<MenyRatt> savedDishes = new ArrayList<>();
+    private List<MenyKategori> savedCategories = new ArrayList<>();
     private List<MenyRatt> menuDishes = new ArrayList<>();
     private List<MenyKategori> menuCategories = new ArrayList<>();
     private List<MenyOption> categoryOptions = new ArrayList<>();
@@ -131,6 +133,10 @@ public class MenyBean implements Serializable {
         return savedDishes;
     }
 
+    public List<MenyKategori> getSavedCategories() {
+        return savedCategories;
+    }
+
     public List<MenyRatt> getMenuDishes() {
         return menuDishes;
     }
@@ -208,6 +214,7 @@ public class MenyBean implements Serializable {
 
     private void reloadLists() throws SQLException {
         savedDishes = menyDao.findSavedDishes();
+        savedCategories = groupByCategory(savedDishes);
         menuDishes = menyDao.findMenuDishes();
         menuCategories = groupByCategory(menuDishes);
     }
@@ -262,10 +269,17 @@ public class MenyBean implements Serializable {
     private List<MenyKategori> groupByCategory(List<MenyRatt> dishes) {
         Map<String, MenyKategori> categories = new LinkedHashMap<>();
         for (MenyRatt dish : dishes) {
-            String categoryName = dish.getCategoryName() == null ? "Övrigt" : dish.getCategoryName();
+            String categoryName = dish.getCategoryName();
+            if (categoryName == null || categoryName.isBlank()) {
+                categoryName = "Övrigt";
+            }
             categories.computeIfAbsent(categoryName, MenyKategori::new).getDishes().add(dish);
         }
-        return new ArrayList<>(categories.values());
+        List<MenyKategori> orderedCategories = new ArrayList<>(categories.values());
+        orderedCategories.sort(Comparator.comparing(category ->
+                category.getName().equalsIgnoreCase("Dryck") ||
+                        category.getName().equalsIgnoreCase("Drycker")));
+        return orderedCategories;
     }
 
     private void reportFailure(String message, SQLException exception) {
