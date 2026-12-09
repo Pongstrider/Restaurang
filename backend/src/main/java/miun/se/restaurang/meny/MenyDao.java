@@ -17,7 +17,7 @@ public class MenyDao {
             "COALESCE(k.namn, 'Övrigt') AS category_name, " +
             "(SELECT GROUP_CONCAT(CONCAT(g.namn, ' (', ri.`mängd_gram`, ' g)') " +
             "ORDER BY g.namn SEPARATOR ', ') FROM recept_ingredienser ri " +
-            "JOIN ingrediens g ON g.ingrediens_id = ri.ingrediens_id WHERE ri.ratt_id = r.id) " +
+            "JOIN `Ingrediens` g ON g.ingrediens_id = ri.ingrediens_id WHERE ri.ratt_id = r.id) " +
             "AS recipe_contents, " +
             "(SELECT GROUP_CONCAT(s.namn ORDER BY s.namn SEPARATOR ', ') " +
             "FROM ratt_stekgrader s WHERE s.ratt_id = r.id) AS steak_grades, " +

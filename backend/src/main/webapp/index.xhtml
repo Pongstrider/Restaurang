@@ -79,18 +79,6 @@
                 </ui:repeat>
                 <h:outputText value="Ingen publicerad meny ännu." rendered="#{empty kundMenyBean.dinnerDishes and empty kundMenyBean.errorMessage}" />
                 <h:outputText value="#{kundMenyBean.errorMessage}" rendered="#{not empty kundMenyBean.errorMessage}" />
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Förrätter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Varmrätter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Efterrätter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
               </div>
             </section>
           </div>
