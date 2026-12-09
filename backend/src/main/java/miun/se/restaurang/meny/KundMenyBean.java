@@ -6,6 +6,7 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -23,12 +24,14 @@ public class KundMenyBean {
     MenyDao menyDao;
 
     private List<MenyRatt> publishedDishes = new ArrayList<>();
+    private List<MenyRatt> publishedLunchDishes = new ArrayList<>();
     private String errorMessage = "";
 
     @PostConstruct
     public void initialize() {
         try {
             publishedDishes = menyDao.findPublishedDishes();
+            publishedLunchDishes = menyDao.findLunchDishes(LocalDate.now(), true);
         } catch (SQLException exception) {
             LOGGER.log(Level.SEVERE, "Kunde inte läsa den publicerade menyn.", exception);
             errorMessage = "Menyn kunde inte hämtas just nu.";
@@ -36,15 +39,11 @@ public class KundMenyBean {
     }
 
     public List<MenyRatt> getLunchDishes() {
-        return publishedDishes.stream()
-                .filter(dish -> dish.getCategoryName() != null && dish.getCategoryName().equalsIgnoreCase("Lunch"))
-                .toList();
+        return publishedLunchDishes;
     }
 
     public List<MenyRatt> getDinnerDishes() {
-        return publishedDishes.stream()
-                .filter(dish -> dish.getCategoryName() == null || !dish.getCategoryName().equalsIgnoreCase("Lunch"))
-                .toList();
+        return publishedDishes;
     }
 
     public List<MenyKategori> getDinnerCategories() {

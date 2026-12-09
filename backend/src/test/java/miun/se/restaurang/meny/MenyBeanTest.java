@@ -2,9 +2,13 @@ package miun.se.restaurang.meny;
 
 import org.junit.jupiter.api.Test;
 
+import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -147,8 +151,87 @@ class MenyBeanTest {
         assertEquals("Dryck", customerBean.getDinnerCategories().get(2).getName());
     }
 
+    @Test
+    void lunchViewShowsOnlyHotDishesAndChangesDoNotAffectDinner() {
+        StubMenyDao dao = new StubMenyDao();
+        dao.allDishes.add(StubMenyDao.dish(3, "Kantarelltoast", "Förrätt"));
+        LunchMenyBean bean = lunchBeanWith(dao);
+
+        assertEquals(List.of("Svamprisotto"), bean.getSavedDishes().stream().map(MenyRatt::getName).toList());
+        bean.addDish(2);
+
+        LocalDate date = LocalDate.parse(bean.getSelectedDate());
+        assertEquals(Set.of(2), dao.lunchDraftSelections.get(date));
+        assertTrue(dao.selectedDishIds.isEmpty());
+        bean.removeDish(2);
+        assertTrue(dao.lunchDraftSelections.get(date).isEmpty());
+        assertTrue(dao.selectedDishIds.isEmpty());
+    }
+
+    @Test
+    void lunchDraftIsLimitedToThreeAndPublishingRequiresThreeUniqueHotDishes() {
+        StubMenyDao dao = new StubMenyDao();
+        dao.allDishes.add(StubMenyDao.dish(3, "Kyckling", "Varmrätt"));
+        dao.allDishes.add(StubMenyDao.dish(4, "Fisk", "Varmrätt"));
+        dao.allDishes.add(StubMenyDao.dish(5, "Glass", "Efterrätt"));
+        LunchMenyBean bean = lunchBeanWith(dao);
+
+        bean.publishLunch();
+        assertEquals(0, dao.publishLunchCalls);
+        assertTrue(bean.getStatusMessage().contains("exakt tre"));
+
+        bean.addDish(2);
+        bean.addDish(3);
+        bean.addDish(4);
+        bean.addDish(2);
+        bean.addDish(5);
+
+        LocalDate date = LocalDate.parse(bean.getSelectedDate());
+        assertEquals(3, bean.getLunchDishes().size());
+        assertEquals(3, dao.lunchDraftSelections.get(date).size());
+        bean.publishLunch();
+
+        assertEquals(1, dao.publishLunchCalls);
+        assertEquals(Set.of(2, 3, 4), dao.publishedLunchSelections.get(date));
+        assertTrue(dao.selectedDishIds.isEmpty());
+    }
+
+    @Test
+    void savingAndPublishingLunchForOneDateDoesNotChangeOtherDatesOrDinner() {
+        StubMenyDao dao = new StubMenyDao();
+        dao.allDishes.add(StubMenyDao.dish(3, "Kyckling", "Varmrätt"));
+        dao.allDishes.add(StubMenyDao.dish(4, "Fisk", "Varmrätt"));
+        LunchMenyBean bean = lunchBeanWith(dao);
+        LocalDate firstDate = LocalDate.parse(bean.getSelectedDate());
+
+        bean.addDish(2);
+        bean.addDish(3);
+        bean.addDish(4);
+        bean.saveDraft();
+        bean.publishLunch();
+        bean.setSelectedDate(firstDate.plusDays(1).toString());
+        bean.changeDate();
+
+        assertTrue(bean.getLunchDishes().isEmpty());
+        assertEquals(Set.of(2, 3, 4), dao.publishedLunchSelections.get(firstDate));
+        assertTrue(dao.selectedDishIds.isEmpty());
+
+        KundMenyBean customerBean = new KundMenyBean();
+        customerBean.menyDao = dao;
+        customerBean.initialize();
+        assertEquals(3, customerBean.getLunchDishes().size());
+        assertTrue(customerBean.getDinnerDishes().isEmpty());
+    }
+
     private MenyBean beanWith(StubMenyDao dao) {
         MenyBean bean = new MenyBean();
+        bean.menyDao = dao;
+        bean.initialize();
+        return bean;
+    }
+
+    private LunchMenyBean lunchBeanWith(StubMenyDao dao) {
+        LunchMenyBean bean = new LunchMenyBean();
         bean.menyDao = dao;
         bean.initialize();
         return bean;
@@ -158,9 +241,12 @@ class MenyBeanTest {
         private final List<MenyRatt> allDishes = new ArrayList<>();
         private final Set<Integer> selectedDishIds = new LinkedHashSet<>();
         private final Set<Integer> publishedDishIds = new LinkedHashSet<>();
+        private final Map<LocalDate, Set<Integer>> lunchDraftSelections = new HashMap<>();
+        private final Map<LocalDate, Set<Integer>> publishedLunchSelections = new HashMap<>();
         private final List<ReceptIngrediensInput> createdRecipe = new ArrayList<>();
         private MenyRatt createdDish;
         private int createDishCalls;
+        private int publishLunchCalls;
 
         private StubMenyDao() {
             allDishes.add(dish(1, "Toast Skogen", "Förrätt"));
@@ -173,6 +259,14 @@ class MenyBeanTest {
         public List<MenyRatt> findSavedDishes() {
             allDishes.forEach(dish -> dish.setInMenu(selectedDishIds.contains(dish.getId())));
             return new ArrayList<>(allDishes);
+        }
+
+        @Override
+        public List<MenyRatt> findSavedHotDishes() {
+            return allDishes.stream()
+                    .filter(dish -> dish.getCategoryName().equalsIgnoreCase("Varmrätt") ||
+                            dish.getCategoryName().equalsIgnoreCase("Varmrätter"))
+                    .toList();
         }
 
         @Override
@@ -190,6 +284,14 @@ class MenyBeanTest {
         public List<MenyRatt> findPublishedDishes() {
             return allDishes.stream()
                     .filter(dish -> publishedDishIds.contains(dish.getId()))
+                    .toList();
+        }
+
+        @Override
+        public List<MenyRatt> findLunchDishes(LocalDate date, boolean published) {
+            Map<LocalDate, Set<Integer>> selections = published ? publishedLunchSelections : lunchDraftSelections;
+            return allDishes.stream()
+                    .filter(dish -> selections.getOrDefault(date, Set.of()).contains(dish.getId()))
                     .toList();
         }
 
@@ -213,6 +315,39 @@ class MenyBeanTest {
         @Override
         public void removeDishFromMenu(int dishId) {
             selectedDishIds.remove(dishId);
+        }
+
+        @Override
+        public void addDishToLunch(LocalDate date, int dishId) throws SQLException {
+            MenyRatt dish = allDishes.stream().filter(item -> item.getId() == dishId).findFirst().orElse(null);
+            if (dish == null || !dish.getCategoryName().equalsIgnoreCase("Varmrätt")) {
+                throw new SQLException("Lunchmenyn får endast innehålla varmrätter.");
+            }
+            Set<Integer> selections = lunchDraftSelections.computeIfAbsent(date, ignored -> new LinkedHashSet<>());
+            if (selections.size() >= 3 && !selections.contains(dishId)) {
+                throw new SQLException("Lunchutkastet kan innehålla högst tre rätter.");
+            }
+            selections.add(dishId);
+        }
+
+        @Override
+        public void removeDishFromLunch(LocalDate date, int dishId) {
+            lunchDraftSelections.computeIfAbsent(date, ignored -> new LinkedHashSet<>()).remove(dishId);
+        }
+
+        @Override
+        public void saveLunchDraft(LocalDate date, List<Integer> dishIds) {
+            lunchDraftSelections.put(date, new LinkedHashSet<>(dishIds));
+        }
+
+        @Override
+        public void publishLunch(LocalDate date) throws SQLException {
+            Set<Integer> draft = lunchDraftSelections.getOrDefault(date, Set.of());
+            if (draft.size() != 3) {
+                throw new SQLException("Välj exakt tre varmrätter innan lunchmenyn publiceras.");
+            }
+            publishedLunchSelections.put(date, new LinkedHashSet<>(draft));
+            publishLunchCalls++;
         }
 
         @Override

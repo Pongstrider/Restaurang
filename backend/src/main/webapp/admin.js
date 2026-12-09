@@ -17,8 +17,6 @@
   let dialogAction = null;
   let dialogMode = "";
   let inventoryDialogPending = false;
-  let menuType = "dinner";
-  let selectedDay = "Ons 2";
   let week = 49;
 
   function updateInventoryStatus() {
@@ -40,23 +38,20 @@
   };
   updateInventoryStatus();
 
-  function showStatus(id, message) {
-    const status = document.getElementById(id);
-    const menuMessage = id === "menu-status"
-      ? document.getElementById("menu-form:menu-status-message")
-      : null;
-    if (menuMessage) {
-      menuMessage.textContent = message;
-    } else {
-      status.textContent = message;
-    }
-    status.hidden = false;
-  }
-
   window.menuAjaxStatus = (data) => {
     if (data.status === "success") {
-      const status = document.getElementById("menu-status");
-      const message = document.getElementById("menu-form:menu-status-message");
+      const status = document.getElementById("dinner-status");
+      const message = document.getElementById("menu-form:dinner-status-message");
+      if (status) {
+        status.hidden = !message || !message.textContent.trim();
+      }
+    }
+  };
+
+  window.lunchAjaxStatus = (data) => {
+    if (data.status === "success") {
+      const status = document.getElementById("lunch-status");
+      const message = document.getElementById("menu-form:lunch-status-message");
       if (status) {
         status.hidden = !message || !message.textContent.trim();
       }
@@ -194,46 +189,11 @@
     });
   });
 
-  document.querySelectorAll("[data-menu-type]").forEach((button) => {
-    button.addEventListener("click", () => {
-      menuType = button.dataset.menuType;
-      document.querySelectorAll("[data-menu-type]").forEach((tab) => {
-        const selected = tab === button;
-        tab.classList.toggle("is-selected", selected);
-        tab.setAttribute("aria-selected", String(selected));
-      });
-      const lunch = menuType === "lunch";
-      document.querySelector(".lunch-week-selector").hidden = !lunch;
-      document.querySelector(".dish-categories").hidden = lunch;
-      document.getElementById("lunch-menu-content").hidden = !lunch;
-      document.getElementById("add-lunch-dish").hidden = !lunch;
-      document.getElementById("dinner-actions").hidden = lunch;
-      document.getElementById("lunch-actions").hidden = !lunch;
-      document.getElementById("active-menu-title").textContent = lunch
-        ? `Lunch · ${selectedDay}`
-        : "Middagsmeny · À la carte";
-    });
-  });
-
-  document.querySelectorAll(".week-days button").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectedDay = button.textContent;
-      document.querySelectorAll(".week-days button").forEach((day) => {
-        day.classList.toggle("is-selected", day === button);
-      });
-      document.getElementById("active-menu-title").textContent = `Lunch · ${selectedDay}`;
-    });
-  });
-
-  document.getElementById("add-lunch-dish").addEventListener("click", () => {
-    showStatus("menu-status", "Välj en sparad rätt för att lägga till den i menyn.");
-  });
-
   document.getElementById("preview-dinner").addEventListener("click", () => {
-    showStatus("menu-status", "Förhandsvisning av middagsmenyn är redo.");
-  });
-  document.getElementById("preview-lunch").addEventListener("click", () => {
-    showStatus("menu-status", `Förhandsvisning för ${selectedDay} är redo.`);
+    const status = document.getElementById("dinner-status");
+    const message = document.getElementById("menu-form:dinner-status-message");
+    message.textContent = "Förhandsvisning av middagsmenyn är redo.";
+    status.hidden = false;
   });
 
   document.getElementById("previous-week").addEventListener("click", () => {

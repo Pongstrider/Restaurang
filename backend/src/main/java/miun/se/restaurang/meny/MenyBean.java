@@ -27,6 +27,9 @@ public class MenyBean implements Serializable {
     @Inject
     MenyDao menyDao;
 
+    @Inject
+    LunchMenyBean lunchMenyBean;
+
     private List<MenyRatt> savedDishes = new ArrayList<>();
     private List<MenyKategori> savedCategories = new ArrayList<>();
     private List<MenyRatt> menuDishes = new ArrayList<>();
@@ -112,6 +115,9 @@ public class MenyBean implements Serializable {
             statusMessage = "Rätten har sparats och visas nu bland sparade rätter.";
             try {
                 reloadLists();
+                if (lunchMenyBean != null) {
+                    lunchMenyBean.refresh();
+                }
             } catch (SQLException exception) {
                 reportFailure("Rätten sparades, men listan kunde inte uppdateras just nu.", exception);
             }

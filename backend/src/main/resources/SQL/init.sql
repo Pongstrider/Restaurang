@@ -471,3 +471,13 @@ CREATE TABLE IF NOT EXISTS publicerad_menyval (
     PRIMARY KEY (ratt_id),
     CONSTRAINT fk_publicerad_menyval_ratt FOREIGN KEY (ratt_id) REFERENCES meny_ratter(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Lunch drafts and published selections are kept by date and separately from dinner menus.
+CREATE TABLE IF NOT EXISTS lunch_menyval (
+    lunch_datum DATE NOT NULL,
+    ratt_id INT NOT NULL,
+    publicerad TINYINT(1) NOT NULL DEFAULT 0,
+    PRIMARY KEY (lunch_datum, ratt_id, publicerad),
+    KEY idx_lunch_menyval_datum_publicerad (lunch_datum, publicerad),
+    CONSTRAINT fk_lunch_menyval_ratt FOREIGN KEY (ratt_id) REFERENCES meny_ratter(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

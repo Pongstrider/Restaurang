@@ -8,6 +8,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -36,6 +37,13 @@ public class MenyDao {
         return loadDishes(sql);
     }
 
+    public List<MenyRatt> findSavedHotDishes() throws SQLException {
+        String sql = DISH_SELECT +
+                "WHERE LOWER(TRIM(k.namn)) IN ('varmrätt', 'varmrätter') " +
+                "ORDER BY r.namn, r.id";
+        return loadDishes(sql);
+    }
+
     public List<MenyRatt> findMenuDishes() throws SQLException {
         String sql = DISH_SELECT +
                 "WHERE mv.ratt_id IS NOT NULL " +
@@ -48,6 +56,13 @@ public class MenyDao {
                 "JOIN publicerad_menyval pm ON pm.ratt_id = r.id " +
                 "ORDER BY COALESCE(k.id, 2147483647), r.namn, r.id";
         return loadDishes(sql);
+    }
+
+    public List<MenyRatt> findLunchDishes(LocalDate date, boolean published) throws SQLException {
+        String sql = DISH_SELECT +
+                "JOIN lunch_menyval lm ON lm.ratt_id = r.id AND lm.lunch_datum = ? AND lm.publicerad = ? " +
+                "WHERE LOWER(TRIM(k.namn)) IN ('varmrätt', 'varmrätter') ORDER BY r.namn, r.id";
+        return loadLunchDishes(sql, date, published);
     }
 
     public List<MenyOption> findCategories() throws SQLException {
@@ -75,6 +90,112 @@ public class MenyDao {
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, dishId);
             statement.executeUpdate();
+        }
+    }
+
+    public void addDishToLunch(LocalDate date, int dishId) throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                lockLunchDate(connection, date);
+                if (!isHotDish(connection, dishId)) {
+                    throw new SQLException("Lunchmenyn får endast innehålla varmrätter.");
+                }
+                if (containsLunchDish(connection, date, false, dishId)) {
+                    connection.commit();
+                    return;
+                }
+                if (countLunchDishes(connection, date, false) >= 3) {
+                    throw new SQLException("Lunchutkastet kan innehålla högst tre rätter.");
+                }
+                insertLunchDish(connection, date, false, dishId);
+                connection.commit();
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
+        }
+    }
+
+    public void removeDishFromLunch(LocalDate date, int dishId) throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                lockLunchDate(connection, date);
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "DELETE FROM lunch_menyval WHERE lunch_datum = ? AND publicerad = 0 AND ratt_id = ?")) {
+                    statement.setDate(1, java.sql.Date.valueOf(date));
+                    statement.setInt(2, dishId);
+                    statement.executeUpdate();
+                }
+                connection.commit();
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
+        }
+    }
+
+    public void saveLunchDraft(LocalDate date, List<Integer> dishIds) throws SQLException {
+        if (dishIds.size() > 3 || dishIds.stream().distinct().count() != dishIds.size()) {
+            throw new SQLException("Lunchutkastet får innehålla högst tre olika rätter.");
+        }
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                lockLunchDate(connection, date);
+                for (Integer dishId : dishIds) {
+                    if (dishId == null || !isHotDish(connection, dishId)) {
+                        throw new SQLException("Lunchmenyn får endast innehålla varmrätter.");
+                    }
+                }
+                try (PreparedStatement delete = connection.prepareStatement(
+                        "DELETE FROM lunch_menyval WHERE lunch_datum = ? AND publicerad = 0")) {
+                    delete.setDate(1, java.sql.Date.valueOf(date));
+                    delete.executeUpdate();
+                }
+                for (Integer dishId : dishIds) {
+                    insertLunchDish(connection, date, false, dishId);
+                }
+                connection.commit();
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
+        }
+    }
+
+    public void publishLunch(LocalDate date) throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                lockLunchDate(connection, date);
+                List<Integer> draftIds = findLunchDishIds(connection, date, false);
+                if (draftIds.size() != 3) {
+                    throw new SQLException("Välj exakt tre varmrätter innan lunchmenyn publiceras.");
+                }
+                for (Integer dishId : draftIds) {
+                    if (!isHotDish(connection, dishId)) {
+                        throw new SQLException("Lunchmenyn får endast innehålla varmrätter.");
+                    }
+                }
+                try (PreparedStatement delete = connection.prepareStatement(
+                        "DELETE FROM lunch_menyval WHERE lunch_datum = ? AND publicerad = 1")) {
+                    delete.setDate(1, java.sql.Date.valueOf(date));
+                    delete.executeUpdate();
+                }
+                try (PreparedStatement insert = connection.prepareStatement(
+                        "INSERT INTO lunch_menyval (lunch_datum, ratt_id, publicerad) " +
+                                "SELECT lunch_datum, ratt_id, 1 FROM lunch_menyval " +
+                                "WHERE lunch_datum = ? AND publicerad = 0")) {
+                    insert.setDate(1, java.sql.Date.valueOf(date));
+                    insert.executeUpdate();
+                }
+                connection.commit();
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
         }
     }
 
@@ -168,6 +289,105 @@ public class MenyDao {
             }
         }
         return dishes;
+    }
+
+    private List<MenyRatt> loadLunchDishes(String sql, LocalDate date, boolean published) throws SQLException {
+        List<MenyRatt> dishes = new ArrayList<>();
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setDate(1, java.sql.Date.valueOf(date));
+            statement.setBoolean(2, published);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    MenyRatt dish = new MenyRatt();
+                    dish.setId(resultSet.getInt("id"));
+                    dish.setName(resultSet.getString("namn"));
+                    dish.setPrice(resultSet.getInt("pris"));
+                    dish.setDescription(resultSet.getString("beskrivning"));
+                    dish.setCategoryName(resultSet.getString("category_name"));
+                    dish.setRecipeContents(resultSet.getString("recipe_contents"));
+                    dish.setSteakGrades(resultSet.getString("steak_grades"));
+                    dish.setAccompaniments(resultSet.getString("accompaniments"));
+                    dishes.add(dish);
+                }
+            }
+        }
+        return dishes;
+    }
+
+    private void lockLunchDate(Connection connection, LocalDate date) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT ratt_id FROM lunch_menyval WHERE lunch_datum = ? FOR UPDATE")) {
+            statement.setDate(1, java.sql.Date.valueOf(date));
+            try (ResultSet ignored = statement.executeQuery()) {
+                while (ignored.next()) {
+                    // Read all matching rows to lock this date's lunch selections.
+                }
+            }
+        }
+    }
+
+    private boolean isHotDish(Connection connection, int dishId) throws SQLException {
+        String sql = "SELECT 1 FROM meny_ratter r JOIN meny_kategorier k ON k.id = r.kategori_id " +
+                "WHERE r.id = ? AND LOWER(TRIM(k.namn)) IN ('varmrätt', 'varmrätter')";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, dishId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next();
+            }
+        }
+    }
+
+    private boolean containsLunchDish(Connection connection, LocalDate date, boolean published, int dishId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT 1 FROM lunch_menyval WHERE lunch_datum = ? AND publicerad = ? AND ratt_id = ?")) {
+            statement.setDate(1, java.sql.Date.valueOf(date));
+            statement.setBoolean(2, published);
+            statement.setInt(3, dishId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next();
+            }
+        }
+    }
+
+    private int countLunchDishes(Connection connection, LocalDate date, boolean published) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT COUNT(*) FROM lunch_menyval WHERE lunch_datum = ? AND publicerad = ?")) {
+            statement.setDate(1, java.sql.Date.valueOf(date));
+            statement.setBoolean(2, published);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                resultSet.next();
+                return resultSet.getInt(1);
+            }
+        }
+    }
+
+    private List<Integer> findLunchDishIds(Connection connection, LocalDate date, boolean published)
+            throws SQLException {
+        List<Integer> ids = new ArrayList<>();
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT ratt_id FROM lunch_menyval WHERE lunch_datum = ? AND publicerad = ? FOR UPDATE")) {
+            statement.setDate(1, java.sql.Date.valueOf(date));
+            statement.setBoolean(2, published);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    ids.add(resultSet.getInt(1));
+                }
+            }
+        }
+        return ids;
+    }
+
+    private void insertLunchDish(Connection connection, LocalDate date, boolean published, int dishId)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO lunch_menyval (lunch_datum, ratt_id, publicerad) VALUES (?, ?, ?)")) {
+            statement.setDate(1, java.sql.Date.valueOf(date));
+            statement.setInt(2, dishId);
+            statement.setBoolean(3, published);
+            statement.executeUpdate();
+        }
     }
 
     private List<MenyOption> findOptions(String sql) throws SQLException {
