@@ -124,11 +124,117 @@
         throw new Error(data.error || `HTTP ${res.status}`);
       }
       employees = await res.json();
+      renderStaff();
       return true;
     } catch (e) {
+      const list = document.getElementById("staff-list");
+      if (list) list.textContent = "Personal kunde inte hämtas.";
       showStatus("schedule-status", `Kunde inte hämta personal från API:t: ${e.message || "nätverksfel"}`);
       return false;
     }
+  }
+
+  function renderStaff() {
+    const list = document.getElementById("staff-list");
+    if (!list) return;
+
+    const staff = employees.filter((employee) => employee.role !== "ADMIN");
+    if (staff.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "staff-empty";
+      empty.textContent = "Ingen personal har lagts till ännu.";
+      list.replaceChildren(empty);
+      return;
+    }
+
+    const rows = staff.map((employee) => {
+      const row = document.createElement("div");
+      row.className = "staff-row";
+      row.setAttribute("role", "row");
+
+      const name = document.createElement("span");
+      name.setAttribute("role", "cell");
+      name.textContent = employee.name || "";
+
+      const email = document.createElement("span");
+      email.setAttribute("role", "cell");
+      email.textContent = employee.email || "";
+
+      const role = document.createElement("span");
+      role.setAttribute("role", "cell");
+      role.textContent = employee.role === "MANAGER" ? "Manager" : "Servitör";
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button";
+      remove.textContent = "Ta bort";
+      remove.setAttribute("aria-label", `Ta bort ${employee.name || "personal"}`);
+      remove.addEventListener("click", async () => {
+        if (!confirm(`Ta bort ${employee.name || "personen"}? Kontot kan då inte längre användas i appen.`)) return;
+        remove.disabled = true;
+        try {
+          const response = await api(`admin/employees/${encodeURIComponent(employee.id)}`, { method: "DELETE" });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            throw new Error(data.error || `HTTP ${response.status}`);
+          }
+          showStatus("staff-status", `${employee.name || "Personen"} har tagits bort.`);
+          await loadEmployees();
+        } catch (e) {
+          showStatus("staff-status", e.message || "Personalen kunde inte tas bort.");
+        } finally {
+          remove.disabled = false;
+        }
+      });
+
+      row.append(name, email, role, remove);
+      return row;
+    });
+    list.replaceChildren(...rows);
+  }
+
+  function bindStaffManagement() {
+    const addButton = document.getElementById("add-staff");
+    const dialog = document.getElementById("staff-dialog");
+    const form = document.getElementById("staff-form");
+    const error = document.getElementById("staff-form-error");
+    if (!addButton || !dialog || !form || !error) return;
+
+    addButton.addEventListener("click", () => {
+      error.textContent = "";
+      dialog.showModal();
+      document.getElementById("staff-name").focus();
+    });
+    document.getElementById("staff-dialog-cancel").addEventListener("click", () => dialog.close());
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.textContent = "";
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const response = await api("admin/employees", {
+          method: "POST",
+          body: JSON.stringify({
+            name: document.getElementById("staff-name").value.trim(),
+            email: document.getElementById("staff-email").value.trim(),
+            password: document.getElementById("staff-password").value
+          })
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || `HTTP ${response.status}`);
+        }
+        dialog.close();
+        form.reset();
+        await loadEmployees();
+        showStatus("staff-status", "Personalkontot skapades.");
+      } catch (e) {
+        error.textContent = e.message || "Personalkontot kunde inte skapas.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
   }
 
   function renderAdminNotifications() {
@@ -587,6 +693,8 @@
       });
       if (button.dataset.adminView === "schedule") {
         loadSchedule();
+      } else if (button.dataset.adminView === "staff") {
+        loadEmployees();
       } else if (button.dataset.adminView === "notifications") {
         loadAdminNotifications();
       }
@@ -706,6 +814,7 @@
   renderUsage();
   renderPerformances();
   renderReviews();
+  bindStaffManagement();
   loadEmployees();
   loadAdminNotifications();
   setInterval(loadAdminNotifications, 15000);

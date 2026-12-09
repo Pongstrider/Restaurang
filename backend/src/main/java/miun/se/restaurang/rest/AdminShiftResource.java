@@ -34,11 +34,14 @@ public class AdminShiftResource {
         if (denied != null) return denied;
 
         try (Connection conn = ds.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT id, name, role FROM employees ORDER BY name")) {
+             PreparedStatement ps = conn.prepareStatement(
+                     "SELECT id, name, email, role FROM employees " +
+                             "WHERE active = TRUE AND role <> 'ADMIN' ORDER BY name")) {
             List<EmployeeDto> list = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    list.add(new EmployeeDto(rs.getString("id"), rs.getString("name"), rs.getString("role")));
+                    list.add(new EmployeeDto(rs.getString("id"), rs.getString("name"),
+                            rs.getString("role"), rs.getString("email")));
                 }
             }
             return Response.ok(list).build();
@@ -94,7 +97,7 @@ public class AdminShiftResource {
         Response denied = requireAdmin(ctx);
         if (denied != null) return denied;
 
-        if (req.getEmployeeId() == null || req.getDate() == null ||
+        if (req == null || req.getEmployeeId() == null || req.getDate() == null ||
                 req.getType() == null || req.getStart() == null || req.getEnd() == null) {
             return Response.status(Response.Status.BAD_REQUEST)
                     .entity("{\"error\":\"Alla fält krävs: employeeId, date, type, start, end\"}").build();
@@ -104,18 +107,29 @@ public class AdminShiftResource {
         String sql = "INSERT INTO shifts (id, employee_id, shift_date, type, start_time, end_time, status) " +
                 "VALUES (?, ?, ?, ?, ?, ?, 'ASSIGNED')";
         try (Connection conn = ds.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setString(1, id);
-            ps.setString(2, req.getEmployeeId());
-            ps.setDate(3, Date.valueOf(LocalDate.parse(req.getDate())));
-            ps.setString(4, req.getType());
-            ps.setTime(5, Time.valueOf(req.getStart() + ":00"));
-            ps.setTime(6, Time.valueOf(req.getEnd() + ":00"));
-            ps.executeUpdate();
+             PreparedStatement employee = conn.prepareStatement(
+                     "SELECT 1 FROM employees WHERE id = ? AND active = TRUE AND role <> 'ADMIN'")) {
+            employee.setString(1, req.getEmployeeId());
+            try (ResultSet rs = employee.executeQuery()) {
+                if (!rs.next()) {
+                    return Response.status(Response.Status.BAD_REQUEST)
+                            .entity("{\"error\":\"Personalen saknas eller kontot är inaktivt\"}").build();
+                }
+            }
+
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setString(1, id);
+                ps.setString(2, req.getEmployeeId());
+                ps.setDate(3, Date.valueOf(LocalDate.parse(req.getDate())));
+                ps.setString(4, req.getType());
+                ps.setTime(5, Time.valueOf(req.getStart() + ":00"));
+                ps.setTime(6, Time.valueOf(req.getEnd() + ":00"));
+                ps.executeUpdate();
+            }
             return Response.status(Response.Status.CREATED)
                     .entity("{\"id\":\"" + id + "\"}").build();
         } catch (Exception e) {
-            return Response.serverError().entity("{\"error\":\"" + e.getMessage() + "\"}").build();
+            return Response.serverError().entity("{\"error\":\"Passet kunde inte skapas\"}").build();
         }
     }
 
@@ -250,10 +264,11 @@ public class AdminShiftResource {
                     .entity("{\"error\":\"Ej inloggad\"}").build();
         }
         try (Connection conn = ds.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT role FROM employees WHERE id = ?")) {
+             PreparedStatement ps = conn.prepareStatement(
+                     "SELECT role, active FROM employees WHERE id = ?")) {
             ps.setString(1, employeeId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next() || !"ADMIN".equals(rs.getString("role"))) {
+                if (!rs.next() || !rs.getBoolean("active") || !"ADMIN".equals(rs.getString("role"))) {
                     return Response.status(Response.Status.FORBIDDEN)
                             .entity("{\"error\":\"Bara administratörer har åtkomst\"}").build();
                 }

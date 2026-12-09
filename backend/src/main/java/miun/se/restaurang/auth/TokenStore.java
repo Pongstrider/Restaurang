@@ -22,4 +22,8 @@ public class TokenStore {
     public void removeToken(String token) {
         tokens.remove(token);
     }
+
+    public void removeTokensForEmployee(String employeeId) {
+        tokens.entrySet().removeIf(entry -> employeeId.equals(entry.getValue()));
+    }
 }

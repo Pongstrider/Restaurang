@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS employees (
     email       VARCHAR(150) NOT NULL UNIQUE,
     password_hash VARCHAR(128) NOT NULL,
     role        VARCHAR(50)  NOT NULL DEFAULT 'SERVITOR',
+    active      BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

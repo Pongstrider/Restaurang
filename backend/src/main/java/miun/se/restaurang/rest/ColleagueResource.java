@@ -28,7 +28,8 @@ public class ColleagueResource {
     @GET
     public Response colleagues(@Context ContainerRequestContext ctx) {
         String me = (String) ctx.getProperty("employeeId");
-        String sql = "SELECT id, name FROM employees WHERE id != ? ORDER BY name";
+        String sql = "SELECT id, name FROM employees " +
+                "WHERE id != ? AND active = TRUE AND role <> 'ADMIN' ORDER BY name";
         try (Connection conn = ds.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, me);

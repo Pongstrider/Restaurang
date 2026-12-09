@@ -516,14 +516,42 @@ button {
 
 .staff-table {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: auto;
+}
+
+#staff-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.staff-note,
+.staff-empty {
+  color: var(--admin-muted);
+}
+
+.staff-status {
+  color: var(--admin-ink);
+}
+
+.staff-form-error {
+  min-height: 1.25em;
+  color: #a64b4b;
+}
+
+.staff-row .button {
+  justify-self: start;
+  white-space: nowrap;
 }
 
 .staff-row {
   display: grid;
   min-height: 62px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(110px, 1fr) minmax(160px, 1.4fr) minmax(90px, 0.7fr) 92px;
   align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--admin-line);
 }
 
 .staff-heading {
@@ -704,6 +732,10 @@ button {
 
   .usage-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .staff-row {
+    min-width: 560px;
   }
 
   .performance-row {

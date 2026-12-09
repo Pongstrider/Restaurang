@@ -34,31 +34,45 @@ public class AuthResource {
     @POST
     @Path("login")
     public Response login(LoginRequest req) {
-        String sql = "SELECT id, name, password_hash, role FROM employees WHERE email = ?";
+        return authenticate(req, false);
+    }
+
+    @POST
+    @Path("admin-login")
+    public Response adminLogin(LoginRequest req) {
+        return authenticate(req, true);
+    }
+
+    private Response authenticate(LoginRequest req, boolean adminOnly) {
+        if (req == null || req.getEmail() == null || req.getPassword() == null) {
+            return Response.status(Response.Status.UNAUTHORIZED)
+                    .entity("{\"error\":\"Fel e-post eller lösenord\"}").build();
+        }
+
+        String sql = "SELECT id, name, password_hash, role FROM employees " +
+                "WHERE email = ? AND active = TRUE";
         try (Connection conn = ds.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
-
             ps.setString(1, req.getEmail().trim().toLowerCase());
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next()) {
+                if (!rs.next() || !PasswordUtil.verify(req.getPassword(), rs.getString("password_hash"))) {
                     return Response.status(Response.Status.UNAUTHORIZED)
                             .entity("{\"error\":\"Fel e-post eller lösenord\"}").build();
                 }
-                String id = rs.getString("id");
-                String name = rs.getString("name");
-                String hash = rs.getString("password_hash");
+
                 String role = rs.getString("role");
-
-                if (!PasswordUtil.verify(req.getPassword(), hash)) {
+                if (adminOnly != "ADMIN".equals(role)) {
                     return Response.status(Response.Status.UNAUTHORIZED)
                             .entity("{\"error\":\"Fel e-post eller lösenord\"}").build();
                 }
 
-                String token = tokenStore.createToken(id);
-                return Response.ok(new LoginResponse(token, new EmployeeDto(id, name, role))).build();
+                String token = tokenStore.createToken(rs.getString("id"));
+                return Response.ok(new LoginResponse(token,
+                        new EmployeeDto(rs.getString("id"), rs.getString("name"), role))).build();
             }
         } catch (Exception e) {
-            return Response.serverError().entity("{\"error\":\"" + e.getMessage() + "\"}").build();
+            return Response.serverError()
+                    .entity("{\"error\":\"Inloggningen kunde inte genomföras\"}").build();
         }
     }
 }

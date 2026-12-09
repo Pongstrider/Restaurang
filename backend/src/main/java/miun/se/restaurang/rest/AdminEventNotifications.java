@@ -14,7 +14,7 @@ final class AdminEventNotifications {
             throws SQLException {
         java.util.List<String> adminIds = new java.util.ArrayList<>();
         try (PreparedStatement admins = conn.prepareStatement(
-                "SELECT id FROM employees WHERE role = 'ADMIN'");
+                "SELECT id FROM employees WHERE role = 'ADMIN' AND active = TRUE");
              ResultSet rs = admins.executeQuery()) {
             while (rs.next()) adminIds.add(rs.getString("id"));
         }

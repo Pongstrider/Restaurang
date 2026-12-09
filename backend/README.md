@@ -25,6 +25,14 @@ Kör `src/main/resources/SQL/schema.sql` mot MySQL 8 för att skapa tabeller och
 mysql -u root -p < src/main/resources/SQL/schema.sql
 ```
 
+På en befintlig databas ska kolumnen för aktiva konton läggas till en gång före deploy:
+
+```bash
+mysql -u root -p < src/main/resources/SQL/upgrade_employee_active.sql
+```
+
+Konton som tas bort från adminwebben avaktiveras så att historiska pass och notiser bevaras. Konton med framtida pass behöver få passen omplanerade först.
+
 ## JDBC-pool i Payara
 
 ### 1. MySQL Connector/J
@@ -69,7 +77,9 @@ Appen nås på `http://localhost:8080/restaurang/api/`.
 
 ## API-endpoints
 
-Alla endpoints utom `POST /auth/login` kräver headern `Authorization: Bearer <token>`.
+Inloggning sker utan token. `POST /auth/login` är endast för personalappen och `POST /auth/admin-login` endast för adminwebben. Övriga endpoints kräver headern `Authorization: Bearer <token>`.
+
+Adminwebben hanterar personal via `GET/POST /admin/employees` och `DELETE /admin/employees/{id}`. Nya konton får rollen `SERVITOR`; borttagning avaktiverar kontot och bevarar historiken.
 
 ### Testa med curl
 

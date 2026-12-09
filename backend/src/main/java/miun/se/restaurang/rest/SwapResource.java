@@ -179,7 +179,9 @@ public class SwapResource {
 
                 List<EmployeeDto> coworkers = new ArrayList<>();
                 try (PreparedStatement ps2 = conn.prepareStatement(
-                        "SELECT e.id, e.name FROM shifts s JOIN employees e ON s.employee_id = e.id WHERE s.shift_date = ? AND s.type = ? AND s.employee_id != ?")) {
+                        "SELECT e.id, e.name FROM shifts s JOIN employees e ON s.employee_id = e.id " +
+                                "WHERE s.shift_date = ? AND s.type = ? AND s.employee_id != ? " +
+                                "AND e.active = TRUE AND e.role <> 'ADMIN'")) {
                     ps2.setDate(1, rs.getDate("shift_date"));
                     ps2.setString(2, dto.getType());
                     ps2.setString(3, dto.getEmployeeId());

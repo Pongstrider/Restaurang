@@ -273,7 +273,8 @@ public class ShiftResource {
 
     private List<EmployeeDto> findCoworkers(Connection conn, String date, String type, String excludeId) throws SQLException {
         String sql = "SELECT e.id, e.name FROM shifts s JOIN employees e ON s.employee_id = e.id " +
-                "WHERE s.shift_date = ? AND s.type = ? AND s.employee_id != ? ORDER BY e.name";
+                "WHERE s.shift_date = ? AND s.type = ? AND s.employee_id != ? " +
+                "AND e.active = TRUE AND e.role <> 'ADMIN' ORDER BY e.name";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setDate(1, Date.valueOf(date));
             ps.setString(2, type);
@@ -298,10 +299,11 @@ public class ShiftResource {
     }
 
     private String getEmployeeRole(Connection conn, String id) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT role FROM employees WHERE id = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement(
+                "SELECT role, active FROM employees WHERE id = ?")) {
             ps.setString(1, id);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getString("role") : "";
+                return rs.next() && rs.getBoolean("active") ? rs.getString("role") : "";
             }
         }
     }
