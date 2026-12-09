@@ -75,7 +75,7 @@
           <h1>Schema</h1>
           <div class="admin-panel schedule-panel">
             <div class="panel-heading">
-              <h2 id="schedule-week">Vecka 49 · Arbetspass</h2>
+              <h2 id="schedule-week">Vecka · Arbetspass</h2>
               <div class="week-controls">
                 <button type="button" class="button" id="previous-week">‹ Föregående</button>
                 <button type="button" class="button" id="next-week">Nästa ›</button>
@@ -83,6 +83,7 @@
             </div>
             <div class="schedule-grid" id="schedule-grid"></div>
           </div>
+          <p class="admin-status" id="schedule-status" role="status" hidden="hidden"></p>
         </section>
 
         <section class="admin-view" id="view-inventory" data-view="inventory" hidden="hidden">
@@ -151,6 +152,15 @@
         <div class="dialog-actions">
           <button type="button" class="button" id="dialog-cancel">Avbryt</button>
           <button type="submit" class="button button-primary">Spara</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="admin-dialog" id="shift-employee-dialog">
+      <form method="dialog">
+        <h2>Välj personal</h2>
+        <div id="shift-employee-list"></div>
+        <div class="dialog-actions">
+          <button type="button" class="button" id="shift-dialog-cancel">Avbryt</button>
         </div>
       </form>
     </dialog>

@@ -34,7 +34,7 @@ public class AuthResource {
     @POST
     @Path("login")
     public Response login(LoginRequest req) {
-        String sql = "SELECT id, name, password_hash FROM employees WHERE email = ?";
+        String sql = "SELECT id, name, password_hash, role FROM employees WHERE email = ?";
         try (Connection conn = ds.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
@@ -47,6 +47,7 @@ public class AuthResource {
                 String id = rs.getString("id");
                 String name = rs.getString("name");
                 String hash = rs.getString("password_hash");
+                String role = rs.getString("role");
 
                 if (!PasswordUtil.verify(req.getPassword(), hash)) {
                     return Response.status(Response.Status.UNAUTHORIZED)
@@ -54,7 +55,7 @@ public class AuthResource {
                 }
 
                 String token = tokenStore.createToken(id);
-                return Response.ok(new LoginResponse(token, new EmployeeDto(id, name))).build();
+                return Response.ok(new LoginResponse(token, new EmployeeDto(id, name, role))).build();
             }
         } catch (Exception e) {
             return Response.serverError().entity("{\"error\":\"" + e.getMessage() + "\"}").build();

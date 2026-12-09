@@ -16,6 +16,7 @@ public class ShiftDto {
     private String releasedTo;
     private String releasedToEmployeeId;
     private List<EmployeeDto> coworkers;
+    private String employeeName;
 
     public ShiftDto() {}
 
@@ -57,4 +58,7 @@ public class ShiftDto {
 
     public List<EmployeeDto> getCoworkers() { return coworkers; }
     public void setCoworkers(List<EmployeeDto> coworkers) { this.coworkers = coworkers; }
+
+    public String getEmployeeName() { return employeeName; }
+    public void setEmployeeName(String employeeName) { this.employeeName = employeeName; }
 }
