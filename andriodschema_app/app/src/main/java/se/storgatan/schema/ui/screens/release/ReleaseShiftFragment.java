@@ -95,7 +95,7 @@ public class ReleaseShiftFragment extends Fragment {
             bindTargetOptions(targets, state);
 
             boolean submitting = state.isSubmitting();
-            submit.setEnabled(!submitting);
+            submit.setEnabled(!submitting && state.getShift() != null);
             submitProgress.setVisibility(submitting ? View.VISIBLE : View.GONE);
             error.setVisibility(state.getError() == null ? View.GONE : View.VISIBLE);
             error.setText(state.getError());
