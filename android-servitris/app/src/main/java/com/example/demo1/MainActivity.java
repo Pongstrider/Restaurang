@@ -8,6 +8,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.GridLayout;
@@ -27,6 +28,7 @@ import com.example.demo1.model.Meny;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +44,7 @@ public class MainActivity extends AppCompatActivity {
     private View viewBestallning;
 
     private GridLayout gridTables;
+    private boolean showFloorPlan;
     private LinearLayout layoutBookings;
 
     private TextView txtActiveTableName;
@@ -68,6 +71,13 @@ public class MainActivity extends AppCompatActivity {
     private PayaraOrderRepository orderRepository;
 
     private final List<TableInfoModel> tables = new ArrayList<>();
+    private final List<BookingItemData> bookings = Arrays.asList(
+            new BookingItemData("Anna Andersson", "17:30 · 2 gäster", 2),
+            new BookingItemData("Erik Johansson", "18:00 · 4 gäster", 4),
+            new BookingItemData("Sara Nilsson", "18:30 · 6 gäster", 6),
+            new BookingItemData("Johan Svensson", "19:00 · 3 gäster", 3)
+    );
+    private final Map<String, String> assignedBookingTables = new HashMap<>();
     private final List<MenuDish> fetchedMenuDishes = new ArrayList<>();
     private TableInfoModel activeTable;
     private String currentCategory = "Dryck";
@@ -86,6 +96,14 @@ public class MainActivity extends AppCompatActivity {
 
         initViews();
         initDefaultTables();
+        for (TableInfoModel table : tables) {
+            for (BookingItemData booking : bookings) {
+                if (booking.getName().equals(table.getBookingName())) {
+                    assignedBookingTables.put(booking.getName(), table.getName());
+                    break;
+                }
+            }
+        }
         renderTablesGrid();
         renderBookings();
 
@@ -97,6 +115,11 @@ public class MainActivity extends AppCompatActivity {
         viewBestallning = findViewById(R.id.viewBestallning);
 
         gridTables = findViewById(R.id.gridTables);
+        android.widget.RadioGroup tableViewMode = findViewById(R.id.tableViewMode);
+        tableViewMode.setOnCheckedChangeListener((group, checkedId) -> {
+            showFloorPlan = checkedId == R.id.viewModePlan;
+            renderTablesGrid();
+        });
         layoutBookings = findViewById(R.id.layoutBookings);
 
         txtActiveTableName = findViewById(R.id.txtActiveTableName);
@@ -161,10 +184,10 @@ public class MainActivity extends AppCompatActivity {
         tables.add(new TableInfoModel(1, "Bord 01", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
         tables.add(new TableInfoModel(2, "Bord 02", "4 platser", "UPPTAGET", TableStatus.Upptagen, 4, "Erik Johansson", new ArrayList<>(), new ArrayList<>(), true, true, null, "Dryck"));
         tables.add(new TableInfoModel(3, "Bord 03", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
-        tables.add(new TableInfoModel(4, "Bord 04", "4 platser", "NEEDS ATTENTION", TableStatus.Attention, 4, "Anna Andersson", new ArrayList<>(), new ArrayList<>(), true, true, "Förrätt och varmrätt är klara att hämtas i köket!", "Varmrätt"));
+        tables.add(new TableInfoModel(4, "Bord 04", "4 platser", "NEEDS ATTENTION", TableStatus.Attention, 4, null, new ArrayList<>(), new ArrayList<>(), true, true, "Förrätt och varmrätt är klara att hämtas i köket!", "Varmrätt"));
         tables.add(new TableInfoModel(5, "Bord 05", "4 platser", "UPPTAGET", TableStatus.Upptagen, 4, "Johan Svensson", new ArrayList<>(), new ArrayList<>(), true, false, null, "Dryck"));
         tables.add(new TableInfoModel(6, "Bord 06", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
-        tables.add(new TableInfoModel(7, "Bord 07", "6 platser", "UPPTAGET", TableStatus.Upptagen, 6, "Sara Nilsson", new ArrayList<>(), new ArrayList<>(), true, true, null, "Dryck"));
+        tables.add(new TableInfoModel(7, "Bord 07", "6 platser", "UPPTAGET", TableStatus.Upptagen, 6, null, new ArrayList<>(), new ArrayList<>(), true, true, null, "Dryck"));
         tables.add(new TableInfoModel(8, "Bord 08", "4 platser", "LEDIGT", TableStatus.Ledig, 4, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
         tables.add(new TableInfoModel(9, "Bord 09", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
         tables.add(new TableInfoModel(10, "Bord 10", "4 platser", "NEEDS ATTENTION", TableStatus.Attention, 4, "Kalle Karlsson", new ArrayList<>(), new ArrayList<>(), true, true, "Efterrätt redo att plockas upp i köket!", "Efterrätt"));
@@ -174,6 +197,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderTablesGrid() {
         gridTables.removeAllViews();
+        gridTables.setBackgroundColor(showFloorPlan ? 0xFFF7F8F3 : Color.TRANSPARENT);
+        if (showFloorPlan) {
+            for (TableInfoModel table : tables) {
+                gridTables.addView(createPlanTable(table));
+            }
+            return;
+        }
         int px12 = dpToPx(12);
         int px8 = dpToPx(8);
 
@@ -230,19 +260,76 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private View createPlanTable(TableInfoModel table) {
+        android.widget.FrameLayout tile = new android.widget.FrameLayout(this);
+        GridLayout.LayoutParams cell = new GridLayout.LayoutParams();
+        cell.width = 0;
+        cell.height = dpToPx(104);
+        cell.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
+        tile.setLayoutParams(cell);
+        int seats = Integer.parseInt(table.getSeats().split(" ", 2)[0]);
+        int width = seats == 6 ? 64 : seats == 4 ? 50 : 44;
+        int height = seats == 2 ? 44 : 40;
+
+        if (seats != 6) {
+            addPlanChair(tile, 7, 16, -width / 2 - 7, 0);
+            addPlanChair(tile, 7, 16, width / 2 + 7, 0);
+        }
+        if (seats != 2) {
+            for (int side : new int[]{-1, 1}) {
+                int y = side * (height / 2 + 7);
+                addPlanChair(tile, 13, 7, 0, y);
+                if (seats == 6) {
+                    addPlanChair(tile, 13, 7, -16, y);
+                    addPlanChair(tile, 13, 7, 16, y);
+                }
+            }
+        }
+
+        int color = switch (table.getStatus()) {
+            case Ledig -> 0xFFE5EEE2;
+            case Attention -> 0xFFF4E8C9;
+            default -> 0xFFEAE8E4;
+        };
+        TextView top = new TextView(this);
+        top.setText(table.getName().replace("Bord ", "") + "\n" + table.getSeats());
+        top.setTextColor(0xFF1D2421);
+        top.setTextSize(11);
+        top.setGravity(Gravity.CENTER);
+        top.setBackground(planShape(color, seats == 2 ? 22 : 9));
+        tile.addView(top, new android.widget.FrameLayout.LayoutParams(dpToPx(width), dpToPx(height), Gravity.CENTER));
+        tile.setContentDescription(table.getName() + ", " + table.getSeats() + ", " + table.getStatusText());
+        tile.setFocusable(true);
+        tile.setOnClickListener(v -> onTableClick(table));
+        return tile;
+    }
+
+    private void addPlanChair(android.widget.FrameLayout tile, int width, int height, int x, int y) {
+        View chair = new View(this);
+        chair.setBackground(planShape(0xFFF2F2EC, 4));
+        chair.setTranslationX(dpToPx(x));
+        chair.setTranslationY(dpToPx(y));
+        tile.addView(chair, new android.widget.FrameLayout.LayoutParams(dpToPx(width), dpToPx(height), Gravity.CENTER));
+    }
+
+    private android.graphics.drawable.GradientDrawable planShape(int color, int radius) {
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(color);
+        shape.setCornerRadius(dpToPx(radius));
+        shape.setStroke(dpToPx(1), 0xFFD4DCCE);
+        return shape;
+    }
+
     private void renderBookings() {
         layoutBookings.removeAllViews();
-        List<BookingItemData> bookings = new ArrayList<>();
-        bookings.add(new BookingItemData("Anna Andersson", "17:30 · 2 gäster", 2));
-        bookings.add(new BookingItemData("Erik Johansson", "18:00 · 4 gäster", 4));
-        bookings.add(new BookingItemData("Sara Nilsson", "18:30 · 6 gäster", 6));
-        bookings.add(new BookingItemData("Johan Svensson", "19:00 · 3 gäster", 3));
+
 
         int px14 = dpToPx(14);
         int px8 = dpToPx(8);
 
         for (BookingItemData b : bookings) {
-            if ("Ej placerad".equals(bookingFilter) && !b.getName().startsWith("Anna") && !b.getName().startsWith("Sara")) {
+            String assignedTable = assignedBookingTables.get(b.getName());
+            if ("Ej placerad".equals(bookingFilter) && assignedTable != null) {
                 continue;
             }
 
@@ -273,7 +360,7 @@ public class MainActivity extends AppCompatActivity {
             leftCol.addView(sub);
 
             TextView status = new TextView(this);
-            status.setText(b.getName().contains("Erik") ? "Bord 05" : (b.getName().contains("Johan") ? "Bord 08" : "Ej placerad"));
+            status.setText(assignedTable == null ? "Ej placerad" : assignedTable);
             status.setTextSize(12);
             status.setTypeface(null, Typeface.BOLD);
             status.setTextColor(Color.parseColor("#1D2421"));
@@ -290,10 +377,10 @@ public class MainActivity extends AppCompatActivity {
             new AlertDialog.Builder(this)
                     .setTitle(table.getName() + " är ledigt")
                     .setMessage("Har gästen en befintlig bokning eller är det en drop-in (ej bokat)?")
-                    .setPositiveButton("Ja, har bokat", (dialog, which) -> {
+                    .setPositiveButton("Bokning", (dialog, which) -> {
                         showBookingSelectDialog(table);
                     })
-                    .setNeutralButton("Nej, ej bokat (Drop-in)", (dialog, which) -> {
+                    .setNeutralButton("Drop-in", (dialog, which) -> {
                         table.setStatus(TableStatus.Upptagen);
                         table.setStatusText("UPPTAGET");
                         table.setBookingName("Walk-in");
@@ -320,19 +407,33 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showBookingSelectDialog(TableInfoModel table) {
-        String[] options = {"Anna Andersson (17:30 · 2 gäster)", "Sara Nilsson (18:30 · 6 gäster)", "Johan Svensson (19:00 · 3 gäster)"};
-        new AlertDialog.Builder(this)
+        List<BookingItemData> available = new ArrayList<>();
+        List<String> options = new ArrayList<>();
+        for (BookingItemData booking : bookings) {
+            if (!assignedBookingTables.containsKey(booking.getName())) {
+                available.add(booking);
+                options.add(booking.getName() + " (" + booking.getTimeAndGuests() + ")");
+            }
+        }
+
+        AlertDialog.Builder picker = new AlertDialog.Builder(this)
                 .setTitle("Välj bokning för " + table.getName())
-                .setItems(options, (dialog, which) -> {
-                    String selected = options[which];
-                    String name = selected.split(" \\(")[0];
-                    table.setStatus(TableStatus.Upptagen);
-                    table.setStatusText("UPPTAGET");
-                    table.setBookingName(name);
-                    openBestallning(table);
-                })
-                .setNegativeButton("Avbryt", null)
-                .show();
+                .setNegativeButton("Avbryt", null);
+        if (available.isEmpty()) {
+            picker.setMessage("Alla bokningar har tilldelats ett bord.");
+        } else {
+            picker.setItems(options.toArray(new String[0]), (dialog, which) -> {
+                BookingItemData booking = available.get(which);
+                table.setStatus(TableStatus.Upptagen);
+                table.setStatusText("UPPTAGET");
+                table.setBookingName(booking.getName());
+                table.setGuestCount(booking.getGuests());
+                assignedBookingTables.put(booking.getName(), table.getName());
+                renderBookings();
+                openBestallning(table);
+            });
+        }
+        picker.show();
     }
 
     private void openBestallning(TableInfoModel table) {
@@ -343,38 +444,45 @@ public class MainActivity extends AppCompatActivity {
         txtActiveTableName.setText(table.getName());
         txtActiveTableInfo.setText(table.getGuestCount() + " gäster" + (table.getBookingName() != null ? " · " + table.getBookingName() : ""));
 
-        setCategory("Dryck");
-        renderCart();
+        setCategory(table.getCurrentCategory());
     }
 
     private void showBordsOversikt() {
         viewBestallning.setVisibility(View.GONE);
         viewBordsOversikt.setVisibility(View.VISIBLE);
         renderTablesGrid();
+        renderBookings();
     }
 
     private void setCategory(String category) {
         currentCategory = category;
+        if (activeTable != null) activeTable.setCurrentCategory(category);
         txtCategoryTitle.setText(category);
+        btnSendOrder.setText("Dryck".equals(category) ? "Lägg till notan" : "Skicka till köket");
 
-        resetStepCard(stepDryck, txtStatusDryck, "Dryck".equals(category));
-        resetStepCard(stepForratt, txtStatusForratt, "Förrätt".equals(category));
-        resetStepCard(stepVarmratt, txtStatusVarmratt, "Varmrätt".equals(category));
-        resetStepCard(stepEfterratt, txtStatusEfterratt, "Efterrätt".equals(category));
+        resetStepCard(stepDryck, txtStatusDryck, "Dryck");
+        resetStepCard(stepForratt, txtStatusForratt, "Förrätt");
+        resetStepCard(stepVarmratt, txtStatusVarmratt, "Varmrätt");
+        resetStepCard(stepEfterratt, txtStatusEfterratt, "Efterrätt");
 
         renderMenuItems();
+        renderCart();
     }
 
-    private void resetStepCard(LinearLayout card, TextView statusView, boolean isSelected) {
-        if (isSelected) {
-            card.setBackgroundResource(R.drawable.bg_step_card_selected);
-            statusView.setText("Pågår");
-            statusView.setTextColor(Color.parseColor("#CCFFFFFF"));
-        } else {
-            card.setBackgroundResource(R.drawable.bg_step_card_unselected);
-            statusView.setText("Nästa steg");
-            statusView.setTextColor(Color.parseColor("#757575"));
+    private void resetStepCard(LinearLayout card, TextView statusView, String category) {
+        boolean isSelected = category.equals(currentCategory);
+        card.setSelected(isSelected);
+        card.setBackgroundResource(isSelected ? R.drawable.bg_step_card_selected
+                : R.drawable.bg_step_card_unselected);
+        statusView.setTextColor(Color.parseColor(isSelected ? "#CCFFFFFF" : "#757575"));
+
+        for (CartItem item : activeTable.getSentOrders()) {
+            if (category.equals(item.getCategory())) {
+                statusView.setText("Dryck".equals(category) ? "På notan ✓" : "Skickad ✓");
+                return;
+            }
         }
+        statusView.setText(isSelected ? "Pågår" : "Nästa steg");
     }
 
     private void fetchMenu() {
@@ -506,11 +614,80 @@ public class MainActivity extends AppCompatActivity {
             btnAdd.setLayoutParams(addParams);
 
             btnAdd.setOnClickListener(v -> showCustomizeDialog(dish));
+            card.setOnTouchListener(new AddOrderSwipeListener(btnAdd));
 
             card.addView(textCol);
             card.addView(btnAdd);
 
             layoutMenuItems.addView(card);
+        }
+    }
+
+    private final class AddOrderSwipeListener implements View.OnTouchListener {
+        private final View addButton;
+        private final int touchSlop = android.view.ViewConfiguration.get(MainActivity.this).getScaledTouchSlop();
+        private float startX;
+        private float startY;
+        private boolean dragging;
+        private boolean completing;
+
+        private AddOrderSwipeListener(View addButton) {
+            this.addButton = addButton;
+        }
+
+        @Override
+        public boolean onTouch(View view, MotionEvent event) {
+            if (completing) return true;
+
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    view.animate().cancel();
+                    view.setTranslationX(0);
+                    startX = event.getRawX();
+                    startY = event.getRawY();
+                    dragging = false;
+                    return true;
+
+                case MotionEvent.ACTION_MOVE:
+                    float distance = startX - event.getRawX();
+                    float verticalDistance = Math.abs(event.getRawY() - startY);
+                    if (!dragging && distance > touchSlop && distance > verticalDistance * 1.5f) {
+                        dragging = true;
+                        view.getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    if (dragging) {
+                        view.setTranslationX(-Math.min(dpToPx(96), Math.max(0, distance)));
+                    }
+                    return true;
+
+                case MotionEvent.ACTION_UP:
+                    boolean accepted = dragging && startX - event.getRawX() >= dpToPx(64);
+                    resetSwipe(view, accepted);
+                    return true;
+
+                case MotionEvent.ACTION_CANCEL:
+                    resetSwipe(view, false);
+                    return true;
+
+                default:
+                    return true;
+            }
+        }
+
+        private void resetSwipe(View view, boolean accepted) {
+            if (!dragging) return;
+
+            dragging = false;
+            view.getParent().requestDisallowInterceptTouchEvent(false);
+            completing = accepted;
+            view.animate()
+                    .translationX(0)
+                    .setDuration(180)
+                    .withEndAction(() -> {
+                        completing = false;
+                        if (accepted && view.isShown()) addButton.performClick();
+                    })
+                    .start();
         }
     }
 
@@ -655,106 +832,108 @@ public class MainActivity extends AppCompatActivity {
         layoutCartItems.removeAllViews();
         if (activeTable == null) return;
 
-        int px10 = dpToPx(10);
-        int px6 = dpToPx(6);
-
         int totalSum = 0;
         for (CartItem item : activeTable.getCartItems()) {
             int itemTotal = item.getPrice() * item.getQuantity();
             totalSum += itemTotal;
+            layoutCartItems.addView(createReceiptRow(item, itemTotal));
+        }
+        txtCartTotal.setText(totalSum + " kr");
+    }
 
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.HORIZONTAL);
-            card.setPadding(px10, px10, px10, px10);
-            card.setBackgroundResource(R.drawable.bg_item_border);
-            LinearLayout.LayoutParams cParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            cParams.bottomMargin = px6;
-            card.setLayoutParams(cParams);
+    private View createReceiptRow(CartItem item, int itemTotal) {
+        int px10 = dpToPx(10);
+        int px6 = dpToPx(6);
 
-            LinearLayout textCol = new LinearLayout(this);
-            textCol.setOrientation(LinearLayout.VERTICAL);
-            textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setPadding(px10, px10, px10, px10);
+        card.setBackgroundResource(R.drawable.bg_item_border);
+        LinearLayout.LayoutParams cParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cParams.bottomMargin = px6;
+        card.setLayoutParams(cParams);
 
-            TextView title = new TextView(this);
-            title.setText(item.getTitle());
-            title.setTypeface(null, Typeface.BOLD);
-            title.setTextSize(14);
-            title.setTextColor(Color.parseColor("#1D2421"));
-            textCol.addView(title);
+        LinearLayout textCol = new LinearLayout(this);
+        textCol.setOrientation(LinearLayout.VERTICAL);
+        textCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-            if (!item.getOptions().isEmpty()) {
-                StringBuilder optSb = new StringBuilder();
-                for (Map.Entry<String, String> entry : item.getOptions().entrySet()) {
-                    if (optSb.length() > 0) optSb.append(" · ");
-                    optSb.append(entry.getKey()).append(": ").append(entry.getValue());
-                }
-                TextView optView = new TextView(this);
-                optView.setText(optSb.toString());
-                optView.setTextSize(11);
-                optView.setTextColor(Color.parseColor("#757575"));
-                textCol.addView(optView);
+        TextView title = new TextView(this);
+        title.setText(item.getTitle());
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextSize(14);
+        title.setTextColor(Color.parseColor("#1D2421"));
+        textCol.addView(title);
+
+        if (!item.getOptions().isEmpty()) {
+            StringBuilder optSb = new StringBuilder();
+            for (Map.Entry<String, String> entry : item.getOptions().entrySet()) {
+                if (optSb.length() > 0) optSb.append(" · ");
+                optSb.append(entry.getKey()).append(": ").append(entry.getValue());
             }
-
-            if (!item.getComment().isEmpty()) {
-                TextView comView = new TextView(this);
-                comView.setText("Obs: " + item.getComment());
-                comView.setTextSize(11);
-                comView.setTypeface(null, Typeface.BOLD);
-                comView.setTextColor(Color.parseColor("#B35900"));
-                textCol.addView(comView);
-            }
-
-            TextView price = new TextView(this);
-            price.setText(itemTotal + " kr");
-            price.setTextSize(12);
-            price.setTypeface(null, Typeface.BOLD);
-            price.setTextColor(Color.parseColor("#1D2421"));
-            textCol.addView(price);
-
-            LinearLayout ctrlRow = new LinearLayout(this);
-            ctrlRow.setOrientation(LinearLayout.HORIZONTAL);
-            ctrlRow.setGravity(Gravity.CENTER_VERTICAL);
-
-            TextView btnMinus = createCartButton("-", R.drawable.bg_btn_icon_gray, Color.parseColor("#1D2421"));
-            btnMinus.setOnClickListener(v -> {
-                if (item.getQuantity() > 1) {
-                    item.setQuantity(item.getQuantity() - 1);
-                } else {
-                    activeTable.getCartItems().remove(item);
-                }
-                renderCart();
-            });
-
-            TextView qView = new TextView(this);
-            qView.setText(String.valueOf(item.getQuantity()));
-            qView.setTypeface(null, Typeface.BOLD);
-            qView.setTextSize(14);
-            qView.setPadding(dpToPx(6), 0, dpToPx(6), 0);
-
-            TextView btnPlus = createCartButton("+", R.drawable.bg_btn_icon_gray, Color.parseColor("#1D2421"));
-            btnPlus.setOnClickListener(v -> {
-                item.setQuantity(item.getQuantity() + 1);
-                renderCart();
-            });
-
-            TextView btnRemove = createCartButton("×", R.drawable.bg_btn_icon_red, Color.RED);
-            btnRemove.setOnClickListener(v -> {
-                activeTable.getCartItems().remove(item);
-                renderCart();
-            });
-
-            ctrlRow.addView(btnMinus);
-            ctrlRow.addView(qView);
-            ctrlRow.addView(btnPlus);
-            ctrlRow.addView(btnRemove);
-
-            card.addView(textCol);
-            card.addView(ctrlRow);
-
-            layoutCartItems.addView(card);
+            TextView optView = new TextView(this);
+            optView.setText(optSb.toString());
+            optView.setTextSize(11);
+            optView.setTextColor(Color.parseColor("#757575"));
+            textCol.addView(optView);
         }
 
-        txtCartTotal.setText(totalSum + " kr");
+        if (!item.getComment().isEmpty()) {
+            TextView comView = new TextView(this);
+            comView.setText("Obs: " + item.getComment());
+            comView.setTextSize(11);
+            comView.setTypeface(null, Typeface.BOLD);
+            comView.setTextColor(Color.parseColor("#B35900"));
+            textCol.addView(comView);
+        }
+
+        TextView price = new TextView(this);
+        price.setText(itemTotal + " kr");
+        price.setTextSize(12);
+        price.setTypeface(null, Typeface.BOLD);
+        price.setTextColor(Color.parseColor("#1D2421"));
+        textCol.addView(price);
+
+        card.addView(textCol);
+
+        LinearLayout ctrlRow = new LinearLayout(this);
+        ctrlRow.setOrientation(LinearLayout.HORIZONTAL);
+        ctrlRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView btnMinus = createCartButton("-", R.drawable.bg_btn_icon_gray, Color.parseColor("#1D2421"));
+        btnMinus.setOnClickListener(v -> {
+            if (item.getQuantity() > 1) {
+                item.setQuantity(item.getQuantity() - 1);
+            } else {
+                activeTable.getCartItems().remove(item);
+            }
+            renderCart();
+        });
+
+        TextView qView = new TextView(this);
+        qView.setText(String.valueOf(item.getQuantity()));
+        qView.setTypeface(null, Typeface.BOLD);
+        qView.setTextSize(14);
+        qView.setPadding(dpToPx(6), 0, dpToPx(6), 0);
+
+        TextView btnPlus = createCartButton("+", R.drawable.bg_btn_icon_gray, Color.parseColor("#1D2421"));
+        btnPlus.setOnClickListener(v -> {
+            item.setQuantity(item.getQuantity() + 1);
+            renderCart();
+        });
+
+        TextView btnRemove = createCartButton("×", R.drawable.bg_btn_icon_red, Color.RED);
+        btnRemove.setOnClickListener(v -> {
+            activeTable.getCartItems().remove(item);
+            renderCart();
+        });
+
+        ctrlRow.addView(btnMinus);
+        ctrlRow.addView(qView);
+        ctrlRow.addView(btnPlus);
+        ctrlRow.addView(btnRemove);
+
+        card.addView(ctrlRow);
+        return card;
     }
 
     private TextView createCartButton(String text, int bgRes, int textColor) {
@@ -772,15 +951,31 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void sendOrder() {
-        if (activeTable == null || activeTable.getCartItems().isEmpty()) {
-            Toast.makeText(this, "Varukorgen är tom", Toast.LENGTH_SHORT).show();
+        if (activeTable == null) return;
+
+        List<CartItem> itemsForCourse = new ArrayList<>();
+        for (CartItem item : activeTable.getCartItems()) {
+            if (currentCategory.equals(item.getCategory())) itemsForCourse.add(item);
+        }
+        if (itemsForCourse.isEmpty()) {
+            Toast.makeText(this, "Inga artiklar tillagda för " + currentCategory, Toast.LENGTH_SHORT).show();
             return;
         }
 
-        Toast.makeText(this, "Beställning skickad till köket!", Toast.LENGTH_LONG).show();
-        activeTable.getSentOrders().addAll(activeTable.getCartItems());
-        activeTable.getCartItems().clear();
-        renderCart();
+        activeTable.getSentOrders().addAll(itemsForCourse);
+        activeTable.getCartItems().removeAll(itemsForCourse);
+
+        String confirmation = "Dryck".equals(currentCategory)
+                ? "Tillagt på notan" : "Beställning skickad till köket!";
+        Toast.makeText(this, confirmation, Toast.LENGTH_LONG).show();
+
+        String nextCategory = switch (currentCategory) {
+            case "Dryck" -> "Förrätt";
+            case "Förrätt" -> "Varmrätt";
+            case "Varmrätt" -> "Efterrätt";
+            default -> currentCategory;
+        };
+        setCategory(nextCategory);
     }
 
     private void showHelaNotanDialog() {
@@ -806,6 +1001,7 @@ public class MainActivity extends AppCompatActivity {
                     activeTable.setStatus(TableStatus.Ledig);
                     activeTable.setStatusText("LEDIGT");
                     activeTable.setBookingName(null);
+                    activeTable.setCurrentCategory("Dryck");
                     activeTable.getSentOrders().clear();
                     activeTable.getCartItems().clear();
                     showBordsOversikt();

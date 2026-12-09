@@ -37,49 +37,14 @@
                 android:textStyle="bold" />
         </RelativeLayout>
 
-        <!-- Title Row -->
-        <RelativeLayout
-            android:layout_width="match_parent"
+        <TextView
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Bordsöversikt"
-                android:textColor="#1D2421"
-                android:textSize="28sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="16dp"
-                    android:text="PERSONALVY"
-                    android:textColor="#757575"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnNyBokning"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_green"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="10dp"
-                    android:text="Ny bokning"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </RelativeLayout>
+            android:layout_marginBottom="16dp"
+            android:text="Bordsöversikt"
+            android:textColor="#1D2421"
+            android:textSize="28sp"
+            android:textStyle="bold" />
 
         <!-- Two-Pane Layout -->
         <LinearLayout
@@ -134,6 +99,27 @@
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </RelativeLayout>
+
+                <RadioGroup
+                    android:id="@+id/tableViewMode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/viewModeCards"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Kortvy" />
+
+                    <RadioButton
+                        android:id="@+id/viewModePlan"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Planlösning" />
+                </RadioGroup>
 
                 <!-- Grid of 12 Tables -->
                 <ScrollView
@@ -387,7 +373,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="01"
-                        android:textColor="#CCFFFFFF"
+                        android:textColor="@color/order_step_text"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -406,7 +392,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Dryck"
-                    android:textColor="#FFFFFF"
+                    android:textColor="@color/order_step_text"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -430,7 +416,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="02"
-                        android:textColor="#757575"
+                        android:textColor="@color/order_step_text"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -449,7 +435,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Förrätt"
-                    android:textColor="#1D2421"
+                    android:textColor="@color/order_step_text"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -473,7 +459,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="03"
-                        android:textColor="#757575"
+                        android:textColor="@color/order_step_text"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -492,7 +478,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Varmrätt"
-                    android:textColor="#1D2421"
+                    android:textColor="@color/order_step_text"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -515,7 +501,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="04"
-                        android:textColor="#757575"
+                        android:textColor="@color/order_step_text"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -534,7 +520,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Efterrätt"
-                    android:textColor="#1D2421"
+                    android:textColor="@color/order_step_text"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -681,7 +667,7 @@
                     android:background="@drawable/bg_pill_green"
                     android:gravity="center"
                     android:paddingVertical="14dp"
-                    android:text="Skicka till köket"
+                    android:text="Lägg till notan"
                     android:textColor="#FFFFFF"
                     android:textSize="16sp"
                     android:textStyle="bold" />
