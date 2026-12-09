@@ -86,8 +86,10 @@ button {
 
 .wordmark {
   justify-self: center;
-  font-size: 23px;
-  letter-spacing: 0.13em;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(25px, 2.1vw, 32px);
+  letter-spacing: 0.08em;
+  line-height: 1.1;
 }
 
 .wordmark strong {
@@ -103,9 +105,28 @@ button {
 }
 
 .booking-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
   justify-self: end;
-  font-size: 17px;
+  padding: 8px 16px;
+  border: 1px solid rgba(81, 70, 60, 0.62);
+  border-radius: 4px;
+  font-size: 18px;
+  font-weight: 400;
   letter-spacing: 0.08em;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+}
+
+.booking-link:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.booking-link:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
 .site-navigation {
@@ -114,7 +135,7 @@ button {
   top: 100px;
   left: 0;
   display: flex;
-  width: min(360px, 100%);
+  width: min(300px, 100%);
   flex-direction: column;
   gap: 24px;
   padding: 32px clamp(24px, 3.4vw, 64px);
@@ -125,15 +146,6 @@ button {
 
 .site-navigation[hidden] {
   display: none;
-}
-
-.admin-navigation-link {
-  width: fit-content;
-  margin-top: 12px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(81, 70, 60, 0.2);
-  color: rgba(81, 70, 60, 0.78);
-  font-size: 14px;
 }
 
 .admin-login-page {
@@ -231,25 +243,17 @@ button {
 }
 
 .menu-page {
-  width: min(calc(100% - 80px), 1680px);
+  width: min(calc(100% - 80px), var(--page-width));
   min-height: 100vh;
   margin: 0 auto;
-  padding: clamp(150px, 24vh, 286px) 0 140px;
+  padding: clamp(24px, 4vh, 48px) 0 140px;
   scroll-margin-top: 0;
-}
-
-.menu-page > h1 {
-  margin: 0 0 68px;
-  text-align: center;
-  font-size: clamp(22px, 1.65vw, 29px);
-  font-weight: 400;
-  letter-spacing: 0.1em;
 }
 
 .menu-layout {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1000px);
-  gap: 55px;
+  grid-template-columns: minmax(145px, 1fr) minmax(0, 1.5fr) minmax(145px, 1fr);
+  gap: clamp(24px, 4vw, 55px);
 }
 
 .opening-hours {
@@ -270,13 +274,14 @@ button {
 }
 
 .menus {
+  grid-column: 2;
   min-width: 0;
 }
 
 .menu-tabs {
   position: sticky;
   z-index: 3;
-  top: 24px;
+  top: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   height: 68px;
@@ -288,7 +293,7 @@ button {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 0 0 18px;
+  padding: 24px 0 18px;
   color: #a7a5a2;
   font-size: 22px;
   letter-spacing: 0.08em;
@@ -331,12 +336,6 @@ button {
 
 .lunch-section .section-title {
   text-align: center;
-}
-
-@media (min-width: 1760px) {
-  .lunch-section .section-title {
-    transform: translateX(45px);
-  }
 }
 
 .menu-list {
@@ -392,7 +391,6 @@ button {
 
 .entertainment-section {
   display: flex;
-  min-height: 100vh;
   align-items: center;
   justify-content: center;
   padding: 64px clamp(24px, 7vw, 128px);
@@ -401,8 +399,8 @@ button {
 }
 
 .entertainment-card {
-  width: min(1200px, 100%);
-  padding: clamp(24px, 2.5vw, 44px) clamp(28px, 5.2vw, 100px) 28px;
+  width: min(920px, 100%);
+  padding: clamp(24px, 2.5vw, 36px) clamp(28px, 4vw, 72px) 24px;
   background: #f0ece4;
   text-align: center;
 }
@@ -448,7 +446,7 @@ button {
 }
 
 .entertainment-title {
-  margin: 0 0 42px;
+  margin: 0 0 28px;
   font-size: clamp(20px, 1.5vw, 26px);
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -474,8 +472,23 @@ button {
 }
 
 .review-link {
+  display: inline-flex;
+  min-height: 60px;
+  align-items: center;
+  justify-content: center;
   margin-top: 22px;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--sand);
+  color: #604b32;
   font-size: 16px;
+  font-weight: 700;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.review-link:hover {
+  background: #c1a17a;
 }
 
 .review-details[hidden],
@@ -521,7 +534,6 @@ button {
 
 .booking-section {
   display: flex;
-  min-height: 100vh;
   align-items: center;
   justify-content: center;
   padding: 48px clamp(24px, 7vw, 128px);
@@ -531,17 +543,17 @@ button {
 
 .booking-card {
   display: flex;
-  width: min(1200px, 100%);
-  min-height: min(975px, calc(100vh - 96px));
+  width: min(920px, 100%);
   flex-direction: column;
-  padding: clamp(32px, 3vw, 56px) clamp(36px, 5.2vw, 100px);
+  padding: clamp(28px, 3vw, 44px) clamp(30px, 4vw, 72px);
+  border-radius: 8px;
   background: #f5f3ef;
   color: #80603a;
   text-align: center;
 }
 
 .booking-card > h2 {
-  margin: 0 0 36px;
+  margin: 0 0 28px;
   font-size: clamp(24px, 2vw, 34px);
   font-weight: 400;
   letter-spacing: 0.06em;
@@ -551,7 +563,7 @@ button {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  margin: 0 0 42px;
+  margin: 0 0 30px;
   padding: 0;
   list-style: none;
 }
@@ -577,14 +589,14 @@ button {
 
 .booking-step h3,
 .calendar-month {
-  margin: 0 0 24px;
+  margin: 0 0 18px;
   color: #80603a;
   font-size: clamp(21px, 1.7vw, 28px);
   font-weight: 400;
 }
 
 .party-contact-note {
-  margin: 4px 0 64px;
+  margin: 4px 0 36px;
   font-size: 16px;
 }
 
@@ -594,7 +606,7 @@ button {
   grid-template-columns: 82px 1fr 82px;
   align-items: center;
   gap: 32px;
-  margin: 94px auto 0;
+  margin: 48px auto 0;
 }
 
 .guest-counter button,
@@ -656,7 +668,7 @@ button {
 }
 
 .guest-unit + .booking-hint {
-  margin-top: 78px;
+  margin-top: 42px;
   font-size: 17px;
 }
 
@@ -813,7 +825,7 @@ button {
   justify-content: space-between;
   gap: 24px;
   margin: auto 0 0;
-  padding-top: 48px;
+  padding-top: 32px;
 }
 
 .booking-actions button {
@@ -822,9 +834,11 @@ button {
   margin-left: auto;
   padding: 12px 24px;
   border: 0;
+  border-radius: 4px;
   background: var(--sand);
   color: #604b32;
   font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -862,12 +876,12 @@ button {
   position: fixed;
   z-index: 4;
   top: 27vh;
-  right: max(4.5vw, calc((100vw - var(--page-width)) / 2 - 20px));
+  right: 32px;
   bottom: 27vh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: 210px;
+  width: 16px;
   pointer-events: none;
 }
 
@@ -885,11 +899,22 @@ button {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  width: fit-content;
+  justify-content: center;
+  width: 16px;
   color: #93877a;
   font-size: 16px;
   pointer-events: auto;
+}
+
+.rail-link > span:not(.rail-dot) {
+  position: absolute;
+  right: calc(100% + 10px);
+  padding: 6px 10px;
+  background: var(--paper);
+  white-space: nowrap;
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 160ms ease;
 }
 
 .rail-dot {
@@ -918,6 +943,27 @@ button {
   color: #8d6d43;
 }
 
+@media (min-width: 641px) and (max-width: 1200px) {
+  .menu-page {
+    padding-top: clamp(24px, 4vh, 48px);
+  }
+
+  .menu-row {
+    min-height: clamp(76px, 8vw, 104px);
+    font-size: clamp(14px, 1.3vw, 17px);
+  }
+
+  .booking-progress li {
+    font-size: clamp(12px, 1.5vw, 16px);
+  }
+
+  .entertainment-section,
+  .booking-section {
+    padding-right: clamp(24px, 6vw, 72px);
+    padding-left: clamp(24px, 6vw, 72px);
+  }
+}
+
 @media (max-width: 900px) {
   .menu-page {
     width: calc(100% - 48px);
@@ -926,17 +972,16 @@ button {
   }
 
   .menu-layout {
-    grid-template-columns: minmax(145px, 0.65fr) minmax(0, 2fr);
-    gap: 42px;
+    grid-template-columns: minmax(145px, 1fr) minmax(0, 1.5fr) minmax(145px, 1fr);
+    gap: clamp(20px, 4vw, 36px);
   }
 
   .section-rail {
-    right: 16px;
-    width: auto;
+    right: 32px;
+    width: 16px;
   }
 
   .rail-link {
-    gap: 10px;
     font-size: 13px;
   }
 }
@@ -952,15 +997,18 @@ button {
   }
 
   .wordmark {
-    font-size: 16px;
+    font-size: 18px;
+    letter-spacing: 0.035em;
   }
 
   .wordmark strong {
-    letter-spacing: 0.04em;
+    letter-spacing: inherit;
   }
 
   .booking-link {
-    font-size: 12px;
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 14px;
   }
 
   .site-navigation {
@@ -970,11 +1018,7 @@ button {
   .menu-page {
     width: 100%;
     min-height: auto;
-    padding: 112px 24px 80px;
-  }
-
-  .menu-page > h1 {
-    margin-bottom: 54px;
+    padding: 28px 24px 80px;
   }
 
   .menu-layout {
@@ -1047,6 +1091,20 @@ button {
     border-top: 1px solid var(--rule);
   }
 
+  .rail-link {
+    justify-content: flex-start;
+    width: fit-content;
+    gap: 7px;
+  }
+
+  .rail-link > span:not(.rail-dot) {
+    position: static;
+    padding: 0;
+    background: transparent;
+    visibility: visible;
+    opacity: 1;
+  }
+
   .section-rail::before {
     display: none;
   }
@@ -1089,7 +1147,6 @@ button {
   }
 
   .booking-card {
-    min-height: calc(100vh - 110px);
     padding: 28px 18px;
   }
 
@@ -1204,7 +1261,6 @@ button {
   }
 
   .entertainment-section {
-    min-height: 82vh;
     padding: 36px 16px 70px;
   }
 
@@ -1238,9 +1294,6 @@ button {
     font-size: 21px;
   }
 
-  .booking-section {
-    min-height: 70vh;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

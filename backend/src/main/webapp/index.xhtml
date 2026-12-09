@@ -26,13 +26,10 @@
       <a href="#menu">Meny</a>
       <a href="#entertainment">Underhållning</a>
       <a href="#booking">Bokning</a>
-      <a class="admin-navigation-link" href="admin-login.xhtml">Personal</a>
     </nav>
 
     <main id="top">
-      <section class="menu-page" id="menu" aria-labelledby="page-title">
-        <h1 id="page-title">SÄSONGENS MENY</h1>
-
+      <section class="menu-page" id="menu" aria-label="Meny">
         <div class="menu-layout">
           <aside class="opening-hours" aria-label="Öppettider">
             <h2>ÖPPETTIDER</h2>
@@ -82,6 +79,18 @@
                 </ui:repeat>
                 <h:outputText value="Ingen publicerad meny ännu." rendered="#{empty kundMenyBean.dinnerDishes and empty kundMenyBean.errorMessage}" />
                 <h:outputText value="#{kundMenyBean.errorMessage}" rendered="#{not empty kundMenyBean.errorMessage}" />
+                <div class="menu-row dinner-row">
+                  <span class="menu-day">Förrätter</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row dinner-row">
+                  <span class="menu-day">Varmrätter</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
+                <div class="menu-row dinner-row">
+                  <span class="menu-day">Efterrätter</span>
+                  <span class="row-mark" aria-hidden="true">−</span>
+                </div>
               </div>
             </section>
           </div>
@@ -129,7 +138,6 @@
               <button type="button" id="increase-guests" aria-label="Fler personer">+</button>
             </div>
             <p class="guest-unit">personer</p>
-            <p class="booking-hint">Maximalt 10 personer per bokning</p>
           </div>
 
           <div class="booking-step" data-booking-step="2" hidden="hidden">
@@ -177,7 +185,7 @@
             <div class="calendar-legend" aria-label="Kalenderförklaring">
               <span><i class="legend-available"></i>Vit: Tillgänglig</span>
               <span><i class="legend-full"></i>Grå: Fullbokad</span>
-              <span><i class="legend-selected"></i>Champagne: Vald</span>
+              <span><i class="legend-selected"></i>Färgad: Vald</span>
             </div>
             <div class="time-picker" id="time-picker" hidden="hidden">
               <h4>Välj tid</h4>
