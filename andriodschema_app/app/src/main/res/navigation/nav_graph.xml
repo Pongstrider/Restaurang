@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/loginFragment">
+
+    <fragment
+        android:id="@+id/loginFragment"
+        android:name="se.storgatan.schema.ui.screens.login.LoginFragment"
+        android:label="@string/login_title"
+        tools:layout="@layout/fragment_login">
+        <action
+            android:id="@+id/action_login_to_myShifts"
+            app:destination="@id/myShiftsFragment"
+            app:popUpTo="@id/loginFragment"
+            app:popUpToInclusive="true" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/myShiftsFragment"
+        android:name="se.storgatan.schema.ui.screens.myshifts.MyShiftsFragment"
+        android:label="@string/my_shifts_title"
+        tools:layout="@layout/fragment_my_shifts">
+        <action
+            android:id="@+id/action_myShifts_to_detail"
+            app:destination="@id/shiftDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/calendarFragment"
+        android:name="se.storgatan.schema.ui.screens.calendar.CalendarFragment"
+        android:label="@string/calendar_title"
+        tools:layout="@layout/fragment_calendar">
+        <action
+            android:id="@+id/action_calendar_to_detail"
+            app:destination="@id/shiftDetailFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/shiftDetailFragment"
+        android:name="se.storgatan.schema.ui.screens.detail.ShiftDetailFragment"
+        android:label="@string/detail_title"
+        tools:layout="@layout/fragment_shift_detail">
+        <argument
+            android:name="shiftId"
+            app:argType="string" />
+        <action
+            android:id="@+id/action_detail_to_release"
+            app:destination="@id/releaseShiftFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/releaseShiftFragment"
+        android:name="se.storgatan.schema.ui.screens.release.ReleaseShiftFragment"
+        android:label="@string/release_title"
+        tools:layout="@layout/fragment_release_shift">
+        <argument
+            android:name="shiftId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/availableShiftsFragment"
+        android:name="se.storgatan.schema.ui.screens.available.AvailableShiftsFragment"
+        android:label="@string/available_title"
+        tools:layout="@layout/fragment_available_shifts">
+        <action
+            android:id="@+id/action_available_to_confirmation"
+            app:destination="@id/confirmationFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/confirmationFragment"
+        android:name="se.storgatan.schema.ui.screens.confirmation.ConfirmationFragment"
+        android:label="@string/confirmation_title"
+        tools:layout="@layout/fragment_confirmation">
+        <argument
+            android:name="shiftId"
+            app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/notificationsFragment"
+        android:name="se.storgatan.schema.ui.screens.notifications.NotificationsFragment"
+        android:label="@string/notifications_title"
+        tools:layout="@layout/fragment_notifications" />
+
+</navigation>
