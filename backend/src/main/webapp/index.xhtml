@@ -2,7 +2,8 @@
 <html lang="sv"
       xmlns="http://www.w3.org/1999/xhtml"
       xmlns:f="jakarta.faces.core"
-      xmlns:h="jakarta.faces.html">
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets">
 <f:view>
   <h:head>
     <meta charset="UTF-8" />
@@ -50,57 +51,37 @@
             <section class="menu-section lunch-section" id="lunch-menu" aria-labelledby="lunch-title">
               <h2 class="section-title" id="lunch-title">Veckans lunch</h2>
               <div class="menu-list lunch-list">
-                <div class="menu-row">
-                  <span class="menu-day">Måndag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-day">Tisdag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-day">Onsdag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-day">Torsdag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-day">Fredag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
+                <ui:repeat value="#{kundMenyBean.lunchDishes}" var="dish">
+                  <div class="menu-row">
+                    <span class="menu-day"><h:outputText value="#{dish.name}" /></span>
+                    <span class="menu-description">
+                      <h:outputText value="#{dish.description}" rendered="#{not empty dish.description}" />
+                      <h:outputText value=" · #{dish.price} kr" />
+                    </span>
+                    <span class="row-mark" aria-hidden="true">−</span>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Ingen publicerad lunchmeny." rendered="#{empty kundMenyBean.lunchDishes and empty kundMenyBean.errorMessage}" />
+                <h:outputText value="#{kundMenyBean.errorMessage}" rendered="#{not empty kundMenyBean.errorMessage}" />
               </div>
             </section>
 
             <section class="menu-section dinner-section" id="dinner-menu" aria-labelledby="dinner-title">
               <h2 class="section-title" id="dinner-title">Middagsmeny</h2>
               <div class="menu-list dinner-list">
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Förrätter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Varmrätter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Desserter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Avsmakningsmeny</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Dryckespaket</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
+                <ui:repeat value="#{kundMenyBean.dinnerDishes}" var="dish">
+                  <div class="menu-row dinner-row">
+                    <span class="menu-day"><h:outputText value="#{dish.categoryName}" /></span>
+                    <span class="menu-description">
+                      <strong><h:outputText value="#{dish.name}" /></strong>
+                      <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                      <h:outputText value=" · #{dish.price} kr" />
+                    </span>
+                    <span class="row-mark" aria-hidden="true">−</span>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Ingen publicerad meny ännu." rendered="#{empty kundMenyBean.dinnerDishes and empty kundMenyBean.errorMessage}" />
+                <h:outputText value="#{kundMenyBean.errorMessage}" rendered="#{not empty kundMenyBean.errorMessage}" />
               </div>
             </section>
           </div>

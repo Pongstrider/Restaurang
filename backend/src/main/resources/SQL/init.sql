@@ -457,3 +457,17 @@ BEGIN
 END//
 
 DELIMITER ;
+
+-- Stores only the dishes selected for the current menu; dish data stays in meny_ratter.
+CREATE TABLE IF NOT EXISTS menyval (
+    ratt_id INT NOT NULL,
+    PRIMARY KEY (ratt_id),
+    CONSTRAINT fk_menyval_ratt FOREIGN KEY (ratt_id) REFERENCES meny_ratter(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Published selections are kept separately so pending admin edits stay private.
+CREATE TABLE IF NOT EXISTS publicerad_menyval (
+    ratt_id INT NOT NULL,
+    PRIMARY KEY (ratt_id),
+    CONSTRAINT fk_publicerad_menyval_ratt FOREIGN KEY (ratt_id) REFERENCES meny_ratter(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

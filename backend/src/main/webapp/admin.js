@@ -1,24 +1,6 @@
 (() => {
   const navButtons = [...document.querySelectorAll("[data-admin-view]")];
   const views = [...document.querySelectorAll("[data-view]")];
-  const savedDishes = [
-    { name: "Grillad entrecôte", minutes: 25 },
-    { name: "Svamprisotto", minutes: 30 },
-    { name: "Hummersoppa", minutes: 20 },
-    { name: "Ugnsbakad lax", minutes: 25 },
-    { name: "Crème brûlée", minutes: 15 },
-    { name: "Oxfilé med rödvinssås", minutes: 30 },
-    { name: "Rostad blomkål", minutes: 20 }
-  ];
-  const dinnerCategories = [
-    { name: "Förrätter", items: [] },
-    { name: "Varmrätter", items: ["Grillad entrecôte", "Svamprisotto"] },
-    { name: "Efterrätter", items: [] }
-  ];
-  const lunchDishes = [
-    { title: "Dagens lunch", dish: "Grillad entrecôte" },
-    { title: "Vegetarisk", dish: "Svamprisotto" }
-  ];
   const performances = [
     { date: "5 dec 2026", day: "Lördag · 19:00", name: "The Midnight Quartet" },
     { date: "9 dec 2026", day: "Onsdag · 19:00", name: "Northern Lights" },
@@ -60,98 +42,60 @@
 
   function showStatus(id, message) {
     const status = document.getElementById(id);
-    status.textContent = message;
+    const menuMessage = id === "menu-status"
+      ? document.getElementById("menu-form:menu-status-message")
+      : null;
+    if (menuMessage) {
+      menuMessage.textContent = message;
+    } else {
+      status.textContent = message;
+    }
     status.hidden = false;
   }
 
-  function renderSavedDishes() {
-    const container = document.getElementById("saved-dishes");
-    container.replaceChildren(...savedDishes.map((dish) => {
-      const row = document.createElement("div");
-      row.className = "dish-entry";
-      const details = document.createElement("span");
-      details.append(document.createTextNode(dish.name));
-      if (dish.minutes) {
-        const time = document.createElement("small");
-        time.textContent = `${dish.minutes} min`;
-        details.append(time);
+  window.menuAjaxStatus = (data) => {
+    if (data.status === "success") {
+      const status = document.getElementById("menu-status");
+      const message = document.getElementById("menu-form:menu-status-message");
+      if (status) {
+        status.hidden = !message || !message.textContent.trim();
       }
-      const add = document.createElement("button");
-      add.type = "button";
-      add.className = "icon-button";
-      add.textContent = "+";
-      add.setAttribute("aria-label", `Lägg till ${dish.name}`);
-      add.addEventListener("click", () => addDishToMenu(dish.name));
-      row.append(details, add);
-      return row;
-    }));
-  }
-
-  function renderCategories() {
-    const container = document.getElementById("dish-categories");
-    container.replaceChildren(...dinnerCategories.map((category) => {
-      const section = document.createElement("section");
-      section.className = "dish-category";
-      const title = document.createElement("h3");
-      title.textContent = category.name;
-      section.append(title);
-      if (category.items.length) {
-        const list = document.createElement("div");
-        list.className = "dish-category-items";
-        category.items.forEach((name) => {
-          const row = document.createElement("div");
-          row.className = "category-dish";
-          const label = document.createElement("span");
-          label.textContent = name;
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.textContent = "−";
-          remove.setAttribute("aria-label", `Ta bort ${name}`);
-          remove.addEventListener("click", () => {
-            category.items = category.items.filter((item) => item !== name);
-            renderCategories();
-          });
-          row.append(label, remove);
-          list.append(row);
-        });
-        section.append(list);
-      }
-      return section;
-    }));
-  }
-
-  function addDishToMenu(name) {
-    const category = dinnerCategories.find((item) => item.name === "Varmrätter");
-    if (!category.items.includes(name)) {
-      category.items.push(name);
-      renderCategories();
     }
-  }
+  };
 
-  function renderLunchDishes() {
-    const container = document.getElementById("lunch-dishes");
-    container.replaceChildren(...lunchDishes.map((item, index) => {
-      const row = document.createElement("div");
-      row.className = "lunch-dish-entry";
-      const text = document.createElement("span");
-      const title = document.createElement("strong");
-      title.textContent = item.title;
-      const dish = document.createElement("small");
-      dish.textContent = item.dish;
-      text.append(title, dish);
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "icon-button";
-      remove.textContent = "−";
-      remove.setAttribute("aria-label", `Ta bort ${item.dish}`);
-      remove.addEventListener("click", () => {
-        lunchDishes.splice(index, 1);
-        renderLunchDishes();
-      });
-      row.append(text, remove);
-      return row;
-    }));
-  }
+  window.openCreateDishAjaxStatus = (data) => {
+    if (data.status === "success") {
+      window.menuAjaxStatus(data);
+      document.getElementById("create-dish-dialog").showModal();
+    }
+  };
+
+  window.createDishAjaxStatus = (data) => {
+    if (data.status === "success") {
+      window.menuAjaxStatus(data);
+      const saved = document.getElementById("menu-form:dish-created-result");
+      if (saved && saved.textContent.trim() === "true") {
+        const recipeDialog = document.getElementById("recipe-dialog");
+        const createDialog = document.getElementById("create-dish-dialog");
+        if (recipeDialog.open) {
+          recipeDialog.close();
+        }
+        createDialog.close();
+      }
+    }
+  };
+
+  window.closeRecipeDialogAjaxStatus = (data) => {
+    if (data.status === "success") {
+      const messages = document.getElementById("menu-form:recipe-messages");
+      if (!messages || !messages.textContent.trim()) {
+        document.getElementById("recipe-dialog").close();
+      }
+    }
+  };
+
+  window.openRecipeDialog = () => document.getElementById("recipe-dialog").showModal();
+
 
   function renderPerformances() {
     const container = document.getElementById("performances");
@@ -281,18 +225,8 @@
     });
   });
 
-  document.getElementById("create-dish").addEventListener("click", () => {
-    openDialog("Skapa ny rätt", "Rättens namn", "", (name) => {
-      savedDishes.push({ name, minutes: 25 });
-      renderSavedDishes();
-    });
-  });
-
   document.getElementById("add-lunch-dish").addEventListener("click", () => {
-    openDialog("Lägg till lunchrätt", "Rättens namn", "", (name) => {
-      lunchDishes.push({ title: "Dagens lunch", dish: name });
-      renderLunchDishes();
-    });
+    showStatus("menu-status", "Välj en sparad rätt för att lägga till den i menyn.");
   });
 
   document.getElementById("preview-dinner").addEventListener("click", () => {
@@ -300,11 +234,6 @@
   });
   document.getElementById("preview-lunch").addEventListener("click", () => {
     showStatus("menu-status", `Förhandsvisning för ${selectedDay} är redo.`);
-  });
-  ["publish-menu", "publish-dinner"].forEach((id) => {
-    document.getElementById(id).addEventListener("click", () => {
-      showStatus("menu-status", `Menyn har publicerats lokalt (${menuType === "lunch" ? "lunch" : "middag"}).`);
-    });
   });
 
   document.getElementById("previous-week").addEventListener("click", () => {
@@ -402,9 +331,6 @@
   });
   document.getElementById("dialog-cancel").addEventListener("click", () => dialog.close());
 
-  renderSavedDishes();
-  renderCategories();
-  renderLunchDishes();
   renderPerformances();
   renderReviews();
 })();

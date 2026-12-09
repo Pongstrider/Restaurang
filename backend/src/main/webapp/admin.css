@@ -580,6 +580,99 @@ button {
   margin-top: 20px;
 }
 
+.dish-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.dish-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.dish-fields input,
+.dish-fields select,
+.dish-fields textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid var(--admin-line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--admin-ink);
+}
+
+.dish-fields textarea {
+  resize: vertical;
+}
+
+.dish-field-label {
+  margin-top: 8px;
+}
+
+.dish-recipe-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.dish-messages {
+  display: block;
+  margin: 0 0 12px;
+  color: #a2382a;
+}
+
+.recipe-dialog {
+  width: min(640px, calc(100% - 32px));
+}
+
+.recipe-dish-name {
+  margin: -12px 0 28px;
+}
+
+.recipe-column-headings,
+.recipe-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(100px, 0.9fr) 40px;
+  align-items: center;
+  gap: 16px;
+}
+
+.recipe-column-headings {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.recipe-rows {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.recipe-entry select,
+.recipe-entry input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--admin-sidebar);
+  color: var(--admin-ink);
+}
+
+.recipe-remove {
+  min-width: 36px;
+  padding: 6px;
+}
+
+.recipe-dialog .dialog-actions {
+  justify-content: space-between;
+  margin-top: 120px;
+}
+
 [hidden] {
   display: none !important;
 }
