@@ -56,7 +56,7 @@ public final class ShiftFormat {
     }
 
     public static String type(ShiftType type) {
-        return type == ShiftType.LUNCH ? "Lunch" : "Middag";
+        return type == ShiftType.DAY ? "Dag" : "Kväll";
     }
 
     public static String time(LocalTime start, LocalTime end) {

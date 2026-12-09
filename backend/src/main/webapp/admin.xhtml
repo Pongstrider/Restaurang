@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#eeeae2" />
     <title>Administration — Antons Skafferi</title>
-    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="admin.css?v=3" />
   </h:head>
   <h:body>
     <div class="admin-app">
@@ -20,6 +20,7 @@
           <button type="button" data-admin-view="schedule">Schema</button>
           <button type="button" data-admin-view="inventory">Inventarie</button>
           <button type="button" data-admin-view="staff">Personal</button>
+          <button type="button" data-admin-view="notifications">Notiser <span id="admin-notification-count" hidden="hidden">0</span></button>
           <button type="button" data-admin-view="music">Musik &amp; recensioner</button>
         </nav>
         <span class="admin-user">Administratör</span>
@@ -113,6 +114,17 @@
           <p class="admin-status" id="inventory-status" role="status" hidden="hidden"></p>
         </section>
 
+        <section class="admin-view" id="view-notifications" data-view="notifications" hidden="hidden">
+          <h1>Notiser</h1>
+          <div class="admin-panel">
+            <div class="panel-heading">
+              <h2>Passbyten och passövertaganden</h2>
+              <button type="button" class="button" id="mark-admin-notifications-read">Markera alla som lästa</button>
+            </div>
+            <div id="admin-notifications" aria-live="polite"></div>
+          </div>
+        </section>
+
         <section class="admin-view" id="view-staff" data-view="staff" hidden="hidden">
           <h1>Personal</h1>
           <div class="admin-panel staff-panel">
@@ -164,7 +176,7 @@
         </div>
       </form>
     </dialog>
-    <script src="admin.js" defer="defer"></script>
+    <script src="admin.js?v=3" defer="defer"></script>
   </h:body>
 </f:view>
 </html>

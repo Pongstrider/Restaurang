@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#cdb18d" />
     <title>Personalinloggning — Antons Skafferi</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=3" />
   </h:head>
   <h:body>
     <header class="site-header admin-site-header">
@@ -24,12 +24,12 @@
         <p class="admin-login-intro">Logga in för att fortsätta till administrationen.</p>
         <form class="admin-login-form" id="admin-login-form">
           <label for="admin-username">
-            Användarnamn
-            <input id="admin-username" name="username" type="text" autocomplete="username" />
+            E-post
+            <input id="admin-username" name="email" type="email" autocomplete="username" required="required" />
           </label>
           <label for="admin-password">
             Lösenord
-            <input id="admin-password" name="password" type="password" autocomplete="current-password" />
+            <input id="admin-password" name="password" type="password" autocomplete="current-password" required="required" />
           </label>
           <button type="submit">LOGGA IN</button>
         </form>
@@ -41,7 +41,7 @@
       <a href="index.xhtml"><strong>Antons Skafferi</strong></a>
       <span>© Antons Skafferi</span>
     </footer>
-    <script src="admin-login.js" defer="defer"></script>
+    <script src="admin-login.js?v=3" defer="defer"></script>
   </h:body>
 </f:view>
 </html>

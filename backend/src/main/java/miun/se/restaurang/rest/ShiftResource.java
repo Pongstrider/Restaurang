@@ -104,6 +104,10 @@ public class ShiftResource {
                 String myName = getEmployeeName(conn, me);
                 insertNotification(conn, req.getEmployeeId(), "SWAP_REQUEST",
                         myName + " vill ge dig ett pass", "Vill du ta passet?", swapId);
+                String recipientName = getEmployeeName(conn, req.getEmployeeId());
+                AdminEventNotifications.insert(conn, "ADMIN_SWAP_REQUEST", "Passbyte väntar på svar",
+                        myName + " vill lämna passet " + shift.getDate() + " " + shift.getStart() + "–" +
+                                shift.getEnd() + " till " + recipientName + ".", swapId);
             }
 
             conn.commit();
@@ -206,6 +210,9 @@ public class ShiftResource {
 
             String myName = getEmployeeName(conn, me);
             insertNotification(conn, prevOwner, "SHIFT_TAKEN", myName + " tog ditt pass", "Passet är inte längre ditt.", null);
+            AdminEventNotifications.insert(conn, "ADMIN_SHIFT_TAKEN", "Ett ledigt pass har tagits",
+                    myName + " tog passet " + shift.getDate() + " " + shift.getStart() + "–" +
+                            shift.getEnd() + " från " + getEmployeeName(conn, prevOwner) + ".", null);
 
             conn.commit();
             ShiftDto result = findShiftById(conn, id);

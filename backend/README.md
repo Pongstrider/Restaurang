@@ -6,7 +6,7 @@ REST-API (Jakarta EE / Payara 7) för personalschema-appen.
 
 - **Java 17** · Jakarta EE 11 · JAX-RS + JSON-B
 - **Payara 7** applikationsserver
-- **MariaDB** via JDBC (`@Resource(lookup = "jdbc/database")`)
+- **MySQL 8** via MySQL Connector/J (`@Resource(lookup = "jdbc/database")`)
 - **Maven** byggsystem
 
 ## Bygga
@@ -19,7 +19,7 @@ WAR-filen hamnar i `target/restaurang-1.0-SNAPSHOT.war`.
 
 ## Databas
 
-Kör `src/main/resources/SQL/schema.sql` mot MariaDB för att skapa tabeller och testdata:
+Kör `src/main/resources/SQL/schema.sql` mot MySQL 8 för att skapa tabeller och testdata:
 
 ```bash
 mysql -u root -p < src/main/resources/SQL/schema.sql
@@ -27,9 +27,9 @@ mysql -u root -p < src/main/resources/SQL/schema.sql
 
 ## JDBC-pool i Payara
 
-### 1. MariaDB-drivrutin
+### 1. MySQL Connector/J
 
-Ladda ner MariaDB JDBC-drivrutin (t.ex. `mariadb-java-client-3.x.x.jar`) och placera den i:
+Installera MySQL Connector/J-drivrutinen i Payara, exempelvis `mysql-connector-j-9.x.x.jar`, i:
 
 ```
 <payara-installation>/glassfish/domains/domain1/lib/
@@ -41,22 +41,22 @@ Starta om Payara efter detta.
 
 ```bash
 asadmin create-jdbc-connection-pool \
-  --datasourceclassname org.mariadb.jdbc.MariaDbDataSource \
+  --datasourceclassname com.mysql.cj.jdbc.MysqlDataSource \
   --restype javax.sql.DataSource \
-  --property "url=jdbc\:mariadb\://localhost\:3306/restaurant_db:user=root:password=dittlösenord" \
-  MariaDBPool
+  --property "url=jdbc\:mysql\://localhost\:3306/restaurant_db:user=root:password=dittlösenord" \
+  MySQLPool
 ```
 
 ### 3. Skapa JDBC Resource
 
 ```bash
-asadmin create-jdbc-resource --connectionpoolid MariaDBPool jdbc/database
+asadmin create-jdbc-resource --connectionpoolid MySQLPool jdbc/database
 ```
 
 ### 4. Verifiera
 
 ```bash
-asadmin ping-connection-pool MariaDBPool
+asadmin ping-connection-pool MySQLPool
 ```
 
 ## Deploy

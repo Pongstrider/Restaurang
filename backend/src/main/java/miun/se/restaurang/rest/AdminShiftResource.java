@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 import miun.se.restaurang.dto.AdminShiftRequest;
+import miun.se.restaurang.dto.NotificationDto;
 import miun.se.restaurang.dto.EmployeeDto;
 import miun.se.restaurang.dto.ShiftDto;
 
@@ -206,6 +207,37 @@ public class AdminShiftResource {
             }
             conn.commit();
             return Response.ok("{\"deleted\":true}").build();
+        } catch (Exception e) {
+            return Response.serverError().entity("{\"error\":\"" + e.getMessage() + "\"}").build();
+        }
+    }
+
+    @GET
+    @Path("notifications")
+    public Response adminNotifications(@Context ContainerRequestContext ctx) {
+        Response denied = requireAdmin(ctx);
+        if (denied != null) return denied;
+
+        String employeeId = (String) ctx.getProperty("employeeId");
+        String sql = "SELECT * FROM notifications WHERE employee_id = ? AND type LIKE 'ADMIN%' ORDER BY created_at DESC";
+        try (Connection conn = ds.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, employeeId);
+            List<NotificationDto> list = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    NotificationDto dto = new NotificationDto();
+                    dto.setId(rs.getString("id"));
+                    dto.setType(rs.getString("type"));
+                    dto.setTitle(rs.getString("title"));
+                    dto.setBody(rs.getString("body"));
+                    dto.setCreatedAt(rs.getTimestamp("created_at").toInstant().toString());
+                    dto.setRead(rs.getBoolean("is_read"));
+                    dto.setSwapId(rs.getString("swap_id"));
+                    list.add(dto);
+                }
+            }
+            return Response.ok(list).build();
         } catch (Exception e) {
             return Response.serverError().entity("{\"error\":\"" + e.getMessage() + "\"}").build();
         }

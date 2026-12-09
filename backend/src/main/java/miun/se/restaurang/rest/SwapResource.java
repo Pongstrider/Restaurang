@@ -90,6 +90,11 @@ public class SwapResource {
 
             String myName = getEmployeeName(conn, me);
             insertNotification(conn, prevOwner, "SWAP_ACCEPTED", myName + " tog ditt pass", "Passet har bytt ägare.", null);
+            ShiftDto changedShift = findShiftDto(conn, shiftId);
+            AdminEventNotifications.insert(conn, "ADMIN_SWAP_ACCEPTED", "Passbyte genomfört",
+                    myName + " tog passet från " + getEmployeeName(conn, prevOwner) + " den " +
+                            changedShift.getDate() + " " + changedShift.getStart() + "–" +
+                            changedShift.getEnd() + ".", swapId);
 
             conn.commit();
             ShiftDto result = findShiftDto(conn, shiftId);
@@ -135,6 +140,10 @@ public class SwapResource {
 
             String myName = getEmployeeName(conn, me);
             insertNotification(conn, prevOwner, "SWAP_DECLINED", myName + " kunde inte ta passet", "Passet är fortfarande ditt.", null);
+            ShiftDto declinedShift = findShiftDto(conn, shiftId);
+            AdminEventNotifications.insert(conn, "ADMIN_SWAP_DECLINED", "Passbyte avböjt",
+                    myName + " tackade nej till passet från " + getEmployeeName(conn, prevOwner) +
+                            " den " + declinedShift.getDate() + ".", swapId);
 
             conn.commit();
             return Response.ok().build();

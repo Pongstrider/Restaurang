@@ -77,7 +77,7 @@ public final class CalendarAdapter extends RecyclerView.Adapter<CalendarAdapter.
             GradientDrawable background = new GradientDrawable();
             background.setShape(GradientDrawable.OVAL);
             background.setColor(ContextCompat.getColor(context,
-                    shift.getType() == ShiftType.LUNCH ? R.color.lunch_text : R.color.accent));
+                    shift.getType() == ShiftType.DAY ? R.color.lunch_text : R.color.accent));
             dot.setBackground(background);
             holder.dots.addView(dot);
         }

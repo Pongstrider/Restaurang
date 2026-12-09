@@ -80,6 +80,7 @@
      ================================================================ */
   let currentMonday = getMonday(new Date());
   let employees = [];
+  let adminNotifications = [];
   const DAY_NAMES = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
   const SHIFT_TYPES = [
     { type: "DAY",     label: "Dagpass",    start: "10:00", end: "17:30", cssClass: "" },
@@ -102,7 +103,10 @@
   }
 
   function isoDate(d) {
-    return d.toISOString().slice(0, 10);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
   }
 
   function getWeekNumber(d) {
@@ -115,8 +119,69 @@
   async function loadEmployees() {
     try {
       const res = await api("admin/employees");
-      if (res.ok) employees = await res.json();
-    } catch (e) { /* silent */ }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      employees = await res.json();
+      return true;
+    } catch (e) {
+      showStatus("schedule-status", `Kunde inte hämta personal från API:t: ${e.message || "nätverksfel"}`);
+      return false;
+    }
+  }
+
+  function renderAdminNotifications() {
+    const container = document.getElementById("admin-notifications");
+    const badge = document.getElementById("admin-notification-count");
+    const unread = adminNotifications.filter((item) => !item.read).length;
+    badge.textContent = unread ? String(unread) : "";
+    badge.hidden = unread === 0;
+
+    if (adminNotifications.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "Inga passnotiser ännu.";
+      container.replaceChildren(empty);
+      return;
+    }
+
+    const rows = adminNotifications.map((item) => {
+      const row = document.createElement("article");
+      row.style.cssText = "padding:14px 0;border-bottom:1px solid #e8e2d8";
+      row.style.opacity = item.read ? "0.68" : "1";
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const body = document.createElement("p");
+      body.textContent = item.body;
+      const time = document.createElement("small");
+      const date = new Date(item.createdAt);
+      time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleString("sv-SE");
+      row.append(title, body, time);
+      return row;
+    });
+    container.replaceChildren(...rows);
+    document.getElementById("mark-admin-notifications-read").disabled = unread === 0;
+  }
+
+  async function loadAdminNotifications() {
+    try {
+      const res = await api("admin/notifications");
+      if (!res.ok) return;
+      adminNotifications = await res.json();
+      renderAdminNotifications();
+    } catch (e) { /* try again on next refresh */ }
+  }
+
+  async function markAdminNotificationsRead() {
+    const ids = adminNotifications.filter((item) => !item.read).map((item) => item.id);
+    if (!ids.length) return;
+    try {
+      const res = await api("me/notifications/read", {
+        method: "POST",
+        body: JSON.stringify({ ids })
+      });
+      if (res.ok) loadAdminNotifications();
+    } catch (e) { /* retain unread state until server confirms */ }
   }
 
   async function loadSchedule() {
@@ -125,13 +190,27 @@
     const weekNr = getWeekNumber(currentMonday);
     document.getElementById("schedule-week").textContent = `Vecka ${weekNr} · Arbetspass`;
 
-    let shifts = [];
+    let shifts;
     try {
       const res = await api(`admin/shifts?from=${from}&to=${to}`);
-      if (res.ok) shifts = await res.json();
-    } catch (e) { /* silent */ }
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        showStatus("schedule-status", data.error || `Kunde inte hämta schema (HTTP ${res.status}).`);
+        return;
+      }
+      shifts = await res.json();
+    } catch (e) {
+      showStatus("schedule-status", "Kunde inte nå schema-API:t. Kontrollera Payara och MySQL.");
+      return;
+    }
 
     renderScheduleGrid(shifts);
+  }
+
+  function normalizeScheduleType(type) {
+    if (type === "LUNCH") return "DAY";
+    if (type === "MIDDAG") return "EVENING";
+    return type;
   }
 
   function renderScheduleGrid(shifts) {
@@ -153,7 +232,7 @@
 
       for (const st of SHIFT_TYPES) {
         const dayShifts = shifts.filter(
-          (s) => s.date === dateStr && s.type === st.type
+          (s) => s.date === dateStr && normalizeScheduleType(s.type) === st.type
         );
 
         const card = document.createElement("div");
@@ -224,12 +303,21 @@
     return row;
   }
 
-  function openEmployeeSelect(dateStr, type, start, end) {
+  async function openEmployeeSelect(dateStr, type, start, end) {
     const sel = document.getElementById("shift-employee-dialog");
     const list = document.getElementById("shift-employee-list");
-    list.replaceChildren();
+    const loading = document.createElement("p");
+    loading.textContent = "Hämtar personal…";
+    list.replaceChildren(loading);
+    sel.showModal();
 
-    const staffOnly = employees.filter((e) => e.role !== "ADMIN");
+    if (!await loadEmployees()) {
+      list.textContent = "Personal kunde inte hämtas. Kontrollera API-anslutningen.";
+      return;
+    }
+
+    list.replaceChildren();
+    const staffOnly = employees.filter((e) => e.role !== "ADMIN" && e.role !== "MANAGER");
     if (staffOnly.length === 0) {
       const p = document.createElement("p");
       p.textContent = "Inga anställda hittades.";
@@ -263,8 +351,10 @@
       list.append(btn);
     });
 
-    sel.showModal();
   }
+
+  document.getElementById("mark-admin-notifications-read")
+    .addEventListener("click", markAdminNotificationsRead);
 
   document.getElementById("shift-dialog-cancel").addEventListener("click", () => {
     document.getElementById("shift-employee-dialog").close();
@@ -497,6 +587,8 @@
       });
       if (button.dataset.adminView === "schedule") {
         loadSchedule();
+      } else if (button.dataset.adminView === "notifications") {
+        loadAdminNotifications();
       }
     });
   });
@@ -615,4 +707,6 @@
   renderPerformances();
   renderReviews();
   loadEmployees();
+  loadAdminNotifications();
+  setInterval(loadAdminNotifications, 15000);
 })();

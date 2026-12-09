@@ -85,6 +85,20 @@ button {
   background: var(--admin-tan);
 }
 
+#admin-notification-count:not([hidden]) {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #a64b4b;
+  color: #fff;
+  font-size: 12px;
+}
+
 .admin-user {
   margin: auto 12px 0;
   font-weight: 600;
@@ -563,6 +577,22 @@ button {
 
 .admin-dialog::backdrop {
   background: rgba(32, 28, 24, 0.35);
+}
+
+#shift-employee-list {
+  display: flex;
+  max-height: min(45vh, 260px);
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 2px 0;
+}
+
+#shift-employee-list .full-button {
+  flex: 0 0 auto;
+  margin-bottom: 0 !important;
+  text-align: left;
 }
 
 .admin-dialog h2 {

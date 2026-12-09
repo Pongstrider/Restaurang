@@ -21,8 +21,7 @@ android {
 
     buildTypes {
         debug {
-            // Fake-backend som standard vid utveckling.
-            // Ändra USE_FAKE_BACKEND till false för att testa mot lokal Payara.
+            // Anslut till lokal Payara från Android-emulatorn.
             buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8080/restaurang/api/\"")
             buildConfigField("boolean", "USE_FAKE_BACKEND", "false")
         }
