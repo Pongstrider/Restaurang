@@ -1,0 +1,2 @@
+create-jdbc-connection-pool --datasourceclassname com.mysql.cj.jdbc.MysqlDataSource --restype javax.sql.DataSource --property url=jdbc\:mysql\://localhost\:3306/restaurant_db:user=root:password=peter MySQLPool
+create-jdbc-resource --connectionpoolid MySQLPool jdbc/database

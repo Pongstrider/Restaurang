@@ -85,6 +85,20 @@ button {
   background: var(--admin-tan);
 }
 
+#admin-notification-count:not([hidden]) {
+  display: inline-flex;
+  min-width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #a64b4b;
+  color: #fff;
+  font-size: 12px;
+}
+
 .admin-user {
   margin: auto 12px 0;
   font-weight: 600;
@@ -432,6 +446,13 @@ button {
   cursor: pointer;
 }
 
+.shift-add-btn {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px;
+  font-size: 12px;
+}
+
 .inventory-panel {
   min-height: 440px;
 }
@@ -495,14 +516,42 @@ button {
 
 .staff-table {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: auto;
+}
+
+#staff-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.staff-note,
+.staff-empty {
+  color: var(--admin-muted);
+}
+
+.staff-status {
+  color: var(--admin-ink);
+}
+
+.staff-form-error {
+  min-height: 1.25em;
+  color: #a64b4b;
+}
+
+.staff-row .button {
+  justify-self: start;
+  white-space: nowrap;
 }
 
 .staff-row {
   display: grid;
   min-height: 62px;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(110px, 1fr) minmax(160px, 1.4fr) minmax(90px, 0.7fr) 92px;
   align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--admin-line);
 }
 
 .staff-heading {
@@ -556,6 +605,22 @@ button {
 
 .admin-dialog::backdrop {
   background: rgba(32, 28, 24, 0.35);
+}
+
+#shift-employee-list {
+  display: flex;
+  max-height: min(45vh, 260px);
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px 6px 2px 0;
+}
+
+#shift-employee-list .full-button {
+  flex: 0 0 auto;
+  margin-bottom: 0 !important;
+  text-align: left;
 }
 
 .admin-dialog h2 {
@@ -667,6 +732,10 @@ button {
 
   .usage-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .staff-row {
+    min-width: 560px;
   }
 
   .performance-row {

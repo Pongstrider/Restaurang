@@ -24,11 +24,21 @@ import se.storgatan.schema.R;
 public class MyShiftsFragment extends Fragment {
 
     private MyShiftsViewModel viewModel;
+    private boolean hasResumedOnce;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_my_shifts, container, false);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (hasResumedOnce && viewModel != null) {
+            viewModel.refresh();
+        }
+        hasResumedOnce = true;
     }
 
     @Override

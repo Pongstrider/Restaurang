@@ -5,12 +5,12 @@ Personalen kan se sina pass, lägga ut pass till kollegor och ta lediga pass –
 
 ## Teknik
 
-- **Kotlin** · Jetpack Compose · Material 3
-- **MVVM**: ViewModel + StateFlow
+- **Java** · Views (XML) · Material 3
+- **MVVM**: ViewModel + LiveData
 - **Hilt** för dependency injection
-- **Retrofit** + kotlinx.serialization (REST)
-- **DataStore** för inloggningstoken
-- minSdk 26 · targetSdk 36
+- **Retrofit** + Gson (REST)
+- **SharedPreferences** för inloggningstoken
+- minSdk 26 · targetSdk 35
 
 ## Köra appen
 
@@ -19,14 +19,16 @@ Personalen kan se sina pass, lägga ut pass till kollegor och ta lediga pass –
 3. Kör `app`-modulen på en emulator eller enhet (minst API 26).
 4. Logga in med **erik@storgatan.se** / **storgatan** (alla anställda funkar, `<förnamn>@storgatan.se`).
 
-Appen använder FakeRepository med testdata som standard – du behöver ingen backend.
+Debug-appen använder REST-API:t som standard. Starta Payara och MariaDB innan du kör appen.
 
-## Byta till riktig backend
+## API i emulatorn
 
-1. I `app/build.gradle.kts`, ändra `USE_FAKE_BACKEND` till `false`.
-2. Ändra `BASE_URL` till din Payara-server, t.ex. `"http://10.0.2.2:8080/schema/api/"`.
+1. `BASE_URL` är `http://10.0.2.2:8080/restaurang/api/`; adressen når datorns lokala Payara från Android-emulatorn.
+2. Starta Payara med databasen ansluten till `jdbc/database`.
 3. Synka Gradle och kör appen.
-4. API-kontraktet finns i `docs/openapi.yaml`.
+4. Logga in med en personals användarkonto. API-kontraktet finns i `docs/openapi.yaml`.
+
+Appen kan växlas till FakeRepository genom att sätta `USE_FAKE_BACKEND` till `true` i debug-buildtypen.
 
 ## Projektstruktur
 
@@ -36,12 +38,9 @@ app/src/main/java/se/storgatan/schema/
 ├── data/
 │   ├── fake/        FakeRepository med testdata
 │   ├── remote/      Retrofit API, DTOs, interceptor, RemoteRepository
-│   └── session/     SessionStore (DataStore)
+│   └── session/     SessionStore (SharedPreferences)
 ├── domain/          Modeller, repository-interfaces, felklasser, formatering
 └── ui/
-    ├── theme/       Färger, typografi, former
-    ├── components/  Delade UI-komponenter (ShiftCard, badges)
-    ├── navigation/  Routes, NavHost, BottomBar
     └── screens/     login, myshifts, detail, release, available, confirmation, notifications
 ```
 

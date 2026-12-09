@@ -40,9 +40,9 @@ public class ReleaseShiftViewModel extends ViewModel {
             try {
                 Shift shift = shiftRepository.shift(shiftId);
                 List<Employee> colleagues = shiftRepository.colleagues();
-                _state.postValue(new ReleaseUiState(shift, colleagues, "", true, null, false, false, null, false));
+                _state.postValue(new ReleaseUiState(shift, colleagues, "", true, null, false, false, null, true));
             } catch (Exception e) {
-                _state.postValue(new ReleaseUiState(null, java.util.Collections.emptyList(), "", true, null, false, false, ErrorUtils.userMessage(e), false));
+                _state.postValue(new ReleaseUiState(null, java.util.Collections.emptyList(), "", true, null, false, false, ErrorUtils.userMessage(e), true));
             }
         });
     }

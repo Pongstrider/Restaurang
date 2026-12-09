@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#eeeae2" />
     <title>Administration — Antons Skafferi</title>
-    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="admin.css?v=4" />
   </h:head>
   <h:body>
     <div class="admin-app">
@@ -20,6 +20,7 @@
           <button type="button" data-admin-view="schedule">Schema</button>
           <button type="button" data-admin-view="inventory">Inventarie</button>
           <button type="button" data-admin-view="staff">Personal</button>
+          <button type="button" data-admin-view="notifications">Notiser <span id="admin-notification-count" hidden="hidden">0</span></button>
           <button type="button" data-admin-view="music">Musik &amp; recensioner</button>
         </nav>
         <span class="admin-user">Administratör</span>
@@ -75,7 +76,7 @@
           <h1>Schema</h1>
           <div class="admin-panel schedule-panel">
             <div class="panel-heading">
-              <h2 id="schedule-week">Vecka 49 · Arbetspass</h2>
+              <h2 id="schedule-week">Vecka · Arbetspass</h2>
               <div class="week-controls">
                 <button type="button" class="button" id="previous-week">‹ Föregående</button>
                 <button type="button" class="button" id="next-week">Nästa ›</button>
@@ -83,6 +84,7 @@
             </div>
             <div class="schedule-grid" id="schedule-grid"></div>
           </div>
+          <p class="admin-status" id="schedule-status" role="status" hidden="hidden"></p>
         </section>
 
         <section class="admin-view" id="view-inventory" data-view="inventory" hidden="hidden">
@@ -112,16 +114,36 @@
           <p class="admin-status" id="inventory-status" role="status" hidden="hidden"></p>
         </section>
 
+        <section class="admin-view" id="view-notifications" data-view="notifications" hidden="hidden">
+          <h1>Notiser</h1>
+          <div class="admin-panel">
+            <div class="panel-heading">
+              <h2>Passbyten och passövertaganden</h2>
+              <button type="button" class="button" id="mark-admin-notifications-read">Markera alla som lästa</button>
+            </div>
+            <div id="admin-notifications" aria-live="polite"></div>
+          </div>
+        </section>
+
         <section class="admin-view" id="view-staff" data-view="staff" hidden="hidden">
           <h1>Personal</h1>
           <div class="admin-panel staff-panel">
-            <h2>Personalregister</h2>
+            <div class="panel-heading">
+              <h2>Personalregister</h2>
+              <button type="button" class="button button-primary" id="add-staff">Lägg till personal</button>
+            </div>
+            <p class="staff-note">Nya personalkonton får rollen Servitör.</p>
+            <p id="staff-status" class="staff-status" role="status" aria-live="polite" hidden="hidden"></p>
             <div class="staff-table" role="table" aria-label="Personalregister">
-              <div class="staff-row staff-heading" role="row"><span role="columnheader">Namn</span><span role="columnheader">Konto</span></div>
-              <div class="staff-row" role="row"><span role="cell">Anna Lind</span><span role="cell">Aktivt</span></div>
-              <div class="staff-row" role="row"><span role="cell">Erik Berg</span><span role="cell">Aktivt</span></div>
-              <div class="staff-row" role="row"><span role="cell">Sara Holm</span><span role="cell">Aktivt</span></div>
-              <div class="staff-row" role="row"><span role="cell">Alex Nilsson</span><span role="cell">Aktivt</span></div>
+              <div class="staff-row staff-heading" role="row">
+                <span role="columnheader">Namn</span>
+                <span role="columnheader">E-post</span>
+                <span role="columnheader">Roll</span>
+                <span role="columnheader">Åtgärd</span>
+              </div>
+              <div id="staff-list" role="rowgroup">
+                <p class="staff-empty">Hämtar personal…</p>
+              </div>
             </div>
           </div>
         </section>
@@ -154,7 +176,36 @@
         </div>
       </form>
     </dialog>
-    <script src="admin.js" defer="defer"></script>
+    <dialog class="admin-dialog" id="staff-dialog">
+      <form id="staff-form">
+        <h2>Lägg till personal</h2>
+        <label for="staff-name">Namn
+          <input id="staff-name" name="name" type="text" maxlength="100" autocomplete="name" required="required" />
+        </label>
+        <label for="staff-email">E-post
+          <input id="staff-email" name="email" type="email" maxlength="150" autocomplete="email" required="required" />
+        </label>
+        <label for="staff-password">Tillfälligt lösenord
+          <input id="staff-password" name="password" type="password" minlength="8" maxlength="128"
+                 autocomplete="new-password" required="required" />
+        </label>
+        <p id="staff-form-error" class="staff-form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button" id="staff-dialog-cancel">Avbryt</button>
+          <button type="submit" class="button button-primary">Skapa konto</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="admin-dialog" id="shift-employee-dialog">
+      <form method="dialog">
+        <h2>Välj personal</h2>
+        <div id="shift-employee-list"></div>
+        <div class="dialog-actions">
+          <button type="button" class="button" id="shift-dialog-cancel">Avbryt</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="admin.js?v=4" defer="defer"></script>
   </h:body>
 </f:view>
 </html>

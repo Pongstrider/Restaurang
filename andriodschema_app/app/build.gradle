@@ -17,12 +17,17 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        buildConfigField("String", "BASE_URL", "\"https://schema.storgatan.se/api/\"")
-        buildConfigField("boolean", "USE_FAKE_BACKEND", "true")
     }
 
     buildTypes {
+        debug {
+            // Anslut till lokal Payara från Android-emulatorn.
+            buildConfigField("String", "BASE_URL", "\"http://10.0.2.2:8080/restaurang/api/\"")
+            buildConfigField("boolean", "USE_FAKE_BACKEND", "false")
+        }
         release {
+            buildConfigField("String", "BASE_URL", "\"https://schema.storgatan.se/api/\"")
+            buildConfigField("boolean", "USE_FAKE_BACKEND", "false")
             minifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -75,6 +80,7 @@ dependencies {
 
     // Test
     testImplementation(libs.junit)
+    testImplementation(libs.androidx.arch.core.testing)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

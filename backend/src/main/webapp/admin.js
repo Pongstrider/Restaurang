@@ -1,6 +1,26 @@
 (() => {
+  /* ================================================================
+     Gemensamt
+     ================================================================ */
+  const TOKEN = sessionStorage.getItem("admin_token");
+  if (!TOKEN) {
+    window.location.href = "admin-login.xhtml";
+    return;
+  }
+
+  function api(path, opts = {}) {
+    return fetch("api/" + path, {
+      ...opts,
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + TOKEN, ...(opts.headers || {}) }
+    });
+  }
+
   const navButtons = [...document.querySelectorAll("[data-admin-view]")];
   const views = [...document.querySelectorAll("[data-view]")];
+
+  /* ================================================================
+     Meny – oförändrat (lokal data)
+     ================================================================ */
   const savedDishes = [
     { name: "Grillad entrecôte", minutes: 25 },
     { name: "Svamprisotto", minutes: 30 },
@@ -47,14 +67,417 @@
   let dialogAction = null;
   let menuType = "dinner";
   let selectedDay = "Ons 2";
-  let week = 49;
 
   function showStatus(id, message) {
     const status = document.getElementById(id);
     status.textContent = message;
     status.hidden = false;
+    setTimeout(() => { status.hidden = true; }, 4000);
   }
 
+  /* ================================================================
+     Schema – kopplat till databasen via REST API
+     ================================================================ */
+  let currentMonday = getMonday(new Date());
+  let employees = [];
+  let adminNotifications = [];
+  const DAY_NAMES = ["Mån", "Tis", "Ons", "Tor", "Fre", "Lör", "Sön"];
+  const SHIFT_TYPES = [
+    { type: "DAY",     label: "Dagpass",    start: "10:00", end: "17:30", cssClass: "" },
+    { type: "EVENING", label: "Kvällspass", start: "17:30", end: "23:30", cssClass: "evening" }
+  ];
+
+  function getMonday(d) {
+    const date = new Date(d);
+    const day = date.getDay();
+    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
+    date.setDate(diff);
+    date.setHours(0, 0, 0, 0);
+    return date;
+  }
+
+  function addDays(d, n) {
+    const r = new Date(d);
+    r.setDate(r.getDate() + n);
+    return r;
+  }
+
+  function isoDate(d) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function getWeekNumber(d) {
+    const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    date.setUTCDate(date.getUTCDate() + 4 - (date.getUTCDay() || 7));
+    const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+    return Math.ceil(((date - yearStart) / 86400000 + 1) / 7);
+  }
+
+  async function loadEmployees() {
+    try {
+      const res = await api("admin/employees");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      employees = await res.json();
+      renderStaff();
+      return true;
+    } catch (e) {
+      const list = document.getElementById("staff-list");
+      if (list) list.textContent = "Personal kunde inte hämtas.";
+      showStatus("schedule-status", `Kunde inte hämta personal från API:t: ${e.message || "nätverksfel"}`);
+      return false;
+    }
+  }
+
+  function renderStaff() {
+    const list = document.getElementById("staff-list");
+    if (!list) return;
+
+    const staff = employees.filter((employee) => employee.role !== "ADMIN");
+    if (staff.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "staff-empty";
+      empty.textContent = "Ingen personal har lagts till ännu.";
+      list.replaceChildren(empty);
+      return;
+    }
+
+    const rows = staff.map((employee) => {
+      const row = document.createElement("div");
+      row.className = "staff-row";
+      row.setAttribute("role", "row");
+
+      const name = document.createElement("span");
+      name.setAttribute("role", "cell");
+      name.textContent = employee.name || "";
+
+      const email = document.createElement("span");
+      email.setAttribute("role", "cell");
+      email.textContent = employee.email || "";
+
+      const role = document.createElement("span");
+      role.setAttribute("role", "cell");
+      role.textContent = employee.role === "MANAGER" ? "Manager" : "Servitör";
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button";
+      remove.textContent = "Ta bort";
+      remove.setAttribute("aria-label", `Ta bort ${employee.name || "personal"}`);
+      remove.addEventListener("click", async () => {
+        if (!confirm(`Ta bort ${employee.name || "personen"}? Kontot kan då inte längre användas i appen.`)) return;
+        remove.disabled = true;
+        try {
+          const response = await api(`admin/employees/${encodeURIComponent(employee.id)}`, { method: "DELETE" });
+          if (!response.ok) {
+            const data = await response.json().catch(() => ({}));
+            throw new Error(data.error || `HTTP ${response.status}`);
+          }
+          showStatus("staff-status", `${employee.name || "Personen"} har tagits bort.`);
+          await loadEmployees();
+        } catch (e) {
+          showStatus("staff-status", e.message || "Personalen kunde inte tas bort.");
+        } finally {
+          remove.disabled = false;
+        }
+      });
+
+      row.append(name, email, role, remove);
+      return row;
+    });
+    list.replaceChildren(...rows);
+  }
+
+  function bindStaffManagement() {
+    const addButton = document.getElementById("add-staff");
+    const dialog = document.getElementById("staff-dialog");
+    const form = document.getElementById("staff-form");
+    const error = document.getElementById("staff-form-error");
+    if (!addButton || !dialog || !form || !error) return;
+
+    addButton.addEventListener("click", () => {
+      error.textContent = "";
+      dialog.showModal();
+      document.getElementById("staff-name").focus();
+    });
+    document.getElementById("staff-dialog-cancel").addEventListener("click", () => dialog.close());
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      error.textContent = "";
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
+      try {
+        const response = await api("admin/employees", {
+          method: "POST",
+          body: JSON.stringify({
+            name: document.getElementById("staff-name").value.trim(),
+            email: document.getElementById("staff-email").value.trim(),
+            password: document.getElementById("staff-password").value
+          })
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          throw new Error(data.error || `HTTP ${response.status}`);
+        }
+        dialog.close();
+        form.reset();
+        await loadEmployees();
+        showStatus("staff-status", "Personalkontot skapades.");
+      } catch (e) {
+        error.textContent = e.message || "Personalkontot kunde inte skapas.";
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  }
+
+  function renderAdminNotifications() {
+    const container = document.getElementById("admin-notifications");
+    const badge = document.getElementById("admin-notification-count");
+    const unread = adminNotifications.filter((item) => !item.read).length;
+    badge.textContent = unread ? String(unread) : "";
+    badge.hidden = unread === 0;
+
+    if (adminNotifications.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "Inga passnotiser ännu.";
+      container.replaceChildren(empty);
+      return;
+    }
+
+    const rows = adminNotifications.map((item) => {
+      const row = document.createElement("article");
+      row.style.cssText = "padding:14px 0;border-bottom:1px solid #e8e2d8";
+      row.style.opacity = item.read ? "0.68" : "1";
+      const title = document.createElement("strong");
+      title.textContent = item.title;
+      const body = document.createElement("p");
+      body.textContent = item.body;
+      const time = document.createElement("small");
+      const date = new Date(item.createdAt);
+      time.textContent = Number.isNaN(date.getTime()) ? "" : date.toLocaleString("sv-SE");
+      row.append(title, body, time);
+      return row;
+    });
+    container.replaceChildren(...rows);
+    document.getElementById("mark-admin-notifications-read").disabled = unread === 0;
+  }
+
+  async function loadAdminNotifications() {
+    try {
+      const res = await api("admin/notifications");
+      if (!res.ok) return;
+      adminNotifications = await res.json();
+      renderAdminNotifications();
+    } catch (e) { /* try again on next refresh */ }
+  }
+
+  async function markAdminNotificationsRead() {
+    const ids = adminNotifications.filter((item) => !item.read).map((item) => item.id);
+    if (!ids.length) return;
+    try {
+      const res = await api("me/notifications/read", {
+        method: "POST",
+        body: JSON.stringify({ ids })
+      });
+      if (res.ok) loadAdminNotifications();
+    } catch (e) { /* retain unread state until server confirms */ }
+  }
+
+  async function loadSchedule() {
+    const from = isoDate(currentMonday);
+    const to = isoDate(addDays(currentMonday, 6));
+    const weekNr = getWeekNumber(currentMonday);
+    document.getElementById("schedule-week").textContent = `Vecka ${weekNr} · Arbetspass`;
+
+    let shifts;
+    try {
+      const res = await api(`admin/shifts?from=${from}&to=${to}`);
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        showStatus("schedule-status", data.error || `Kunde inte hämta schema (HTTP ${res.status}).`);
+        return;
+      }
+      shifts = await res.json();
+    } catch (e) {
+      showStatus("schedule-status", "Kunde inte nå schema-API:t. Kontrollera Payara och MySQL.");
+      return;
+    }
+
+    renderScheduleGrid(shifts);
+  }
+
+  function normalizeScheduleType(type) {
+    if (type === "LUNCH") return "DAY";
+    if (type === "MIDDAG") return "EVENING";
+    return type;
+  }
+
+  function renderScheduleGrid(shifts) {
+    const grid = document.getElementById("schedule-grid");
+    grid.replaceChildren();
+
+    for (let dayIdx = 0; dayIdx < 7; dayIdx++) {
+      const dayDate = addDays(currentMonday, dayIdx);
+      const dateStr = isoDate(dayDate);
+      const dayName = DAY_NAMES[dayIdx];
+
+      const column = document.createElement("section");
+      column.className = "schedule-day";
+      column.setAttribute("aria-label", `${dayName}`);
+
+      const heading = document.createElement("h3");
+      heading.textContent = `${dayName} ${dayDate.getDate()}/${dayDate.getMonth() + 1}`;
+      column.append(heading);
+
+      for (const st of SHIFT_TYPES) {
+        const dayShifts = shifts.filter(
+          (s) => s.date === dateStr && normalizeScheduleType(s.type) === st.type
+        );
+
+        const card = document.createElement("div");
+        card.className = `shift-card${st.cssClass ? " " + st.cssClass : ""}`;
+
+        const title = document.createElement("strong");
+        title.textContent = st.label;
+        const hours = document.createElement("small");
+        hours.textContent = `${st.start}–${st.end}`;
+
+        const people = document.createElement("div");
+        people.className = "shift-people";
+
+        dayShifts.forEach((shift) => {
+          people.append(createShiftPersonRow(shift));
+        });
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "button shift-add-btn";
+        addBtn.textContent = "+ Lägg till person";
+        addBtn.addEventListener("click", () => {
+          openEmployeeSelect(dateStr, st.type, st.start, st.end);
+        });
+
+        card.append(title, hours, people, addBtn);
+        column.append(card);
+      }
+
+      grid.append(column);
+    }
+  }
+
+  function createShiftPersonRow(shift) {
+    const row = document.createElement("div");
+    row.className = "shift-person";
+
+    const label = document.createElement("span");
+    label.textContent = shift.employeeName || shift.employeeId;
+    if (shift.status === "RELEASED") {
+      label.style.opacity = "0.5";
+      label.textContent += " (utlagd)";
+    } else if (shift.status === "SWAPPED") {
+      label.textContent += " (bytt)";
+    }
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", `Ta bort ${shift.employeeName || ""}`);
+    remove.addEventListener("click", async () => {
+      if (!confirm(`Ta bort ${shift.employeeName || "passet"}?`)) return;
+      try {
+        const res = await api(`admin/shifts/${shift.id}`, { method: "DELETE" });
+        if (res.ok) {
+          showStatus("schedule-status", "Passet borttaget.");
+          loadSchedule();
+        } else {
+          const data = await res.json().catch(() => ({}));
+          showStatus("schedule-status", data.error || "Kunde inte ta bort.");
+        }
+      } catch (e) {
+        showStatus("schedule-status", "Nätverksfel.");
+      }
+    });
+
+    row.append(label, remove);
+    return row;
+  }
+
+  async function openEmployeeSelect(dateStr, type, start, end) {
+    const sel = document.getElementById("shift-employee-dialog");
+    const list = document.getElementById("shift-employee-list");
+    const loading = document.createElement("p");
+    loading.textContent = "Hämtar personal…";
+    list.replaceChildren(loading);
+    sel.showModal();
+
+    if (!await loadEmployees()) {
+      list.textContent = "Personal kunde inte hämtas. Kontrollera API-anslutningen.";
+      return;
+    }
+
+    list.replaceChildren();
+    const staffOnly = employees.filter((e) => e.role !== "ADMIN" && e.role !== "MANAGER");
+    if (staffOnly.length === 0) {
+      const p = document.createElement("p");
+      p.textContent = "Inga anställda hittades.";
+      list.append(p);
+    }
+
+    staffOnly.forEach((emp) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "button full-button";
+      btn.textContent = emp.name;
+      btn.style.marginBottom = "6px";
+      btn.addEventListener("click", async () => {
+        sel.close();
+        try {
+          const res = await api("admin/shifts", {
+            method: "POST",
+            body: JSON.stringify({ employeeId: emp.id, date: dateStr, type, start, end })
+          });
+          if (res.ok) {
+            showStatus("schedule-status", `${emp.name} tilldelad.`);
+            loadSchedule();
+          } else {
+            const data = await res.json().catch(() => ({}));
+            showStatus("schedule-status", data.error || "Kunde inte skapa pass.");
+          }
+        } catch (e) {
+          showStatus("schedule-status", "Nätverksfel.");
+        }
+      });
+      list.append(btn);
+    });
+
+  }
+
+  document.getElementById("mark-admin-notifications-read")
+    .addEventListener("click", markAdminNotificationsRead);
+
+  document.getElementById("shift-dialog-cancel").addEventListener("click", () => {
+    document.getElementById("shift-employee-dialog").close();
+  });
+
+  document.getElementById("previous-week").addEventListener("click", () => {
+    currentMonday = addDays(currentMonday, -7);
+    loadSchedule();
+  });
+  document.getElementById("next-week").addEventListener("click", () => {
+    currentMonday = addDays(currentMonday, 7);
+    loadSchedule();
+  });
+
+  /* ================================================================
+     Meny – rendering (oförändrat)
+     ================================================================ */
   function renderSavedDishes() {
     const container = document.getElementById("saved-dishes");
     container.replaceChildren(...savedDishes.map((dish) => {
@@ -92,17 +515,17 @@
         category.items.forEach((name) => {
           const row = document.createElement("div");
           row.className = "category-dish";
-          const label = document.createElement("span");
-          label.textContent = name;
-          const remove = document.createElement("button");
-          remove.type = "button";
-          remove.textContent = "−";
-          remove.setAttribute("aria-label", `Ta bort ${name}`);
-          remove.addEventListener("click", () => {
-            category.items = category.items.filter((item) => item !== name);
+          const lbl = document.createElement("span");
+          lbl.textContent = name;
+          const rm = document.createElement("button");
+          rm.type = "button";
+          rm.textContent = "−";
+          rm.setAttribute("aria-label", `Ta bort ${name}`);
+          rm.addEventListener("click", () => {
+            category.items = category.items.filter((i) => i !== name);
             renderCategories();
           });
-          row.append(label, remove);
+          row.append(lbl, rm);
           list.append(row);
         });
         section.append(list);
@@ -112,7 +535,7 @@
   }
 
   function addDishToMenu(name) {
-    const category = dinnerCategories.find((item) => item.name === "Varmrätter");
+    const category = dinnerCategories.find((i) => i.name === "Varmrätter");
     if (!category.items.includes(name)) {
       category.items.push(name);
       renderCategories();
@@ -130,16 +553,16 @@
       const dish = document.createElement("small");
       dish.textContent = item.dish;
       text.append(title, dish);
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "icon-button";
-      remove.textContent = "−";
-      remove.setAttribute("aria-label", `Ta bort ${item.dish}`);
-      remove.addEventListener("click", () => {
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "icon-button";
+      rm.textContent = "−";
+      rm.setAttribute("aria-label", `Ta bort ${item.dish}`);
+      rm.addEventListener("click", () => {
         lunchDishes.splice(index, 1);
         renderLunchDishes();
       });
-      row.append(text, remove);
+      row.append(text, rm);
       return row;
     }));
   }
@@ -212,20 +635,18 @@
       edit.className = "button";
       edit.textContent = "Redigera";
       edit.addEventListener("click", () => openDialog(
-        "Redigera uppträdande",
-        "Bandets namn",
-        performance.name,
+        "Redigera uppträdande", "Bandets namn", performance.name,
         (value) => { performance.name = value; renderPerformances(); }
       ));
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "button";
-      remove.textContent = "Ta bort";
-      remove.addEventListener("click", () => {
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "button";
+      rm.textContent = "Ta bort";
+      rm.addEventListener("click", () => {
         performances.splice(index, 1);
         renderPerformances();
       });
-      row.append(date, name, edit, remove);
+      row.append(date, name, edit, rm);
       return row;
     }));
   }
@@ -237,15 +658,15 @@
       row.className = "review-row";
       const text = document.createElement("span");
       text.textContent = review;
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "button";
-      remove.textContent = "Ta bort";
-      remove.addEventListener("click", () => {
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "button";
+      rm.textContent = "Ta bort";
+      rm.addEventListener("click", () => {
         reviews.splice(index, 1);
         renderReviews();
       });
-      row.append(text, remove);
+      row.append(text, rm);
       return row;
     }));
   }
@@ -259,6 +680,9 @@
     dialogInput.focus();
   }
 
+  /* ================================================================
+     Navigering
+     ================================================================ */
   navButtons.forEach((button) => {
     button.addEventListener("click", () => {
       navButtons.forEach((item) => item.classList.toggle("is-active", item === button));
@@ -267,6 +691,13 @@
         view.hidden = !active;
         view.classList.toggle("is-visible", active);
       });
+      if (button.dataset.adminView === "schedule") {
+        loadSchedule();
+      } else if (button.dataset.adminView === "staff") {
+        loadEmployees();
+      } else if (button.dataset.adminView === "notifications") {
+        loadAdminNotifications();
+      }
     });
   });
 
@@ -274,9 +705,9 @@
     button.addEventListener("click", () => {
       menuType = button.dataset.menuType;
       document.querySelectorAll("[data-menu-type]").forEach((tab) => {
-        const selected = tab === button;
-        tab.classList.toggle("is-selected", selected);
-        tab.setAttribute("aria-selected", String(selected));
+        const sel = tab === button;
+        tab.classList.toggle("is-selected", sel);
+        tab.setAttribute("aria-selected", String(sel));
       });
       const lunch = menuType === "lunch";
       document.querySelector(".lunch-week-selector").hidden = !lunch;
@@ -286,8 +717,7 @@
       document.getElementById("dinner-actions").hidden = lunch;
       document.getElementById("lunch-actions").hidden = !lunch;
       document.getElementById("active-menu-title").textContent = lunch
-        ? `Lunch · ${selectedDay}`
-        : "Middagsmeny · À la carte";
+        ? `Lunch · ${selectedDay}` : "Middagsmeny · À la carte";
     });
   });
 
@@ -327,68 +757,6 @@
     });
   });
 
-  document.getElementById("previous-week").addEventListener("click", () => {
-    week -= 1;
-    document.getElementById("schedule-week").textContent = `Vecka ${week} · Arbetspass`;
-  });
-  document.getElementById("next-week").addEventListener("click", () => {
-    week += 1;
-    document.getElementById("schedule-week").textContent = `Vecka ${week} · Arbetspass`;
-  });
-
-  const schedule = [
-    { day: "Mån", shifts: ["Dagpass", "Kvällspass"] },
-    { day: "Tis", shifts: ["Dagpass", "Kvällspass"] },
-    { day: "Ons", shifts: ["Dagpass", "Kvällspass"] },
-    { day: "Tor", shifts: ["Dagpass", "Kvällspass"] },
-    { day: "Fre", shifts: ["Dagpass", "Kvällspass"] },
-    { day: "Lör", shifts: ["Dagpass", "Kvällspass"] },
-    { day: "Sön", shifts: ["Dagpass", "Kvällspass"] }
-  ];
-
-  document.getElementById("schedule-grid").replaceChildren(...schedule.map(({ day, shifts }) => {
-    const column = document.createElement("section");
-    column.className = "schedule-day";
-    column.setAttribute("aria-label", `${day}, dag- och kvällspass`);
-    const heading = document.createElement("h3");
-    heading.textContent = day;
-    column.append(heading);
-    shifts.forEach((shift) => {
-      const isEvening = shift === "Kvällspass";
-      const card = document.createElement("div");
-      card.className = `shift-card${isEvening ? " evening" : ""}`;
-      const title = document.createElement("strong");
-      title.textContent = shift;
-      const hours = document.createElement("small");
-      hours.textContent = isEvening ? "17:30–23:30" : "10:00–17:30";
-      const people = document.createElement("div");
-      people.className = "shift-people";
-      for (let person = 0; person < 2; person += 1) {
-        const row = document.createElement("div");
-        row.className = "shift-person";
-        const label = document.createElement("button");
-        label.type = "button";
-        label.textContent = "+ Välj person";
-        label.addEventListener("click", () => openDialog(
-          "Välj personal",
-          "Namn",
-          "",
-          (name) => { label.textContent = name; }
-        ));
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "−";
-        remove.setAttribute("aria-label", `Ta bort person från ${day} ${shift}`);
-        remove.addEventListener("click", () => row.remove());
-        row.append(label, remove);
-        people.append(row);
-      }
-      card.append(title, hours, people);
-      column.append(card);
-    });
-    return column;
-  }));
-
   document.getElementById("add-ingredient").addEventListener("click", () => {
     openDialog("Lägg till ingrediens", "Ingrediens", "", (name) => {
       stock.push({ name, value: "0" });
@@ -427,6 +795,17 @@
   });
   document.getElementById("dialog-cancel").addEventListener("click", () => dialog.close());
 
+  /* ================================================================
+     Admin-användarnamn
+     ================================================================ */
+  const adminUser = document.querySelector(".admin-user");
+  if (adminUser) {
+    adminUser.textContent = sessionStorage.getItem("admin_name") || "Administratör";
+  }
+
+  /* ================================================================
+     Init
+     ================================================================ */
   renderSavedDishes();
   renderCategories();
   renderLunchDishes();
@@ -435,4 +814,8 @@
   renderUsage();
   renderPerformances();
   renderReviews();
+  bindStaffManagement();
+  loadEmployees();
+  loadAdminNotifications();
+  setInterval(loadAdminNotifications, 15000);
 })();
