@@ -13,6 +13,12 @@ import se.antonsskafferi.koksvy.schedule.SystemKitchenClock;
  */
 public final class RepositoryProvider {
 
+    /** false = backend på Payara, true = gamla mock-repot med påhittade beställningar. */
+    public static final boolean USE_MOCK = false;
+
+    /** Backend på Payara. 10.0.2.2 = datorn som kör emulatorn. */
+    public static final String BASE_URL = "http://10.0.2.2:8080/restaurang/api/";
+
     /** Riktig tid – den enda klockan appen använder. */
     private static final KitchenClock CLOCK = new SystemKitchenClock();
 
@@ -26,7 +32,9 @@ public final class RepositoryProvider {
 
     public static synchronized OrderRepository get() {
         if (instance == null) {
-            instance = new MockOrderRepository(CLOCK, CONFIG);
+            instance = USE_MOCK
+                    ? new MockOrderRepository(CLOCK, CONFIG)
+                    : new PayaraOrderRepository(BASE_URL, CLOCK, CONFIG);
         }
         return instance;
     }

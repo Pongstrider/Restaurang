@@ -44,7 +44,10 @@ public class KitchenViewModel extends AndroidViewModel {
     private final MutableLiveData<KitchenUiState.Tab> tab = new MutableLiveData<>(KitchenUiState.Tab.ALLA);
     private final MediatorLiveData<KitchenUiState> uiState = new MediatorLiveData<>();
     private final MediatorLiveData<Event<Order>> newOrders = new MediatorLiveData<>();
-    private final NetworkStatusLiveData online;
+    /** Uppkopplad = nätverk finns OCH backend svarar. Annars visas offline-bannern. */
+    private final MediatorLiveData<Boolean> online = new MediatorLiveData<>();
+    private Boolean networkUp;
+    private Boolean serverUp;
 
     private long lastUpdated;
     /** Finns det rader med nedkylning vars "om N min" behöver räknas om varje sekund? */
@@ -55,8 +58,16 @@ public class KitchenViewModel extends AndroidViewModel {
         super(application);
         this.repository = repository;
         this.clock = clock;
-        this.online = new NetworkStatusLiveData(application);
         this.lastUpdated = clock.now();
+
+        online.addSource(new NetworkStatusLiveData(application), up -> {
+            networkUp = up;
+            updateOnline();
+        });
+        online.addSource(repository.getServerConnection(), up -> {
+            serverUp = up;
+            updateOnline();
+        });
 
         uiState.addSource(repository.getTickets(), tickets -> {
             lastUpdated = clock.now();
@@ -140,6 +151,11 @@ public class KitchenViewModel extends AndroidViewModel {
     }
 
     // ---------------------------------------------------------------- Intern logik
+
+    private void updateOnline() {
+        boolean up = !Boolean.FALSE.equals(networkUp) && !Boolean.FALSE.equals(serverUp);
+        if (!Boolean.valueOf(up).equals(online.getValue())) online.setValue(up);
+    }
 
     private void rebuild() {
         List<Ticket> all = valueOrEmpty(repository.getTickets());

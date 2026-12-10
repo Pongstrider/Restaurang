@@ -1,5 +1,7 @@
 package se.antonsskafferi.koksvy.model;
 
+import androidx.annotation.Nullable;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -14,11 +16,18 @@ public final class Dish {
 
     private final int quantity;
     private final String name;
+    /** Stekgrad och tillbehör, t.ex. "Medium · Pommes frites". Visas under namnet. */
+    @Nullable private final String options;
     private final List<Portion> portions;
 
     public Dish(int quantity, String name, List<Portion> portions) {
+        this(quantity, name, null, portions);
+    }
+
+    public Dish(int quantity, String name, @Nullable String options, List<Portion> portions) {
         this.quantity = quantity;
         this.name = name;
+        this.options = options;
         this.portions = Collections.unmodifiableList(new ArrayList<>(portions));
     }
 
@@ -32,6 +41,11 @@ public final class Dish {
 
     public String getName() {
         return name;
+    }
+
+    @Nullable
+    public String getOptions() {
+        return options;
     }
 
     public List<Portion> getPortions() {
@@ -52,11 +66,12 @@ public final class Dish {
         if (this == o) return true;
         if (!(o instanceof Dish)) return false;
         Dish d = (Dish) o;
-        return quantity == d.quantity && name.equals(d.name) && portions.equals(d.portions);
+        return quantity == d.quantity && name.equals(d.name) && Objects.equals(options, d.options)
+                && portions.equals(d.portions);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(quantity, name, portions);
+        return Objects.hash(quantity, name, options, portions);
     }
 }

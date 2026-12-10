@@ -80,6 +80,18 @@ public final class Ticket {
                 firedAt, time, releaseAt, false, cooldown);
     }
 
+    /** KLAR -> LAGA igen (t.ex. när servern inte tog emot "klar"). firedAt behålls. */
+    public Ticket reopened() {
+        return new Ticket(id, orderId, table, course, dishes, TicketState.LAGA, orderedAt,
+                firedAt, null, releaseAt, false, cooldown);
+    }
+
+    /** Tillbaka till KOMMANDE (föregående rättgång är inte klar ändå). */
+    public Ticket coming() {
+        return new Ticket(id, orderId, table, course, dishes, TicketState.KOMMANDE, orderedAt,
+                null, null);
+    }
+
     /** Ny instans med en annan releaseAt (t.ex. "Fördröj 5 min"). */
     public Ticket withReleaseAt(long newReleaseAt) {
         return new Ticket(id, orderId, table, course, dishes, state, orderedAt,

@@ -1,6 +1,7 @@
 package se.antonsskafferi.koksvy.data;
 
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 import java.util.List;
 
@@ -77,4 +78,12 @@ public interface OrderRepository {
      * @return false om lappen inte var LAGA – då ändras inget.
      */
     boolean moveTicket(String ticketId, int toIndex);
+
+    /**
+     * true = backend svarar, false = ingen anslutning till servern (offline-bannern visas).
+     * Mocken har ingen server och är alltid "ansluten".
+     */
+    default LiveData<Boolean> getServerConnection() {
+        return new MutableLiveData<>(true);
+    }
 }

@@ -135,6 +135,51 @@ public final class CourseScheduler {
         return true;
     }
 
+    /**
+     * Lappen är klar enligt backend (doneAt från servern). Är den KOMMANDE/VANTAR lokalt (klar på
+     * en annan enhet) hoppar den direkt till klar; i övrigt som {@link #markDone(String, long)}.
+     *
+     * @return false om lappen inte finns eller redan är KLAR.
+     */
+    public boolean applyDone(String ticketId, long doneAt) {
+        int index = indexOf(ticketId);
+        if (index < 0) return false;
+        Ticket t = tickets.get(index);
+        if (t.getState() == TicketState.KLAR) return false;
+        if (t.getState() != TicketState.LAGA) {
+            tickets.set(index, t.fired(doneAt)); // markDone sätter KLAR direkt efter
+        }
+        return markDone(ticketId, doneAt);
+    }
+
+    /**
+     * Ångrar ett svep: KLAR -> LAGA, allra överst. Bordets nästa rättgång som startades av svepet
+     * (VANTAR, eller LAGA vid 0 min nedkylning) går tillbaka till KOMMANDE.
+     *
+     * @return false om lappen inte finns eller inte är KLAR.
+     */
+    public boolean reopen(String ticketId) {
+        int index = indexOf(ticketId);
+        if (index < 0) return false;
+        Ticket ticket = tickets.get(index);
+        if (ticket.getState() != TicketState.KLAR) return false;
+
+        for (int i = 0; i < tickets.size(); i++) {
+            Ticket next = tickets.get(i);
+            if (next.getOrderId() == ticket.getOrderId() && next.getCooldown() != null
+                    && next.getCooldown().getAfter() == ticket.getCourse()
+                    && (next.getState() == TicketState.VANTAR || next.getState() == TicketState.LAGA)) {
+                tickets.set(i, next.coming());
+                pinned.remove(next.getId());
+            }
+        }
+        tickets.set(index, ticket.reopened());
+        pinned.remove(ticketId);
+        pinned.add(0, ticketId);
+        afterChange();
+        return true;
+    }
+
     /** Anropas varje sekund. Se {@link #tick(long)}. */
     public boolean tick() {
         return tick(clock.now());

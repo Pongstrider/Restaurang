@@ -1,11 +1,17 @@
 package se.antonsskafferi.koksvy.ui.kitchen;
 
 import android.content.Context;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
 
 import com.google.android.flexbox.FlexboxLayout;
 
@@ -52,11 +58,24 @@ final class DishViewBinder {
             LinearLayout details = dishView.findViewById(R.id.details_container);
 
             quantity.setText(context.getString(R.string.quantity, dish.getQuantity()));
-            name.setText(dish.getName());
+            name.setText(nameWithOptions(dish));
             bindDetails(details, dish);
 
             container.addView(dishView);
         }
+    }
+
+    /** Rättens namn, och stekgrad/tillbehör (om de finns) på en mindre rad under namnet. */
+    private CharSequence nameWithOptions(Dish dish) {
+        String options = dish.getOptions();
+        if (options == null || options.trim().isEmpty()) return dish.getName();
+        SpannableStringBuilder text = new SpannableStringBuilder(dish.getName()).append('\n');
+        int start = text.length();
+        text.append(options);
+        text.setSpan(new RelativeSizeSpan(0.75f), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(context, R.color.brand)),
+                start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
     }
 
     private void bindDetails(LinearLayout details, Dish dish) {
