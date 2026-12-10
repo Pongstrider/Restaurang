@@ -52,7 +52,14 @@ public class LocalOrderStore {
             }
 
             boolean rejected = json.optBoolean("rejectedBecauseVisitClosed");
-            return new LocalOrderState(visitId, cart, pending, rejected);
+            List<String> pendingIds = new ArrayList<>();
+            JSONArray savedIds = json.optJSONArray("pendingItemIds");
+            if (savedIds != null) {
+                for (int i = 0; i < savedIds.length(); i++) pendingIds.add(savedIds.getString(i));
+            } else if (pending != null) {
+                for (DraftItem item : cart) pendingIds.add(item.getLocalId());
+            }
+            return new LocalOrderState(visitId, cart, pending, rejected, pendingIds);
         } catch (Exception e) {
             return null;
         }
@@ -68,6 +75,7 @@ public class LocalOrderStore {
                     .put("visitId", state.getVisitId())
                     .put("cart", items)
                     .put("pending", state.getPending() != null ? state.getPending().getPayload() : JSONObject.NULL)
+                    .put("pendingItemIds", new JSONArray(state.getPendingItemIds()))
                     .put("rejectedBecauseVisitClosed", state.isRejectedBecauseVisitClosed());
 
             if (!preferences.edit().putString(prefix + table, json.toString()).commit()) {

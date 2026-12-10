@@ -1,3 +1,8 @@
 <resources>
     <string name="app_name">demo1</string>
+    <string name="table_number">Bord %1$02d</string>
+    <string name="backend_address_title">Serveradress</string>
+    <string name="backend_address_save">Spara</string>
+    <string name="backend_address_invalid">Ange en fullständig serveradress med http eller https.</string>
+    <string name="menu_load_error">Kunde inte hämta menyn. Tryck på Ladda om för att försöka igen eller håll knappen intryckt för att ändra serveradress.</string>
 </resources>

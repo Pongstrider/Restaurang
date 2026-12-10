@@ -18,13 +18,20 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.demo1.api.ApiClient;
-import com.example.demo1.api.ApiService;
+import com.example.demo1.data.BackendAddress;
+import com.example.demo1.data.ConfirmedLine;
+import com.example.demo1.data.ConfirmedOrder;
+import com.example.demo1.data.DiningTable;
+import com.example.demo1.data.DraftItem;
+import com.example.demo1.data.HttpStatusException;
+import com.example.demo1.data.LocalOrderState;
+import com.example.demo1.data.LocalOrderStore;
 import com.example.demo1.data.MenuDish;
+import com.example.demo1.data.Visit;
+import com.example.demo1.data.VisitBill;
 import com.example.demo1.data.PayaraHttpClient;
 import com.example.demo1.data.PayaraMenuRepository;
 import com.example.demo1.data.PayaraOrderRepository;
-import com.example.demo1.model.Meny;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -32,11 +39,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Executors;
+import java.util.concurrent.Callable;
+import java.util.function.Consumer;
 
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -66,9 +71,14 @@ public class MainActivity extends AppCompatActivity {
     private TextView pillFilterAlla, pillFilterEjPlacerad;
     private String bookingFilter = "Alla";
 
-    private PayaraHttpClient httpClient;
+    private boolean menuLoading;
+    private boolean menuLoadFailed;
     private PayaraMenuRepository menuRepository;
     private PayaraOrderRepository orderRepository;
+    private LocalOrderStore orderStore;
+    private boolean orderBusy;
+    private Visit activeVisit;
+    private LocalOrderState orderState;
 
     private final List<TableInfoModel> tables = new ArrayList<>();
     private final List<BookingItemData> bookings = Arrays.asList(
@@ -89,23 +99,10 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        String apiUrl = BuildConfig.RESTAURANT_API_URL;
-        httpClient = new PayaraHttpClient(apiUrl);
-        menuRepository = new PayaraMenuRepository(httpClient);
-        orderRepository = new PayaraOrderRepository(httpClient);
+        configureRepositories(new PayaraHttpClient(BackendAddress.get(this)));
 
         initViews();
-        initDefaultTables();
-        for (TableInfoModel table : tables) {
-            for (BookingItemData booking : bookings) {
-                if (booking.getName().equals(table.getBookingName())) {
-                    assignedBookingTables.put(booking.getName(), table.getName());
-                    break;
-                }
-            }
-        }
-        renderTablesGrid();
-        renderBookings();
+        refreshTables();
 
         fetchMenu();
     }
@@ -175,24 +172,70 @@ public class MainActivity extends AppCompatActivity {
         stepEfterratt.setOnClickListener(v -> setCategory("Efterrätt"));
 
         btnReloadMenu.setOnClickListener(v -> fetchMenu());
+        btnReloadMenu.setOnLongClickListener(v -> {
+            showBackendAddressDialog();
+            return true;
+        });
         btnSendOrder.setOnClickListener(v -> sendOrder());
         btnOpenHelaNotan.setOnClickListener(v -> showHelaNotanDialog());
     }
 
-    private void initDefaultTables() {
-        tables.clear();
-        tables.add(new TableInfoModel(1, "Bord 01", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
-        tables.add(new TableInfoModel(2, "Bord 02", "4 platser", "UPPTAGET", TableStatus.Upptagen, 4, "Erik Johansson", new ArrayList<>(), new ArrayList<>(), true, true, null, "Dryck"));
-        tables.add(new TableInfoModel(3, "Bord 03", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
-        tables.add(new TableInfoModel(4, "Bord 04", "4 platser", "NEEDS ATTENTION", TableStatus.Attention, 4, null, new ArrayList<>(), new ArrayList<>(), true, true, "Förrätt och varmrätt är klara att hämtas i köket!", "Varmrätt"));
-        tables.add(new TableInfoModel(5, "Bord 05", "4 platser", "UPPTAGET", TableStatus.Upptagen, 4, "Johan Svensson", new ArrayList<>(), new ArrayList<>(), true, false, null, "Dryck"));
-        tables.add(new TableInfoModel(6, "Bord 06", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
-        tables.add(new TableInfoModel(7, "Bord 07", "6 platser", "UPPTAGET", TableStatus.Upptagen, 6, null, new ArrayList<>(), new ArrayList<>(), true, true, null, "Dryck"));
-        tables.add(new TableInfoModel(8, "Bord 08", "4 platser", "LEDIGT", TableStatus.Ledig, 4, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
-        tables.add(new TableInfoModel(9, "Bord 09", "2 platser", "LEDIGT", TableStatus.Ledig, 2, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
-        tables.add(new TableInfoModel(10, "Bord 10", "4 platser", "NEEDS ATTENTION", TableStatus.Attention, 4, "Kalle Karlsson", new ArrayList<>(), new ArrayList<>(), true, true, "Efterrätt redo att plockas upp i köket!", "Efterrätt"));
-        tables.add(new TableInfoModel(11, "Bord 11", "4 platser", "UPPTAGET", TableStatus.Upptagen, 4, "Maria Olsson", new ArrayList<>(), new ArrayList<>(), true, false, null, "Dryck"));
-        tables.add(new TableInfoModel(12, "Bord 12", "6 platser", "LEDIGT", TableStatus.Ledig, 6, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
+    private void refreshTables() {
+        runOrderTask(() -> orderRepository.tables(), serverTables -> {
+            tables.clear();
+            assignedBookingTables.clear();
+            for (DiningTable serverTable : serverTables) {
+                int number = serverTable.getNumber();
+                Visit visit = serverTable.getVisit();
+                String name = getString(R.string.table_number, number);
+                String guest = visit == null ? null : visit.getGuestName();
+                tables.add(new TableInfoModel(number, name, serverTable.getSeats() + " platser",
+                        visit == null ? "LEDIGT" : "UPPTAGET",
+                        visit == null ? TableStatus.Ledig : TableStatus.Upptagen,
+                        visit == null ? serverTable.getSeats() : visit.getGuests(), guest,
+                        new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
+                if (guest != null) assignedBookingTables.put(guest, name);
+            }
+            renderTablesGrid();
+            renderBookings();
+        }, error -> showOrderError("Kunde inte hämta borden. Försök igen.", error, this::refreshTables));
+    }
+
+    private <T> void runOrderTask(Callable<T> work, Consumer<T> success, Consumer<Exception> failure) {
+        if (orderBusy) return;
+        orderBusy = true;
+        new Thread(() -> {
+            try {
+                T result = work.call();
+                mainHandler.post(() -> {
+                    if (isDestroyed()) return;
+                    orderBusy = false;
+                    success.accept(result);
+                });
+            } catch (Exception error) {
+                mainHandler.post(() -> {
+                    if (isDestroyed()) return;
+                    orderBusy = false;
+                    failure.accept(error);
+                });
+            }
+        }, "restaurant-orders").start();
+    }
+
+    private void showOrderError(String message, Exception error, Runnable retry) {
+        android.util.Log.w("MainActivity", message, error);
+        if (error instanceof HttpStatusException http && http.getServerMessage() != null
+                && !http.getServerMessage().isEmpty()) {
+            message += "\n" + http.getServerMessage();
+        }
+        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                .setMessage(message)
+                .setNegativeButton("Stäng", null);
+        if (retry != null) dialog.setPositiveButton("Försök igen", (d, w) -> retry.run());
+        if (activeTable == null) {
+            dialog.setNeutralButton(R.string.backend_address_title, (d, w) -> showBackendAddressDialog());
+        }
+        dialog.show();
     }
 
     private void renderTablesGrid() {
@@ -211,9 +254,10 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout card = new LinearLayout(this);
             card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(px12, px12, px12, px12);
+            card.setMinimumHeight(dpToPx(100));
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.width = 0;
-            params.height = dpToPx(100);
+            params.height = GridLayout.LayoutParams.WRAP_CONTENT;
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
             params.setMargins(px8, px8, px8, px8);
             card.setLayoutParams(params);
@@ -373,6 +417,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void onTableClick(TableInfoModel table) {
+        if (orderBusy) return;
         if (table.getStatus() == TableStatus.Ledig) {
             new AlertDialog.Builder(this)
                     .setTitle(table.getName() + " är ledigt")
@@ -380,12 +425,8 @@ public class MainActivity extends AppCompatActivity {
                     .setPositiveButton("Bokning", (dialog, which) -> {
                         showBookingSelectDialog(table);
                     })
-                    .setNeutralButton("Drop-in", (dialog, which) -> {
-                        table.setStatus(TableStatus.Upptagen);
-                        table.setStatusText("UPPTAGET");
-                        table.setBookingName("Walk-in");
-                        openBestallning(table);
-                    })
+                    .setNeutralButton("Drop-in", (dialog, which) ->
+                            openBestallning(table, "Walk-in", table.getGuestCount()))
                     .setNegativeButton("Avbryt", null)
                     .show();
         } else if (table.getStatus() == TableStatus.Attention) {
@@ -424,41 +465,70 @@ public class MainActivity extends AppCompatActivity {
         } else {
             picker.setItems(options.toArray(new String[0]), (dialog, which) -> {
                 BookingItemData booking = available.get(which);
-                table.setStatus(TableStatus.Upptagen);
-                table.setStatusText("UPPTAGET");
-                table.setBookingName(booking.getName());
-                table.setGuestCount(booking.getGuests());
-                assignedBookingTables.put(booking.getName(), table.getName());
-                renderBookings();
-                openBestallning(table);
+                openBestallning(table, booking.getName(), booking.getGuests());
             });
         }
         picker.show();
     }
 
     private void openBestallning(TableInfoModel table) {
-        activeTable = table;
-        viewBordsOversikt.setVisibility(View.GONE);
-        viewBestallning.setVisibility(View.VISIBLE);
+        openBestallning(table, null, table.getGuestCount());
+    }
 
-        txtActiveTableName.setText(table.getName());
-        txtActiveTableInfo.setText(table.getGuestCount() + " gäster" + (table.getBookingName() != null ? " · " + table.getBookingName() : ""));
+    private void openBestallning(TableInfoModel table, String guest, int guests) {
+        int tableId = table.getId();
+        runOrderTask(() -> {
+            Visit visit = orderRepository.activeVisit(tableId);
+            if (visit == null && guest != null) visit = orderRepository.openVisit(tableId, guest, guests);
+            return visit == null ? null : orderRepository.bill(visit.getId());
+        }, bill -> {
+            if (bill == null || bill.getVisit().isClosed()) {
+                refreshTables();
+                return;
+            }
 
-        setCategory(table.getCurrentCategory());
+            activeTable = table;
+            activeVisit = bill.getVisit();
+            orderState = orderStore.load(tableId);
+            if (orderState == null || orderState.getCart().isEmpty()) {
+                orderState = new LocalOrderState(activeVisit.getId());
+            }
+            table.setCartItems(new ArrayList<>());
+            for (DraftItem draft : orderState.getCart()) {
+                table.getCartItems().add(new CartItem(draft.getLocalId(), draft.getName(),
+                        draft.getDescription(), draft.getPrice(), draft.getQuantity(), draft.getCategory(),
+                        orderOptions(draft.getTemperature(), draft.getSide()), draft.getComment(), draft.getDishId()));
+            }
+            applyBill(bill);
+            table.setBookingName(activeVisit.getGuestName());
+            table.setGuestCount(activeVisit.getGuests());
+            viewBordsOversikt.setVisibility(View.GONE);
+            viewBestallning.setVisibility(View.VISIBLE);
+
+            txtActiveTableName.setText(table.getName());
+            txtActiveTableInfo.setText(table.getGuestCount() + " gäster"
+                    + (table.getBookingName() != null ? " · " + table.getBookingName() : ""));
+            setCategory(orderState.getPending() == null ? table.getCurrentCategory() : pendingCategory());
+        }, error -> showOrderError("Kunde inte öppna bordets beställning.", error,
+                () -> openBestallning(table, guest, guests)));
     }
 
     private void showBordsOversikt() {
+        if (orderBusy) return;
+        activeTable = null;
+        activeVisit = null;
+        orderState = null;
         viewBestallning.setVisibility(View.GONE);
         viewBordsOversikt.setVisibility(View.VISIBLE);
-        renderTablesGrid();
-        renderBookings();
+        refreshTables();
     }
 
     private void setCategory(String category) {
         currentCategory = category;
         if (activeTable != null) activeTable.setCurrentCategory(category);
         txtCategoryTitle.setText(category);
-        btnSendOrder.setText("Dryck".equals(category) ? "Lägg till notan" : "Skicka till köket");
+        btnSendOrder.setText(orderState != null && orderState.getPending() != null ? "Försök skicka igen"
+                : "Dryck".equals(category) ? "Lägg till notan" : "Skicka till köket");
 
         resetStepCard(stepDryck, txtStatusDryck, "Dryck");
         resetStepCard(stepForratt, txtStatusForratt, "Förrätt");
@@ -485,79 +555,88 @@ public class MainActivity extends AppCompatActivity {
         statusView.setText(isSelected ? "Pågår" : "Nästa steg");
     }
 
-    private void fetchMenu() {
-        progressMenu.setVisibility(View.VISIBLE);
-
-        ApiService apiService = ApiClient.getApi();
-        apiService.getMeny().enqueue(new Callback<List<Meny>>() {
-            @Override
-            public void onResponse(Call<List<Meny>> call, Response<List<Meny>> response) {
-                progressMenu.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
-                    fetchedMenuDishes.clear();
-                    for (Meny m : response.body()) {
-                        fetchedMenuDishes.add(new MenuDish(
-                                m.getId(), m.getNamn(), "Smakrik rätt från Antons Skafferi",
-                                m.getPris(), "Dryck", new ArrayList<>(), new ArrayList<>()
-                        ));
-                    }
-                    renderMenuItems();
-                } else {
-                    fetchMenuFromPayaraRepository();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<List<Meny>> call, Throwable t) {
-                fetchMenuFromPayaraRepository();
-            }
-        });
+    private void configureRepositories(PayaraHttpClient client) {
+        menuRepository = new PayaraMenuRepository(client);
+        orderRepository = new PayaraOrderRepository(client);
+        orderStore = new LocalOrderStore(this, client.getBaseUrl());
     }
 
-    private void fetchMenuFromPayaraRepository() {
-        Executors.newSingleThreadExecutor().execute(() -> {
+    private void showBackendAddressDialog() {
+        if (orderBusy) return;
+        EditText address = new EditText(this);
+        address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        address.setSingleLine(true);
+        address.setText(BackendAddress.get(this));
+        address.selectAll();
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.backend_address_title)
+                .setView(address)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.backend_address_save, null)
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            PayaraHttpClient client;
             try {
-                List<MenuDish> menu = menuRepository.getMenu();
-                mainHandler.post(() -> {
-                    progressMenu.setVisibility(View.GONE);
-                    fetchedMenuDishes.clear();
-                    fetchedMenuDishes.addAll(menu);
-                    renderMenuItems();
-                });
-            } catch (Exception e) {
-                mainHandler.post(() -> {
-                    progressMenu.setVisibility(View.GONE);
-                    loadFallbackMenu();
-                    renderMenuItems();
-                });
+                client = new PayaraHttpClient(address.getText().toString());
+            } catch (IllegalArgumentException e) {
+                address.setError(getString(R.string.backend_address_invalid));
+                return;
             }
+
+            BackendAddress.save(this, client.getBaseUrl());
+            configureRepositories(client);
+            fetchedMenuDishes.clear();
+            menuLoading = false;
+            dialog.dismiss();
+            gridTables.removeAllViews();
+            showBordsOversikt();
+            fetchMenu();
         });
     }
 
-    private void loadFallbackMenu() {
-        if (!fetchedMenuDishes.isEmpty()) return;
-        List<String> steaks = new ArrayList<>();
-        steaks.add("Rare"); steaks.add("Medium Rare"); steaks.add("Medium"); steaks.add("Well Done");
-        List<String> sides = new ArrayList<>();
-        sides.add("Pommes"); sides.add("Potatisgratäng"); sides.add("Klyftpotatis");
+    private void fetchMenu() {
+        if (menuLoading) return;
 
-        fetchedMenuDishes.add(new MenuDish(1, "Husets Rödvin", "Ett fylligt rött vin från Italien (glas)", 85, "Dryck", new ArrayList<>(), new ArrayList<>()));
-        fetchedMenuDishes.add(new MenuDish(2, "Lokal Ljus Öl", "Kall och fräsch lager på fat (50cl)", 65, "Dryck", new ArrayList<>(), new ArrayList<>()));
-        fetchedMenuDishes.add(new MenuDish(3, "Bubbelvatten", "Kolsyrat mineralvatten med citron", 30, "Dryck", new ArrayList<>(), new ArrayList<>()));
+        menuLoading = true;
+        menuLoadFailed = false;
+        progressMenu.setVisibility(View.VISIBLE);
+        renderMenuItems();
 
-        fetchedMenuDishes.add(new MenuDish(4, "Toast Skagen", "Klassisk Toast Skagen med löjrom, färsk dill och citron", 125, "Förrätt", new ArrayList<>(), new ArrayList<>()));
-        fetchedMenuDishes.add(new MenuDish(5, "Vitlöksbröd", "Rostat bröd med örtsmör och aioli", 65, "Förrätt", new ArrayList<>(), new ArrayList<>()));
+        PayaraMenuRepository source = menuRepository;
+        new Thread(() -> {
+            List<MenuDish> menu;
+            try {
+                menu = source.getMenu();
+            } catch (Exception e) {
+                android.util.Log.w("MainActivity", "Kunde inte hämta menyn från Payara", e);
+                menu = null;
+            }
+            List<MenuDish> result = menu;
+            mainHandler.post(() -> {
+                if (isDestroyed() || source != menuRepository) return;
 
-        fetchedMenuDishes.add(new MenuDish(6, "Oxfilé med rödvinssås", "Grillad oxfilé med rödvinssås och valbara tillbehör", 295, "Varmrätt", steaks, sides));
-        fetchedMenuDishes.add(new MenuDish(7, "Smörstekt Gös", "Gösfilé med dillpotatis, pressad gurka och brynt smör", 265, "Varmrätt", new ArrayList<>(), new ArrayList<>()));
-
-        fetchedMenuDishes.add(new MenuDish(8, "Vaniljglass med bär", "Äkta vaniljglass med varma hallon och maräng", 75, "Efterrätt", new ArrayList<>(), new ArrayList<>()));
-        fetchedMenuDishes.add(new MenuDish(9, "Chokladfondant", "Nybakad chokladfondant med vispgrädde", 95, "Efterrätt", new ArrayList<>(), new ArrayList<>()));
+                menuLoading = false;
+                menuLoadFailed = result == null;
+                progressMenu.setVisibility(View.GONE);
+                fetchedMenuDishes.clear();
+                if (result != null) {
+                    fetchedMenuDishes.addAll(result);
+                }
+                renderMenuItems();
+            });
+        }, "menu-loader").start();
     }
 
     private void renderMenuItems() {
         layoutMenuItems.removeAllViews();
-        if (fetchedMenuDishes.isEmpty()) loadFallbackMenu();
+        if (menuLoadFailed) {
+            TextView error = new TextView(this);
+            error.setText(R.string.menu_load_error);
+            layoutMenuItems.addView(error);
+            return;
+        }
 
         List<MenuDish> categoryDishes = new ArrayList<>();
         for (MenuDish d : fetchedMenuDishes) {
@@ -793,11 +872,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void addToCart(MenuDish dish, String stekgrad, String tillbehor, String comment) {
-        if (activeTable == null) return;
+        if (!canEditCart()) return;
+        if (orderState.getVisitId() != activeVisit.getId() || orderState.isRejectedBecauseVisitClosed()) {
+            Toast.makeText(this, "Ta bort raderna för det avslutade besöket först.", Toast.LENGTH_LONG).show();
+            return;
+        }
 
-        Map<String, String> options = new HashMap<>();
-        if (stekgrad != null) options.put("Stekgrad", stekgrad);
-        if (tillbehor != null) options.put("Tillbehör", tillbehor);
+        Map<String, String> options = orderOptions(stekgrad, tillbehor);
 
         CartItem existing = null;
         for (CartItem item : activeTable.getCartItems()) {
@@ -824,6 +905,7 @@ public class MainActivity extends AppCompatActivity {
             activeTable.getCartItems().add(newItem);
         }
 
+        saveCart();
         renderCart();
         Toast.makeText(this, dish.getName() + " tillagd", Toast.LENGTH_SHORT).show();
     }
@@ -901,11 +983,13 @@ public class MainActivity extends AppCompatActivity {
 
         TextView btnMinus = createCartButton("-", R.drawable.bg_btn_icon_gray, Color.parseColor("#1D2421"));
         btnMinus.setOnClickListener(v -> {
+            if (!canEditCart()) return;
             if (item.getQuantity() > 1) {
                 item.setQuantity(item.getQuantity() - 1);
             } else {
                 activeTable.getCartItems().remove(item);
             }
+            saveCart();
             renderCart();
         });
 
@@ -917,13 +1001,17 @@ public class MainActivity extends AppCompatActivity {
 
         TextView btnPlus = createCartButton("+", R.drawable.bg_btn_icon_gray, Color.parseColor("#1D2421"));
         btnPlus.setOnClickListener(v -> {
+            if (!canEditCart()) return;
             item.setQuantity(item.getQuantity() + 1);
+            saveCart();
             renderCart();
         });
 
         TextView btnRemove = createCartButton("×", R.drawable.bg_btn_icon_red, Color.RED);
         btnRemove.setOnClickListener(v -> {
+            if (!canEditCart()) return;
             activeTable.getCartItems().remove(item);
+            saveCart();
             renderCart();
         });
 
@@ -950,65 +1038,186 @@ public class MainActivity extends AppCompatActivity {
         return btn;
     }
 
+    private Map<String, String> orderOptions(String temperature, String side) {
+        Map<String, String> options = new HashMap<>();
+        if (temperature != null) options.put("Stekgrad", temperature);
+        if (side != null) options.put("Tillbehör", side);
+        return options;
+    }
+
+    private DraftItem toDraft(CartItem item) {
+        return new DraftItem(item.getId(), item.getDishId(), item.getTitle(), item.getDescription(),
+                item.getCategory(), item.getPrice(), item.getQuantity(), item.getOptions().get("Stekgrad"),
+                item.getOptions().get("Tillbehör"), item.getComment());
+    }
+
+    private boolean canEditCart() {
+        if (activeTable == null || orderBusy) return false;
+        if (orderState.getPending() == null) return true;
+        Toast.makeText(this, "Försök skicka den väntande beställningen först.", Toast.LENGTH_SHORT).show();
+        return false;
+    }
+
+    private void saveCart() {
+        List<DraftItem> drafts = new ArrayList<>();
+        for (CartItem item : activeTable.getCartItems()) drafts.add(toDraft(item));
+        int visitId = drafts.isEmpty() ? activeVisit.getId() : orderState.getVisitId();
+        orderState = new LocalOrderState(visitId, drafts, null, !drafts.isEmpty() && orderState.isRejectedBecauseVisitClosed());
+        try {
+            orderStore.save(activeTable.getId(), orderState);
+        } catch (java.io.IOException error) {
+            showOrderError("Kunde inte spara varukorgen på enheten.", error, null);
+        }
+    }
+
+    private String pendingCategory() {
+        for (DraftItem draft : orderState.getCart()) {
+            if (orderState.getPendingItemIds().contains(draft.getLocalId())) return draft.getCategory();
+        }
+        return currentCategory;
+    }
+
     private void sendOrder() {
-        if (activeTable == null) return;
+        if (activeTable == null || orderBusy) return;
 
-        List<CartItem> itemsForCourse = new ArrayList<>();
-        for (CartItem item : activeTable.getCartItems()) {
-            if (currentCategory.equals(item.getCategory())) itemsForCourse.add(item);
+        int tableNumber = activeTable.getId();
+        int visitId = activeVisit.getId();
+        String category = orderState.getPending() == null ? currentCategory : pendingCategory();
+        if (orderState.getPending() == null) {
+            if (orderState.getVisitId() != visitId || orderState.isRejectedBecauseVisitClosed()) {
+                Toast.makeText(this, "Varukorgen hör till ett avslutat besök. Ta bort de gamla raderna först.",
+                        Toast.LENGTH_LONG).show();
+                return;
+            }
+
+            List<DraftItem> drafts = new ArrayList<>();
+            List<DraftItem> selection = new ArrayList<>();
+            for (CartItem item : activeTable.getCartItems()) {
+                DraftItem draft = toDraft(item);
+                drafts.add(draft);
+                if (category.equals(draft.getCategory())) selection.add(draft);
+            }
+            if (selection.isEmpty()) {
+                Toast.makeText(this, "Inga artiklar tillagda för " + category, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                orderState = new LocalOrderState(visitId, drafts, null, false).prepareOrder(selection);
+            } catch (Exception error) {
+                showOrderError("Kunde inte förbereda beställningen.", error, null);
+                return;
+            }
         }
-        if (itemsForCourse.isEmpty()) {
-            Toast.makeText(this, "Inga artiklar tillagda för " + currentCategory, Toast.LENGTH_SHORT).show();
-            return;
+
+        LocalOrderState sending = orderState;
+        List<DraftItem> remaining = new ArrayList<>();
+        for (DraftItem draft : sending.getCart()) {
+            if (!sending.getPendingItemIds().contains(draft.getLocalId())) remaining.add(draft);
         }
+        int remainingVisit = remaining.isEmpty() ? visitId : sending.getVisitId();
+        LocalOrderState afterSend = new LocalOrderState(remainingVisit, remaining, null, false);
+        setCategory(currentCategory);
 
-        activeTable.getSentOrders().addAll(itemsForCourse);
-        activeTable.getCartItems().removeAll(itemsForCourse);
+        runOrderTask(() -> {
+            orderStore.save(tableNumber, sending);
+            ConfirmedOrder confirmed = orderRepository.send(sending.getPending());
+            orderStore.save(tableNumber, afterSend);
+            return confirmed;
+        }, confirmed -> {
+            orderState = afterSend;
+            activeTable.getCartItems().removeIf(item -> sending.getPendingItemIds().contains(item.getId()));
+            if (confirmed.getVisitId() == visitId) addConfirmedOrder(confirmed);
+            Toast.makeText(this, "Dryck".equals(category) ? "Tillagt på notan" : "Beställning skickad till köket!",
+                    Toast.LENGTH_LONG).show();
 
-        String confirmation = "Dryck".equals(currentCategory)
-                ? "Tillagt på notan" : "Beställning skickad till köket!";
-        Toast.makeText(this, confirmation, Toast.LENGTH_LONG).show();
+            String nextCategory = switch (category) {
+                case "Dryck" -> "Förrätt";
+                case "Förrätt" -> "Varmrätt";
+                case "Varmrätt" -> "Efterrätt";
+                default -> category;
+            };
+            setCategory(category.equals(currentCategory) ? nextCategory : currentCategory);
+        }, error -> {
+            if (error instanceof HttpStatusException http) {
+                boolean closed = "VISIT_CLOSED".equals(http.getServerCode());
+                if (http.getStatusCode() == 400 || closed) {
+                    LocalOrderState rejected = new LocalOrderState(sending.getVisitId(), sending.getCart(), null, closed);
+                    try {
+                        orderStore.save(tableNumber, rejected);
+                        orderState = rejected;
+                    } catch (java.io.IOException storageError) {
+                        showOrderError("Kunde inte spara varukorgen på enheten.", storageError, null);
+                        return;
+                    }
+                    setCategory(currentCategory);
+                    showOrderError("Beställningen avvisades. Varorna ligger kvar i varukorgen.", error, null);
+                    return;
+                }
+            }
+            showOrderError("Kunde inte bekräfta beställningen. Varorna ligger kvar i varukorgen.",
+                    error, this::sendOrder);
+        });
+    }
 
-        String nextCategory = switch (currentCategory) {
-            case "Dryck" -> "Förrätt";
-            case "Förrätt" -> "Varmrätt";
-            case "Varmrätt" -> "Efterrätt";
-            default -> currentCategory;
-        };
-        setCategory(nextCategory);
+    private void addConfirmedOrder(ConfirmedOrder order) {
+        for (ConfirmedLine line : order.getLines()) {
+            String lineId = String.valueOf(line.getId());
+            if (activeTable.getSentOrders().stream().anyMatch(item -> lineId.equals(item.getId()))) continue;
+            activeTable.getSentOrders().add(new CartItem(lineId, line.getName(), "",
+                    line.getPrice(), line.getQuantity(), line.getCategory(),
+                    orderOptions(line.getTemperature(), line.getSide()), line.getComment(), line.getDishId()));
+        }
+    }
+
+    private void applyBill(VisitBill bill) {
+        activeTable.getSentOrders().clear();
+        for (ConfirmedOrder order : bill.getOrders()) addConfirmedOrder(order);
     }
 
     private void showHelaNotanDialog() {
-        if (activeTable == null) return;
-        int totalSum = 0;
-        StringBuilder sb = new StringBuilder();
-        for (CartItem item : activeTable.getSentOrders()) {
-            int itemTotal = item.getPrice() * item.getQuantity();
-            totalSum += itemTotal;
-            sb.append(item.getQuantity()).append("x ").append(item.getTitle()).append(" - ").append(itemTotal).append(" kr\n");
-            if (!item.getOptions().isEmpty()) {
-                sb.append("   (").append(item.getOptions()).append(")\n");
+        if (activeVisit == null) return;
+        int visitId = activeVisit.getId();
+        runOrderTask(() -> orderRepository.bill(visitId), bill -> {
+            applyBill(bill);
+            setCategory(currentCategory);
+
+            StringBuilder details = new StringBuilder();
+            for (CartItem item : activeTable.getSentOrders()) {
+                long lineTotal = (long) item.getPrice() * item.getQuantity();
+                details.append(item.getQuantity()).append("x ").append(item.getTitle())
+                        .append(" - ").append(lineTotal).append(" kr\n");
+                if (!item.getOptions().isEmpty()) details.append("   (").append(item.getOptions()).append(")\n");
+                if (!item.getComment().isEmpty()) details.append("   Obs: ").append(item.getComment()).append("\n");
             }
-            if (!item.getComment().isEmpty()) {
-                sb.append("   Obs: ").append(item.getComment()).append("\n");
-            }
+
+            new AlertDialog.Builder(this)
+                    .setTitle("Hela notan (" + activeTable.getName() + " - "
+                            + (activeTable.getBookingName() != null ? activeTable.getBookingName() : "Gäst") + ")")
+                    .setMessage(details.length() > 0 ? details + "\nTotal summa: " + bill.getTotal() + " kr"
+                            : "Inga beställda varor på notan ännu.")
+                    .setPositiveButton("Avsluta besök", (dialog, which) -> closeVisit())
+                    .setNegativeButton("Stäng", null)
+                    .show();
+        }, error -> showOrderError("Kunde inte hämta notan.", error, this::showHelaNotanDialog));
+    }
+
+    private void closeVisit() {
+        if (activeVisit == null || orderBusy) return;
+        if (!activeTable.getCartItems().isEmpty()) {
+            Toast.makeText(this, "Hantera varukorgen innan besöket avslutas.", Toast.LENGTH_LONG).show();
+            return;
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Hela notan (" + activeTable.getName() + " - " + (activeTable.getBookingName() != null ? activeTable.getBookingName() : "Gäst") + ")")
-                .setMessage(sb.length() > 0 ? sb.toString() + "\nTotal summa: " + totalSum + " kr" : "Inga beställda varor på notan ännu.")
-                .setPositiveButton("Avsluta besök", (dialog, which) -> {
-                    activeTable.setStatus(TableStatus.Ledig);
-                    activeTable.setStatusText("LEDIGT");
-                    activeTable.setBookingName(null);
-                    activeTable.setCurrentCategory("Dryck");
-                    activeTable.getSentOrders().clear();
-                    activeTable.getCartItems().clear();
-                    showBordsOversikt();
-                    Toast.makeText(this, "Besöket avslutat!", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Stäng", null)
-                .show();
+        int tableNumber = activeTable.getId();
+        int visitId = activeVisit.getId();
+        runOrderTask(() -> {
+            orderRepository.close(visitId);
+            orderStore.clear(tableNumber);
+            return null;
+        }, ignored -> {
+            showBordsOversikt();
+            Toast.makeText(this, "Besöket avslutat!", Toast.LENGTH_SHORT).show();
+        }, error -> showOrderError("Kunde inte avsluta besöket.", error, this::closeVisit));
     }
 
     private int dpToPx(int dp) {
