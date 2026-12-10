@@ -5,9 +5,9 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>miun.se</groupId>
-    <artifactId>koksvy</artifactId>
+    <artifactId>restaurang</artifactId>
     <version>1.0-SNAPSHOT</version>
-    <name>koksvy</name>
+    <name>restaurang</name>
     <packaging>war</packaging>
 
     <properties>
@@ -40,7 +40,6 @@
     </dependencies>
 
     <build>
-        <finalName>koksvy</finalName>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
