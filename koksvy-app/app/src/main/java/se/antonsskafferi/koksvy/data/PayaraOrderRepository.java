@@ -24,12 +24,13 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -87,6 +88,22 @@ public class PayaraOrderRepository implements OrderRepository {
     /** Första lyckade hämtningen visar inte "Ny beställning" för allt som redan fanns. */
     private boolean firstSyncDone;
 
+    /**
+     * Servitrisappen skickar varje rättgång som en egen beställning (eget orderId). Köket vill se
+     * bordets rättgångar i ordning, så beställningar från samma bordsbesök läggs i samma grupp.
+     * Gruppens id = första beställningens orderId (visas som ordernummer på kortet).
+     *
+     * orderId -> besöks-id (0 = okänt/avslutat besök). Skrivs på bakgrundstråden.
+     */
+    private final Map<Integer, Integer> orderVisit = new ConcurrentHashMap<>();
+    /** orderId -> grupp. Bara huvudtråden. */
+    private final Map<Integer, Integer> orderGroup = new HashMap<>();
+    /** besöks-id -> grupper (äldst först). Bara huvudtråden. */
+    private final Map<Integer, List<Integer>> visitGroups = new HashMap<>();
+    /** Lokalt lapp-id (grupp-RÄTTGÅNG) <-> serverns lapp-id (orderId-RÄTTGÅNG). */
+    private final Map<String, String> serverIdByLocal = new ConcurrentHashMap<>();
+    private final Map<String, String> localIdByServer = new HashMap<>();
+
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
@@ -143,7 +160,7 @@ public class PayaraOrderRepository implements OrderRepository {
         publish();
         pendingDone.add(ticketId);
         io.execute(() -> {
-            boolean ok = postDone(ticketId);
+            boolean ok = postDone(serverId(ticketId));
             main.post(() -> {
                 pendingDone.remove(ticketId);
                 if (!ok) {
@@ -187,15 +204,54 @@ public class PayaraOrderRepository implements OrderRepository {
     private void pollOnce() {
         try {
             for (String id : new ArrayList<>(retryDone)) {
-                if (postDone(id)) retryDone.remove(id);
+                if (postDone(serverId(id))) retryDone.remove(id);
             }
             List<RemoteTicket> remote = parseTickets(get("tickets"));
+            resolveVisits(remote);
+            Map<Integer, Integer> visits = new HashMap<>(orderVisit);
             serverConnection.postValue(true);
-            main.post(() -> sync(remote));
+            main.post(() -> sync(remote, visits));
         } catch (IOException | JSONException | RuntimeException e) {
             Log.w(TAG, "Kunde inte hämta tickets: " + e);
             serverConnection.postValue(false);
         }
+    }
+
+    /**
+     * Tar reda på vilket bordsbesök varje ny beställning hör till: GET bord ger aktiva besök,
+     * GET besok/{id}/bestallningar ger besökets beställningar. Görs bara när det finns
+     * beställningar som inte redan är kända. Beställningar vars besök är avslutat får 0.
+     */
+    private void resolveVisits(List<RemoteTicket> remote) throws IOException, JSONException {
+        Set<Integer> unknown = new HashSet<>();
+        Set<Integer> tables = new HashSet<>();
+        for (RemoteTicket rt : remote) {
+            if (!orderVisit.containsKey(rt.orderId)) {
+                unknown.add(rt.orderId);
+                tables.add(rt.table);
+            }
+        }
+        if (unknown.isEmpty()) return;
+
+        JSONArray bord = new JSONArray(get("bord"));
+        for (int i = 0; i < bord.length(); i++) {
+            JSONObject table = bord.getJSONObject(i);
+            if (!tables.contains(table.optInt("bordNr")) || table.isNull("besok")) continue;
+            int visitId = table.getJSONObject("besok").getInt("id");
+            JSONObject bill = new JSONObject(get("besok/" + visitId + "/bestallningar"));
+            JSONArray orders = bill.optJSONArray("bestallningar");
+            if (orders == null) continue;
+            for (int o = 0; o < orders.length(); o++) {
+                orderVisit.put(orders.getJSONObject(o).getInt("id"), visitId);
+            }
+        }
+        for (Integer orderId : unknown) orderVisit.putIfAbsent(orderId, 0);
+    }
+
+    /** Serverns lapp-id för ett lokalt lapp-id (samma om beställningen är sin egen grupp). */
+    private String serverId(String localId) {
+        String id = serverIdByLocal.get(localId);
+        return id != null ? id : localId;
     }
 
     /** @return true om servern tog emot (2xx) eller lappen inte finns (404 – inget att göra om). */
@@ -365,8 +421,9 @@ public class PayaraOrderRepository implements OrderRepository {
     // ---------------------------------------------------------------- Synkning (huvudtråden)
 
     @MainThread
-    private void sync(List<RemoteTicket> remote) {
-        Map<Integer, List<RemoteTicket>> byOrder = new LinkedHashMap<>();
+    private void sync(List<RemoteTicket> remote, Map<Integer, Integer> visits) {
+        // Äldsta beställningen först, så att rättgångarna läggs in i den ordning de skickades.
+        Map<Integer, List<RemoteTicket>> byOrder = new TreeMap<>();
         for (RemoteTicket rt : remote) {
             List<RemoteTicket> list = byOrder.get(rt.orderId);
             if (list == null) {
@@ -376,37 +433,41 @@ public class PayaraOrderRepository implements OrderRepository {
             list.add(rt);
         }
 
-        Set<Integer> knownOrders = new HashSet<>();
-        for (Ticket t : scheduler.getTickets()) knownOrders.add(t.getOrderId());
-
         boolean changed = false;
         List<Order> newOrders = new ArrayList<>();
         for (Map.Entry<Integer, List<RemoteTicket>> e : byOrder.entrySet()) {
             List<RemoteTicket> tickets = e.getValue();
             Collections.sort(tickets, (a, b) -> a.course.compareTo(b.course));
 
-            if (!knownOrders.contains(e.getKey())) {
+            if (!orderGroup.containsKey(e.getKey())) {
+                int group = chooseGroup(e.getKey(), tickets, visits);
+                orderGroup.put(e.getKey(), group);
                 Map<Course, List<Dish>> dishes = new EnumMap<>(Course.class);
-                for (RemoteTicket rt : tickets) dishes.put(rt.course, rt.dishes);
-                RemoteTicket first = tickets.get(0);
-                Order order = new Order(first.orderId, first.table, first.orderedAt, dishes);
-                if (scheduler.addOrder(order)) {
-                    changed = true;
-                    boolean anyOpen = false;
-                    for (RemoteTicket rt : tickets) anyOpen |= !rt.done;
-                    if (anyOpen) newOrders.add(order);
+                boolean anyOpen = false;
+                for (RemoteTicket rt : tickets) {
+                    String localId = Ticket.idFor(group, rt.course);
+                    serverIdByLocal.put(localId, rt.id);
+                    localIdByServer.put(rt.id, localId);
+                    if (scheduler.addCourse(group, rt.table, rt.course, rt.dishes, rt.orderedAt)) {
+                        changed = true;
+                    }
+                    dishes.put(rt.course, rt.dishes);
+                    anyOpen |= !rt.done;
                 }
+                RemoteTicket first = tickets.get(0);
+                if (anyOpen) newOrders.add(new Order(first.orderId, first.table, first.orderedAt, dishes));
             }
 
             // Rättgångar som är klara på servern (i rättgångsordning, så att nedkylningen
             // räknas från rätt doneAt).
             for (RemoteTicket rt : tickets) {
-                if (!rt.done || pendingDone.contains(rt.id)) continue;
-                Ticket local = scheduler.find(rt.id);
+                String localId = localIdByServer.get(rt.id);
+                if (!rt.done || localId == null || pendingDone.contains(localId)) continue;
+                Ticket local = scheduler.find(localId);
                 if (local == null || local.getState() == TicketState.KLAR) continue;
                 long doneAt = rt.doneAt != null ? rt.doneAt : clock.now();
-                if (scheduler.applyDone(rt.id, doneAt)) changed = true;
-                retryDone.remove(rt.id);
+                if (scheduler.applyDone(localId, doneAt)) changed = true;
+                retryDone.remove(localId);
             }
         }
 
@@ -420,6 +481,35 @@ public class PayaraOrderRepository implements OrderRepository {
             }
         }
         firstSyncDone = true;
+    }
+
+    /**
+     * Gruppen en ny beställning hamnar i: senaste gruppen för samma bordsbesök som inte redan har
+     * någon av beställningens rättgångar. Annars (okänt besök, eller t.ex. en andra förrätt) blir
+     * beställningen en egen grupp.
+     */
+    @MainThread
+    private int chooseGroup(int orderId, List<RemoteTicket> tickets, Map<Integer, Integer> visits) {
+        Integer visit = visits.get(orderId);
+        if (visit == null || visit == 0) return orderId;
+        List<Integer> groups = visitGroups.get(visit);
+        if (groups == null) {
+            groups = new ArrayList<>();
+            visitGroups.put(visit, groups);
+        }
+        for (int i = groups.size() - 1; i >= 0; i--) {
+            int group = groups.get(i);
+            boolean clash = false;
+            for (RemoteTicket rt : tickets) {
+                if (scheduler.find(Ticket.idFor(group, rt.course)) != null) {
+                    clash = true;
+                    break;
+                }
+            }
+            if (!clash) return group;
+        }
+        groups.add(orderId);
+        return orderId;
     }
 
     /** Köerna först och hela listan sist, så att den sista uppdateringen alltid är komplett. */
