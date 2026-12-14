@@ -19,13 +19,10 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.example.demo1.api.ApiClient;
-import com.example.demo1.api.ApiService;
 import com.example.demo1.data.MenuDish;
 import com.example.demo1.data.PayaraHttpClient;
 import com.example.demo1.data.PayaraMenuRepository;
 import com.example.demo1.data.PayaraOrderRepository;
-import com.example.demo1.model.Meny;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,10 +30,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executors;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -81,7 +77,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        String apiUrl = BuildConfig.RESTAURANT_API_URL;
+        String apiUrl = resolveApiUrl();
         httpClient = new PayaraHttpClient(apiUrl);
         menuRepository = new PayaraMenuRepository(httpClient);
         orderRepository = new PayaraOrderRepository(httpClient);
@@ -91,7 +87,67 @@ public class MainActivity extends AppCompatActivity {
         renderTablesGrid();
         renderBookings();
 
+        refreshTables();
         fetchMenu();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshTables();
+    }
+
+    private void refreshTables() {
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                List<com.example.demo1.data.DiningTable> serverTables = orderRepository.tables();
+                mainHandler.post(() -> {
+                    if (isDestroyed()) return;
+                    tables.clear();
+                    for (com.example.demo1.data.DiningTable serverTable : serverTables) {
+                        int number = serverTable.getNumber();
+                        com.example.demo1.data.Visit visit = serverTable.getVisit();
+                        String name = "Bord " + (number < 10 ? "0" + number : number);
+                        String guest = visit == null ? null : visit.getGuestName();
+                        tables.add(new TableInfoModel(
+                                number, name, serverTable.getSeats() + " platser",
+                                visit == null ? "LEDIGT" : "UPPTAGET",
+                                visit == null ? TableStatus.Ledig : TableStatus.Upptagen,
+                                visit == null ? serverTable.getSeats() : visit.getGuests(),
+                                guest, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"
+                        ));
+                    }
+                    renderTablesGrid();
+                    renderBookings();
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    if (isDestroyed()) return;
+                    if (tables.isEmpty()) {
+                        initDefaultTables();
+                        renderTablesGrid();
+                        renderBookings();
+                    }
+                });
+            }
+        });
+    }
+
+    private String resolveApiUrl() {
+        String configuredUrl = BuildConfig.RESTAURANT_API_URL;
+        if (BuildConfig.RESTAURANT_API_URL_CONFIGURED) return configuredUrl;
+
+        boolean isEmulator = android.os.Build.FINGERPRINT.startsWith("generic")
+                || android.os.Build.FINGERPRINT.startsWith("unknown")
+                || android.os.Build.MODEL.contains("google_sdk")
+                || android.os.Build.MODEL.contains("Emulator")
+                || android.os.Build.MODEL.contains("Android SDK built for")
+                || android.os.Build.MANUFACTURER.contains("Genymotion")
+                || android.os.Build.PRODUCT.contains("sdk_gphone")
+                || android.os.Build.PRODUCT.contains("emulator");
+
+        if (isEmulator && !android.os.Build.PRODUCT.contains("waydroid")) return configuredUrl;
+        return configuredUrl.replace("10.0.2.2", "127.0.0.1");
     }
 
     private void initViews() {
@@ -429,7 +485,15 @@ public class MainActivity extends AppCompatActivity {
                 table.setStatus(TableStatus.Upptagen);
                 table.setStatusText("UPPTAGET");
                 table.setBookingName("Walk-in");
+                table.setGuestCount(1);
                 openBestallning(table);
+                Executors.newSingleThreadExecutor().execute(() -> {
+                    try {
+                        orderRepository.openVisit(table.getId(), "Walk-in", 1);
+                    } catch (Exception e) {
+                        mainHandler.post(() -> Toast.makeText(this, "Kunde inte spara drop-in-besöket: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                    }
+                });
             });
 
             btnCancel.setOnClickListener(v -> dialog.dismiss());
@@ -569,6 +633,33 @@ public class MainActivity extends AppCompatActivity {
 
         setCategory("Dryck");
         renderCart();
+
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                com.example.demo1.data.Visit visit = orderRepository.activeVisit(table.getId());
+                if (visit == null) return;
+                com.example.demo1.data.VisitBill bill = orderRepository.bill(visit.getId());
+                List<CartItem> savedOrders = new ArrayList<>();
+                for (com.example.demo1.data.ConfirmedOrder order : bill.getOrders()) {
+                    for (com.example.demo1.data.ConfirmedLine line : order.getLines()) {
+                        Map<String, String> options = new HashMap<>();
+                        if (line.getTemperature() != null) options.put("Stekgrad", line.getTemperature());
+                        if (line.getSide() != null) options.put("Tillbehör", line.getSide());
+                        savedOrders.add(new CartItem("server-" + line.getId(), line.getName(), "", line.getPrice(),
+                                line.getQuantity(), line.getCategory(), options, line.getComment(), line.getDishId()));
+                    }
+                }
+                mainHandler.post(() -> {
+                    if (activeTable == table) {
+                        table.getSentOrders().clear();
+                        table.getSentOrders().addAll(savedOrders);
+                        renderCart();
+                    }
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> Toast.makeText(this, "Kunde inte läsa sparade beställningar: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        });
     }
 
     private void showBordsOversikt() {
@@ -603,31 +694,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void fetchMenu() {
         progressMenu.setVisibility(View.VISIBLE);
-
-        ApiService apiService = ApiClient.getApi();
-        apiService.getMeny().enqueue(new Callback<List<Meny>>() {
-            @Override
-            public void onResponse(Call<List<Meny>> call, Response<List<Meny>> response) {
-                progressMenu.setVisibility(View.GONE);
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
-                    fetchedMenuDishes.clear();
-                    for (Meny m : response.body()) {
-                        fetchedMenuDishes.add(new MenuDish(
-                                m.getId(), m.getNamn(), "Smakrik rätt från Antons Skafferi",
-                                m.getPris(), "Dryck", new ArrayList<>(), new ArrayList<>()
-                        ));
-                    }
-                    renderMenuItems();
-                } else {
-                    fetchMenuFromPayaraRepository();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<List<Meny>> call, Throwable t) {
-                fetchMenuFromPayaraRepository();
-            }
-        });
+        fetchMenuFromPayaraRepository();
     }
 
     private void fetchMenuFromPayaraRepository() {
@@ -643,8 +710,11 @@ public class MainActivity extends AppCompatActivity {
             } catch (Exception e) {
                 mainHandler.post(() -> {
                     progressMenu.setVisibility(View.GONE);
-                    loadFallbackMenu();
-                    renderMenuItems();
+                    if (fetchedMenuDishes.isEmpty()) {
+                        loadFallbackMenu();
+                        renderMenuItems();
+                    }
+                    Toast.makeText(this, "Kunde inte hämta menyn från Payara: " + e.getMessage(), Toast.LENGTH_LONG).show();
                 });
             }
         });
@@ -1023,10 +1093,45 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        Toast.makeText(this, "Beställning skickad till köket!", Toast.LENGTH_LONG).show();
-        activeTable.getSentOrders().addAll(activeTable.getCartItems());
-        activeTable.getCartItems().clear();
-        renderCart();
+        TableInfoModel table = activeTable;
+        List<CartItem> items = new ArrayList<>(table.getCartItems());
+        btnSendOrder.setEnabled(false);
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                com.example.demo1.data.Visit visit = orderRepository.activeVisit(table.getId());
+                if (visit == null) {
+                    visit = orderRepository.openVisit(table.getId(), table.getBookingName(), table.getGuestCount());
+                }
+                JSONArray lines = new JSONArray();
+                for (CartItem item : items) {
+                    JSONObject line = new JSONObject()
+                            .put("rattId", item.getDishId())
+                            .put("antal", item.getQuantity())
+                            .put("stekgrad", item.getOptions().get("Stekgrad") != null ? item.getOptions().get("Stekgrad") : JSONObject.NULL)
+                            .put("tillbehor", item.getOptions().get("Tillbehör") != null ? item.getOptions().get("Tillbehör") : JSONObject.NULL)
+                            .put("kommentar", item.getComment());
+                    lines.put(line);
+                }
+                JSONObject payload = new JSONObject()
+                        .put("requestId", UUID.randomUUID().toString())
+                        .put("rader", lines);
+                orderRepository.send(new com.example.demo1.data.PendingOrder(visit.getId(), payload.toString()));
+                mainHandler.post(() -> {
+                    btnSendOrder.setEnabled(true);
+                    if (activeTable == table) {
+                        table.getSentOrders().addAll(items);
+                        table.getCartItems().removeAll(items);
+                        renderCart();
+                        Toast.makeText(this, "Beställning sparad och skickad till köket!", Toast.LENGTH_LONG).show();
+                    }
+                });
+            } catch (Exception e) {
+                mainHandler.post(() -> {
+                    btnSendOrder.setEnabled(true);
+                    Toast.makeText(this, "Beställningen kunde inte sparas: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        });
     }
 
     private void showHelaNotanDialog() {
@@ -1123,14 +1228,30 @@ public class MainActivity extends AppCompatActivity {
         android.app.Dialog dialog = createCustomDialog(container);
 
         btnCloseVisit.setOnClickListener(v -> {
-            dialog.dismiss();
-            activeTable.setStatus(TableStatus.Ledig);
-            activeTable.setStatusText("LEDIGT");
-            activeTable.setBookingName(null);
-            activeTable.getSentOrders().clear();
-            activeTable.getCartItems().clear();
-            showBordsOversikt();
-            Toast.makeText(this, "Besöket avslutat!", Toast.LENGTH_SHORT).show();
+            TableInfoModel table = activeTable;
+            btnCloseVisit.setEnabled(false);
+            Executors.newSingleThreadExecutor().execute(() -> {
+                try {
+                    com.example.demo1.data.Visit visit = orderRepository.activeVisit(table.getId());
+                    if (visit != null) orderRepository.close(visit.getId());
+                    mainHandler.post(() -> {
+                        dialog.dismiss();
+                        table.setStatus(TableStatus.Ledig);
+                        table.setStatusText("LEDIGT");
+                        table.setBookingName(null);
+                        table.getSentOrders().clear();
+                        table.getCartItems().clear();
+                        showBordsOversikt();
+                        refreshTables();
+                        Toast.makeText(this, "Besöket avslutat!", Toast.LENGTH_SHORT).show();
+                    });
+                } catch (Exception e) {
+                    mainHandler.post(() -> {
+                        btnCloseVisit.setEnabled(true);
+                        Toast.makeText(this, "Besöket kunde inte avslutas: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    });
+                }
+            });
         });
 
         btnDismiss.setOnClickListener(v -> dialog.dismiss());

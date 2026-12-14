@@ -48,7 +48,22 @@ Pop-Location
 curl.exe --fail http://localhost:8080/restaurang/api/meny
 ```
 
-Använd `deploy --force=true` med samma context root vid omdistribution. Om Payara har en annan HTTP-port, ändra appens basadress med Gradle-egenskapen `restaurantApiUrl`. Emulatorns standardadress är `http://10.0.2.2:8080/restaurang/api/`.
+Använd `deploy --force=true` med samma context root vid omdistribution. Om Payara har en annan HTTP-port, ändra appens basadress med Gradle-egenskapen `restaurantApiUrl`. Android-emulatorn använder `http://10.0.2.2:8080/restaurang/api/`. Appen väljer den adressen automatiskt på emulatorn.
+
+På en fysisk Android-enhet ansluten via USB eller en Waydroid-enhet använder appen `127.0.0.1`. Skapa en ADB-porttunnel från PowerShell för varje ansluten enhet innan appen startas. Ange enhetens serienummer med `-s` om flera enheter är anslutna:
+
+```powershell
+adb -s <enhetens-serienummer> reverse tcp:8080 tcp:8080
+```
+
+Exempel för surfplattan och Waydroid:
+
+```powershell
+adb -s R52T909ZP7B reverse tcp:8080 tcp:8080
+adb -s 127.0.0.1:5555 reverse tcp:8080 tcp:8080
+```
+
+Tunneln behöver skapas igen när enheten ansluts på nytt. Om enheten inte är USB-ansluten, sätt `restaurantApiUrl` till datorns nätverksadress i stället, till exempel `http://<datorns-ip>:8080/restaurang/api/`, och tillåt inkommande anslutningar till port 8080 i Windows-brandväggen.
 
 ## Kod från database-branchen
 

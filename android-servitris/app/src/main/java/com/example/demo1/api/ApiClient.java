@@ -5,14 +5,14 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient
 {
-    private static final String BASE_URL = "http://10.0.2.2:8080/restaurang/api/";
-
     private static Retrofit retrofit;
+    private static String configuredBaseUrl;
 
-    public static ApiService getApi() {
-        if (retrofit == null) {
+    public static synchronized ApiService getApi(String baseUrl) {
+        if (retrofit == null || !baseUrl.equals(configuredBaseUrl)) {
+            configuredBaseUrl = baseUrl;
             retrofit = new Retrofit.Builder()
-                    .baseUrl(BASE_URL)
+                    .baseUrl(baseUrl)
                     .addConverterFactory(GsonConverterFactory.create())
                     .build();
         }
