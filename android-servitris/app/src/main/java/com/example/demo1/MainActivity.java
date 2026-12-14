@@ -1,12 +1,14 @@
 package com.example.demo1;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.DragEvent;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.EditText;
@@ -172,6 +174,29 @@ public class MainActivity extends AppCompatActivity {
         tables.add(new TableInfoModel(12, "Bord 12", "6 platser", "LEDIGT", TableStatus.Ledig, 6, null, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"));
     }
 
+    private BookingItemData selectedBooking = null;
+
+    private void assignBookingToTable(BookingItemData booking, TableInfoModel table) {
+        table.setStatus(TableStatus.Upptagen);
+        table.setStatusText("UPPTAGET");
+        table.setBookingName(booking.getName());
+        table.setGuestCount(booking.getGuests());
+
+        int tableId = table.getId();
+        String name = booking.getName();
+        int guests = booking.getGuests();
+        Executors.newSingleThreadExecutor().execute(() -> {
+            try {
+                orderRepository.openVisit(tableId, name, guests);
+            } catch (Exception ignored) {}
+        });
+
+        Toast.makeText(this, booking.getName() + " tilldelades " + table.getName(), Toast.LENGTH_SHORT).show();
+        selectedBooking = null;
+        renderTablesGrid();
+        renderBookings();
+    }
+
     private void renderTablesGrid() {
         gridTables.removeAllViews();
         int px12 = dpToPx(12);
@@ -183,12 +208,17 @@ public class MainActivity extends AppCompatActivity {
             card.setPadding(px12, px12, px12, px12);
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.width = 0;
-            params.height = dpToPx(100);
+            params.height = dpToPx(110);
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1, 1f);
             params.setMargins(px8, px8, px8, px8);
             card.setLayoutParams(params);
 
-            if (table.getStatus() == TableStatus.Ledig) {
+            boolean isLedig = table.getStatus() == TableStatus.Ledig;
+            boolean isHighlighted = isLedig && selectedBooking != null;
+
+            if (isHighlighted) {
+                card.setBackgroundResource(R.drawable.bg_rounded_card_ledig_highlight);
+            } else if (isLedig) {
                 card.setBackgroundResource(R.drawable.bg_rounded_card_ledig);
             } else if (table.getStatus() == TableStatus.Attention) {
                 card.setBackgroundResource(R.drawable.bg_rounded_card_attention);
@@ -205,19 +235,31 @@ public class MainActivity extends AppCompatActivity {
             LinearLayout bottomCol = new LinearLayout(this);
             bottomCol.setOrientation(LinearLayout.VERTICAL);
             LinearLayout.LayoutParams bParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-            bParams.topMargin = dpToPx(16);
+            bParams.topMargin = dpToPx(6);
             bottomCol.setLayoutParams(bParams);
 
+            if (table.getBookingName() != null && !table.getBookingName().isEmpty()) {
+                TextView bookingView = new TextView(this);
+                bookingView.setText(table.getBookingName());
+                bookingView.setTextSize(13);
+                bookingView.setTypeface(null, Typeface.BOLD);
+                bookingView.setTextColor(Color.parseColor("#2F4F3E"));
+                bookingView.setSingleLine(true);
+                bookingView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                bottomCol.addView(bookingView);
+            }
+
             TextView seatsView = new TextView(this);
-            seatsView.setText(table.getSeats());
+            seatsView.setText(isHighlighted ? selectedBooking.getName() : table.getSeats());
             seatsView.setTextSize(12);
-            seatsView.setTextColor(Color.parseColor("#757575"));
+            seatsView.setTextColor(Color.parseColor(isHighlighted ? "#2F4F3E" : "#757575"));
+            if (isHighlighted) seatsView.setTypeface(null, Typeface.BOLD);
 
             TextView statusView = new TextView(this);
-            statusView.setText(table.getStatusText());
+            statusView.setText(isHighlighted ? "PLACERA HÄR" : table.getStatusText());
             statusView.setTextSize(11);
             statusView.setTypeface(null, Typeface.BOLD);
-            statusView.setTextColor(Color.parseColor("#1D2421"));
+            statusView.setTextColor(Color.parseColor(isHighlighted ? "#2F4F3E" : "#1D2421"));
 
             bottomCol.addView(seatsView);
             bottomCol.addView(statusView);
@@ -225,7 +267,40 @@ public class MainActivity extends AppCompatActivity {
             card.addView(nameView);
             card.addView(bottomCol);
 
-            card.setOnClickListener(v -> onTableClick(table));
+            if (isLedig) {
+                card.setOnDragListener((v, event) -> {
+                    switch (event.getAction()) {
+                        case DragEvent.ACTION_DRAG_STARTED:
+                            card.setBackgroundResource(R.drawable.bg_rounded_card_ledig_highlight);
+                            return true;
+                        case DragEvent.ACTION_DRAG_ENTERED:
+                            card.setBackgroundResource(R.drawable.bg_rounded_card_ledig_hover);
+                            return true;
+                        case DragEvent.ACTION_DRAG_EXITED:
+                            card.setBackgroundResource(R.drawable.bg_rounded_card_ledig_highlight);
+                            return true;
+                        case DragEvent.ACTION_DROP:
+                            BookingItemData droppedBooking = (BookingItemData) event.getLocalState();
+                            if (droppedBooking != null) {
+                                assignBookingToTable(droppedBooking, table);
+                            }
+                            return true;
+                        case DragEvent.ACTION_DRAG_ENDED:
+                            renderTablesGrid();
+                            return true;
+                    }
+                    return false;
+                });
+            }
+
+            card.setOnClickListener(v -> {
+                if (selectedBooking != null && isLedig) {
+                    assignBookingToTable(selectedBooking, table);
+                } else {
+                    onTableClick(table);
+                }
+            });
+
             gridTables.addView(card);
         }
     }
@@ -242,14 +317,31 @@ public class MainActivity extends AppCompatActivity {
         int px8 = dpToPx(8);
 
         for (BookingItemData b : bookings) {
-            if ("Ej placerad".equals(bookingFilter) && !b.getName().startsWith("Anna") && !b.getName().startsWith("Sara")) {
+            boolean isAssigned = false;
+            String assignedTableName = "";
+            for (TableInfoModel t : tables) {
+                if (b.getName().equals(t.getBookingName()) && t.getStatus() == TableStatus.Upptagen) {
+                    isAssigned = true;
+                    assignedTableName = t.getName();
+                    break;
+                }
+            }
+
+            if ("Ej placerad".equals(bookingFilter) && isAssigned) {
                 continue;
             }
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(px14, px14, px14, px14);
-            row.setBackgroundResource(R.drawable.bg_item_border);
+
+            boolean isSelected = (selectedBooking != null && selectedBooking.getName().equals(b.getName()));
+            if (isSelected) {
+                row.setBackgroundResource(R.drawable.bg_item_border_selected);
+            } else {
+                row.setBackgroundResource(R.drawable.bg_item_border);
+            }
+
             LinearLayout.LayoutParams rParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             rParams.bottomMargin = px8;
             row.setLayoutParams(rParams);
@@ -267,19 +359,42 @@ public class MainActivity extends AppCompatActivity {
             TextView sub = new TextView(this);
             sub.setText(b.getTimeAndGuests());
             sub.setTextSize(12);
-            sub.setTextColor(Color.parseColor("#757575"));
+            sub.setTextColor(Color.parseColor(isSelected ? "#2F4F3E" : "#757575"));
 
             leftCol.addView(name);
             leftCol.addView(sub);
 
             TextView status = new TextView(this);
-            status.setText(b.getName().contains("Erik") ? "Bord 05" : (b.getName().contains("Johan") ? "Bord 08" : "Ej placerad"));
+            status.setText(isAssigned ? assignedTableName : (isSelected ? "Vald ✓" : "Ej placerad"));
             status.setTextSize(12);
             status.setTypeface(null, Typeface.BOLD);
-            status.setTextColor(Color.parseColor("#1D2421"));
+            status.setTextColor(Color.parseColor(isSelected ? "#2F4F3E" : "#1D2421"));
 
             row.addView(leftCol);
             row.addView(status);
+
+            if (!isAssigned) {
+                row.setOnClickListener(v -> {
+                    if (selectedBooking != null && selectedBooking.getName().equals(b.getName())) {
+                        selectedBooking = null;
+                    } else {
+                        selectedBooking = b;
+                    }
+                    renderBookings();
+                    renderTablesGrid();
+                });
+
+                row.setOnLongClickListener(v -> {
+                    selectedBooking = b;
+                    renderBookings();
+                    renderTablesGrid();
+
+                    ClipData clipData = ClipData.newPlainText("booking_name", b.getName());
+                    View.DragShadowBuilder shadowBuilder = new View.DragShadowBuilder(v);
+                    v.startDragAndDrop(clipData, shadowBuilder, b, 0);
+                    return true;
+                });
+            }
 
             layoutBookings.addView(row);
         }
@@ -287,52 +402,161 @@ public class MainActivity extends AppCompatActivity {
 
     private void onTableClick(TableInfoModel table) {
         if (table.getStatus() == TableStatus.Ledig) {
-            new AlertDialog.Builder(this)
-                    .setTitle(table.getName() + " är ledigt")
-                    .setMessage("Har gästen en befintlig bokning eller är det en drop-in (ej bokat)?")
-                    .setPositiveButton("Ja, har bokat", (dialog, which) -> {
-                        showBookingSelectDialog(table);
-                    })
-                    .setNeutralButton("Nej, ej bokat (Drop-in)", (dialog, which) -> {
-                        table.setStatus(TableStatus.Upptagen);
-                        table.setStatusText("UPPTAGET");
-                        table.setBookingName("Walk-in");
-                        openBestallning(table);
-                    })
-                    .setNegativeButton("Avbryt", null)
-                    .show();
+            LinearLayout container = createDialogCard();
+
+            TextView title = createDialogTitle(table.getName() + " är ledigt");
+            TextView msg = createDialogSubtitle("Har gästen en befintlig bokning eller är det en drop-in (ej bokat)?");
+
+            TextView btnBokat = createDialogButton("Ja, har bokat (Välj från lista)", true);
+            TextView btnDropIn = createDialogButton("Nej, ej bokat (Drop-in)", false);
+            TextView btnCancel = createDialogCancelButton("Avbryt");
+
+            container.addView(title);
+            container.addView(msg);
+            container.addView(btnBokat);
+            container.addView(btnDropIn);
+            container.addView(btnCancel);
+
+            android.app.Dialog dialog = createCustomDialog(container);
+
+            btnBokat.setOnClickListener(v -> {
+                dialog.dismiss();
+                showBookingSelectDialog(table);
+            });
+
+            btnDropIn.setOnClickListener(v -> {
+                dialog.dismiss();
+                table.setStatus(TableStatus.Upptagen);
+                table.setStatusText("UPPTAGET");
+                table.setBookingName("Walk-in");
+                openBestallning(table);
+            });
+
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+            dialog.show();
         } else if (table.getStatus() == TableStatus.Attention) {
-            new AlertDialog.Builder(this)
-                    .setTitle(table.getName())
-                    .setMessage(table.getAttentionMessage() != null ? table.getAttentionMessage() : "Order redo att hämtas i köket.")
-                    .setPositiveButton("Öppna bordets beställning", (dialog, which) -> openBestallning(table))
-                    .setNeutralButton("Maten är hämtad", (dialog, which) -> {
-                        table.setStatus(TableStatus.Upptagen);
-                        table.setStatusText("UPPTAGET");
-                        table.setAttentionMessage(null);
-                        renderTablesGrid();
-                    })
-                    .setNegativeButton("Stäng", null)
-                    .show();
+            LinearLayout container = createDialogCard();
+
+            TextView badge = new TextView(this);
+            badge.setText("NEEDS ATTENTION");
+            badge.setTextSize(12);
+            badge.setTypeface(null, Typeface.BOLD);
+            badge.setTextColor(Color.parseColor("#8C6D1F"));
+            badge.setBackgroundResource(R.drawable.bg_badge_attention);
+            badge.setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(4));
+            LinearLayout.LayoutParams badgeParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            badgeParams.bottomMargin = dpToPx(12);
+            badge.setLayoutParams(badgeParams);
+
+            TextView title = createDialogTitle(table.getName());
+            TextView msg = createDialogSubtitle(table.getAttentionMessage() != null ? table.getAttentionMessage() : "Order redo att hämtas i köket.");
+
+            TextView btnDone = createDialogButton("Maten är hämtad (Ändra till Upptagen)", true);
+            TextView btnOpen = createDialogButton("Öppna bordets beställning", false);
+            TextView btnCancel = createDialogCancelButton("Stäng");
+
+            container.addView(badge);
+            container.addView(title);
+            container.addView(msg);
+            container.addView(btnDone);
+            container.addView(btnOpen);
+            container.addView(btnCancel);
+
+            android.app.Dialog dialog = createCustomDialog(container);
+
+            btnDone.setOnClickListener(v -> {
+                dialog.dismiss();
+                table.setStatus(TableStatus.Upptagen);
+                table.setStatusText("UPPTAGET");
+                table.setAttentionMessage(null);
+                renderTablesGrid();
+            });
+
+            btnOpen.setOnClickListener(v -> {
+                dialog.dismiss();
+                openBestallning(table);
+            });
+
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+            dialog.show();
         } else {
             openBestallning(table);
         }
     }
 
     private void showBookingSelectDialog(TableInfoModel table) {
-        String[] options = {"Anna Andersson (17:30 · 2 gäster)", "Sara Nilsson (18:30 · 6 gäster)", "Johan Svensson (19:00 · 3 gäster)"};
-        new AlertDialog.Builder(this)
-                .setTitle("Välj bokning för " + table.getName())
-                .setItems(options, (dialog, which) -> {
-                    String selected = options[which];
-                    String name = selected.split(" \\(")[0];
-                    table.setStatus(TableStatus.Upptagen);
-                    table.setStatusText("UPPTAGET");
-                    table.setBookingName(name);
-                    openBestallning(table);
-                })
-                .setNegativeButton("Avbryt", null)
-                .show();
+        LinearLayout container = createDialogCard();
+
+        TextView title = createDialogTitle("Välj bokning för " + table.getName());
+        TextView sub = createDialogSubtitle("Välj gäst från dagens bokningslista:");
+        container.addView(title);
+        container.addView(sub);
+
+        List<BookingItemData> bookings = new ArrayList<>();
+        bookings.add(new BookingItemData("Anna Andersson", "17:30 · 2 gäster", 2));
+        bookings.add(new BookingItemData("Sara Nilsson", "18:30 · 6 gäster", 6));
+        bookings.add(new BookingItemData("Johan Svensson", "19:00 · 3 gäster", 3));
+
+        LinearLayout listLayout = new LinearLayout(this);
+        listLayout.setOrientation(LinearLayout.VERTICAL);
+
+        android.app.Dialog dialog = createCustomDialog(container);
+
+        for (BookingItemData b : bookings) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setPadding(dpToPx(14), dpToPx(14), dpToPx(14), dpToPx(14));
+            row.setBackgroundResource(R.drawable.bg_item_border);
+            LinearLayout.LayoutParams rParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            rParams.bottomMargin = dpToPx(8);
+            row.setLayoutParams(rParams);
+
+            LinearLayout leftCol = new LinearLayout(this);
+            leftCol.setOrientation(LinearLayout.VERTICAL);
+            leftCol.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView name = new TextView(this);
+            name.setText(b.getName());
+            name.setTypeface(null, Typeface.BOLD);
+            name.setTextSize(15);
+            name.setTextColor(Color.parseColor("#1D2421"));
+
+            TextView info = new TextView(this);
+            info.setText(b.getTimeAndGuests());
+            info.setTextSize(12);
+            info.setTextColor(Color.parseColor("#757575"));
+
+            leftCol.addView(name);
+            leftCol.addView(info);
+
+            TextView btnSelect = new TextView(this);
+            btnSelect.setText("Välj");
+            btnSelect.setTextSize(13);
+            btnSelect.setTypeface(null, Typeface.BOLD);
+            btnSelect.setTextColor(Color.WHITE);
+            btnSelect.setBackgroundResource(R.drawable.bg_pill_green);
+            btnSelect.setPadding(dpToPx(16), dpToPx(6), dpToPx(16), dpToPx(6));
+
+            row.addView(leftCol);
+            row.addView(btnSelect);
+
+            row.setOnClickListener(v -> {
+                dialog.dismiss();
+                assignBookingToTable(b, table);
+            });
+
+            listLayout.addView(row);
+        }
+
+        container.addView(listLayout);
+
+        TextView btnCancel = createDialogCancelButton("Avbryt");
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        container.addView(btnCancel);
+
+        dialog.show();
     }
 
     private void openBestallning(TableInfoModel table) {
@@ -520,19 +744,23 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(dpToPx(24), dpToPx(16), dpToPx(24), dpToPx(16));
+        LinearLayout container = createDialogCard();
+
+        TextView title = createDialogTitle("Anpassa: " + dish.getName());
+        TextView desc = createDialogSubtitle(dish.getDescription());
+        container.addView(title);
+        container.addView(desc);
 
         final String[] selectedStek = {dish.getTemperatures().isEmpty() ? null : dish.getTemperatures().get(0)};
         final String[] selectedTillbehor = {dish.getSides().isEmpty() ? null : dish.getSides().get(0)};
 
         if (!dish.getTemperatures().isEmpty()) {
-            TextView title = new TextView(this);
-            title.setText("Välj stekgrad");
-            title.setTypeface(null, Typeface.BOLD);
-            title.setTextColor(Color.parseColor("#1D2421"));
-            layout.addView(title);
+            TextView stekTitle = new TextView(this);
+            stekTitle.setText("Välj stekgrad");
+            stekTitle.setTypeface(null, Typeface.BOLD);
+            stekTitle.setTextSize(14);
+            stekTitle.setTextColor(Color.parseColor("#1D2421"));
+            container.addView(stekTitle);
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -540,9 +768,10 @@ public class MainActivity extends AppCompatActivity {
             for (String t : dish.getTemperatures()) {
                 TextView pill = new TextView(this);
                 pill.setText(t);
-                pill.setPadding(dpToPx(14), dpToPx(6), dpToPx(14), dpToPx(6));
+                pill.setPadding(dpToPx(14), dpToPx(8), dpToPx(14), dpToPx(8));
                 pill.setBackgroundResource(t.equals(selectedStek[0]) ? R.drawable.bg_pill_dark_green : R.drawable.bg_pill_gray);
                 pill.setTextColor(t.equals(selectedStek[0]) ? Color.WHITE : Color.parseColor("#1D2421"));
+                pill.setTypeface(null, Typeface.BOLD);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                 p.setMargins(0, 0, dpToPx(8), 0);
                 pill.setLayoutParams(p);
@@ -557,15 +786,16 @@ public class MainActivity extends AppCompatActivity {
                 });
                 row.addView(pill);
             }
-            layout.addView(row);
+            container.addView(row);
         }
 
         if (!dish.getSides().isEmpty()) {
-            TextView title = new TextView(this);
-            title.setText("Välj tillbehör");
-            title.setTypeface(null, Typeface.BOLD);
-            title.setTextColor(Color.parseColor("#1D2421"));
-            layout.addView(title);
+            TextView sideTitle = new TextView(this);
+            sideTitle.setText("Välj tillbehör");
+            sideTitle.setTypeface(null, Typeface.BOLD);
+            sideTitle.setTextSize(14);
+            sideTitle.setTextColor(Color.parseColor("#1D2421"));
+            container.addView(sideTitle);
 
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -573,9 +803,10 @@ public class MainActivity extends AppCompatActivity {
             for (String s : dish.getSides()) {
                 TextView pill = new TextView(this);
                 pill.setText(s);
-                pill.setPadding(dpToPx(14), dpToPx(6), dpToPx(14), dpToPx(6));
+                pill.setPadding(dpToPx(14), dpToPx(8), dpToPx(14), dpToPx(8));
                 pill.setBackgroundResource(s.equals(selectedTillbehor[0]) ? R.drawable.bg_pill_dark_green : R.drawable.bg_pill_gray);
                 pill.setTextColor(s.equals(selectedTillbehor[0]) ? Color.WHITE : Color.parseColor("#1D2421"));
+                pill.setTypeface(null, Typeface.BOLD);
                 LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                 p.setMargins(0, 0, dpToPx(8), 0);
                 pill.setLayoutParams(p);
@@ -590,29 +821,44 @@ public class MainActivity extends AppCompatActivity {
                 });
                 row.addView(pill);
             }
-            layout.addView(row);
+            container.addView(row);
         }
 
         TextView comTitle = new TextView(this);
         comTitle.setText("Kommentar / Allergier");
         comTitle.setTypeface(null, Typeface.BOLD);
+        comTitle.setTextSize(14);
         comTitle.setTextColor(Color.parseColor("#1D2421"));
-        layout.addView(comTitle);
+        container.addView(comTitle);
 
         EditText input = new EditText(this);
         input.setHint("t.ex. Glutenfri, laktosintolerans...");
         input.setInputType(InputType.TYPE_CLASS_TEXT);
-        layout.addView(input);
+        input.setBackgroundResource(R.drawable.bg_input_field);
+        input.setPadding(dpToPx(14), dpToPx(12), dpToPx(14), dpToPx(12));
+        LinearLayout.LayoutParams inputParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        inputParams.topMargin = dpToPx(8);
+        inputParams.bottomMargin = dpToPx(16);
+        input.setLayoutParams(inputParams);
+        container.addView(input);
 
-        new AlertDialog.Builder(this)
-                .setTitle("Anpassa: " + dish.getName())
-                .setView(layout)
-                .setPositiveButton("Lägg till i kvitto", (dialog, which) -> {
-                    String comment = input.getText().toString().trim();
-                    addToCart(dish, selectedStek[0], selectedTillbehor[0], comment);
-                })
-                .setNegativeButton("Avbryt", null)
-                .show();
+        TextView btnAdd = createDialogButton("Lägg till i kvitto", true);
+        TextView btnCancel = createDialogCancelButton("Avbryt");
+
+        container.addView(btnAdd);
+        container.addView(btnCancel);
+
+        android.app.Dialog dialog = createCustomDialog(container);
+
+        btnAdd.setOnClickListener(v -> {
+            dialog.dismiss();
+            String comment = input.getText().toString().trim();
+            addToCart(dish, selectedStek[0], selectedTillbehor[0], comment);
+        });
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
     }
 
     private void addToCart(MenuDish dish, String stekgrad, String tillbehor, String comment) {
@@ -785,34 +1031,183 @@ public class MainActivity extends AppCompatActivity {
 
     private void showHelaNotanDialog() {
         if (activeTable == null) return;
+
+        LinearLayout container = createDialogCard();
+
+        TextView title = createDialogTitle("Hela notan (" + activeTable.getName() + " - " + (activeTable.getBookingName() != null ? activeTable.getBookingName() : "Gäst") + ")");
+        container.addView(title);
+
         int totalSum = 0;
-        StringBuilder sb = new StringBuilder();
+        LinearLayout listLayout = new LinearLayout(this);
+        listLayout.setOrientation(LinearLayout.VERTICAL);
+
         for (CartItem item : activeTable.getSentOrders()) {
             int itemTotal = item.getPrice() * item.getQuantity();
             totalSum += itemTotal;
-            sb.append(item.getQuantity()).append("x ").append(item.getTitle()).append(" - ").append(itemTotal).append(" kr\n");
+
+            LinearLayout itemCard = new LinearLayout(this);
+            itemCard.setOrientation(LinearLayout.VERTICAL);
+            itemCard.setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12));
+            itemCard.setBackgroundResource(R.drawable.bg_item_border);
+            LinearLayout.LayoutParams icParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            icParams.bottomMargin = dpToPx(8);
+            itemCard.setLayoutParams(icParams);
+
+            TextView itemTitle = new TextView(this);
+            itemTitle.setText(item.getQuantity() + "x " + item.getTitle());
+            itemTitle.setTypeface(null, Typeface.BOLD);
+            itemTitle.setTextSize(14);
+            itemTitle.setTextColor(Color.parseColor("#1D2421"));
+            itemCard.addView(itemTitle);
+
             if (!item.getOptions().isEmpty()) {
-                sb.append("   (").append(item.getOptions()).append(")\n");
+                StringBuilder optSb = new StringBuilder();
+                for (Map.Entry<String, String> entry : item.getOptions().entrySet()) {
+                    if (optSb.length() > 0) optSb.append(" · ");
+                    optSb.append(entry.getKey()).append(": ").append(entry.getValue());
+                }
+                TextView optView = new TextView(this);
+                optView.setText(optSb.toString());
+                optView.setTextSize(11);
+                optView.setTextColor(Color.parseColor("#757575"));
+                itemCard.addView(optView);
             }
+
             if (!item.getComment().isEmpty()) {
-                sb.append("   Obs: ").append(item.getComment()).append("\n");
+                TextView comView = new TextView(this);
+                comView.setText("Obs: " + item.getComment());
+                comView.setTextSize(11);
+                comView.setTypeface(null, Typeface.BOLD);
+                comView.setTextColor(Color.parseColor("#B35900"));
+                itemCard.addView(comView);
             }
+
+            TextView itemPrice = new TextView(this);
+            itemPrice.setText(itemTotal + " kr");
+            itemPrice.setTypeface(null, Typeface.BOLD);
+            itemPrice.setTextSize(12);
+            itemPrice.setTextColor(Color.parseColor("#1D2421"));
+            itemCard.addView(itemPrice);
+
+            listLayout.addView(itemCard);
         }
 
-        new AlertDialog.Builder(this)
-                .setTitle("Hela notan (" + activeTable.getName() + " - " + (activeTable.getBookingName() != null ? activeTable.getBookingName() : "Gäst") + ")")
-                .setMessage(sb.length() > 0 ? sb.toString() + "\nTotal summa: " + totalSum + " kr" : "Inga beställda varor på notan ännu.")
-                .setPositiveButton("Avsluta besök", (dialog, which) -> {
-                    activeTable.setStatus(TableStatus.Ledig);
-                    activeTable.setStatusText("LEDIGT");
-                    activeTable.setBookingName(null);
-                    activeTable.getSentOrders().clear();
-                    activeTable.getCartItems().clear();
-                    showBordsOversikt();
-                    Toast.makeText(this, "Besöket avslutat!", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Stäng", null)
-                .show();
+        if (activeTable.getSentOrders().isEmpty()) {
+            TextView emptyText = createDialogSubtitle("Inga beställda varor på notan ännu.");
+            container.addView(emptyText);
+        } else {
+            android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
+            LinearLayout.LayoutParams svParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(240));
+            scrollView.setLayoutParams(svParams);
+            scrollView.addView(listLayout);
+            container.addView(scrollView);
+        }
+
+        TextView totalView = new TextView(this);
+        totalView.setText("Total summa: " + totalSum + " kr");
+        totalView.setTextSize(18);
+        totalView.setTypeface(null, Typeface.BOLD);
+        totalView.setTextColor(Color.parseColor("#1D2421"));
+        LinearLayout.LayoutParams tParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        tParams.topMargin = dpToPx(12);
+        tParams.bottomMargin = dpToPx(16);
+        totalView.setLayoutParams(tParams);
+        container.addView(totalView);
+
+        TextView btnCloseVisit = createDialogButton("Avsluta besök", true);
+        TextView btnDismiss = createDialogCancelButton("Stäng");
+
+        container.addView(btnCloseVisit);
+        container.addView(btnDismiss);
+
+        android.app.Dialog dialog = createCustomDialog(container);
+
+        btnCloseVisit.setOnClickListener(v -> {
+            dialog.dismiss();
+            activeTable.setStatus(TableStatus.Ledig);
+            activeTable.setStatusText("LEDIGT");
+            activeTable.setBookingName(null);
+            activeTable.getSentOrders().clear();
+            activeTable.getCartItems().clear();
+            showBordsOversikt();
+            Toast.makeText(this, "Besöket avslutat!", Toast.LENGTH_SHORT).show();
+        });
+
+        btnDismiss.setOnClickListener(v -> dialog.dismiss());
+
+        dialog.show();
+    }
+
+    private android.app.Dialog createCustomDialog(View contentView) {
+        android.app.Dialog dialog = new android.app.Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        dialog.setContentView(contentView);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            dialog.getWindow().setLayout(dpToPx(480), LinearLayout.LayoutParams.WRAP_CONTENT);
+        }
+        return dialog;
+    }
+
+    private LinearLayout createDialogCard() {
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setPadding(dpToPx(24), dpToPx(24), dpToPx(24), dpToPx(24));
+        layout.setBackgroundResource(R.drawable.bg_rounded_card_white);
+        return layout;
+    }
+
+    private TextView createDialogTitle(String titleText) {
+        TextView title = new TextView(this);
+        title.setText(titleText);
+        title.setTextSize(20);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setTextColor(Color.parseColor("#1D2421"));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dpToPx(8);
+        title.setLayoutParams(params);
+        return title;
+    }
+
+    private TextView createDialogSubtitle(String subText) {
+        TextView sub = new TextView(this);
+        sub.setText(subText);
+        sub.setTextSize(13);
+        sub.setTextColor(Color.parseColor("#757575"));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dpToPx(16);
+        sub.setLayoutParams(params);
+        return sub;
+    }
+
+    private TextView createDialogButton(String text, boolean isPrimary) {
+        TextView btn = new TextView(this);
+        btn.setText(text);
+        btn.setTextSize(15);
+        btn.setTypeface(null, Typeface.BOLD);
+        btn.setGravity(Gravity.CENTER);
+        btn.setTextColor(isPrimary ? Color.WHITE : Color.parseColor("#1D2421"));
+        btn.setBackgroundResource(isPrimary ? R.drawable.bg_pill_green : R.drawable.bg_pill_outline);
+        btn.setPadding(dpToPx(16), dpToPx(14), dpToPx(16), dpToPx(14));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.bottomMargin = dpToPx(8);
+        btn.setLayoutParams(params);
+        return btn;
+    }
+
+    private TextView createDialogCancelButton(String text) {
+        TextView btn = new TextView(this);
+        btn.setText(text);
+        btn.setTextSize(14);
+        btn.setTypeface(null, Typeface.BOLD);
+        btn.setGravity(Gravity.CENTER);
+        btn.setTextColor(Color.parseColor("#757575"));
+        btn.setBackgroundResource(R.drawable.bg_pill_gray);
+        btn.setPadding(dpToPx(16), dpToPx(10), dpToPx(16), dpToPx(10));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dpToPx(4);
+        btn.setLayoutParams(params);
+        return btn;
     }
 
     private int dpToPx(int dp) {
