@@ -90,6 +90,70 @@ public final class CourseScheduler {
         return true;
     }
 
+    /**
+     * Lägger till EN rättgång i en befintlig (eller ny) beställningsgrupp, t.ex. när servitören
+     * skickar varmrätten i en egen beställning efter förrätten. Rättgången blir:
+     * <ul>
+     *   <li>LAGA direkt om gruppen inte har något i kön och ingen rättgång är klar än;</li>
+     *   <li>VANTAR med nedkylning från föregående rättgångs doneAt om en rättgång redan är klar;</li>
+     *   <li>KOMMANDE om en annan rättgång redan är LAGA eller VANTAR.</li>
+     * </ul>
+     * Kommer en tidigare rättgång (t.ex. förrätt) efter en senare som redan står i kön, får den
+     * senare vänta (KOMMANDE) så att rättgångsordningen hålls.
+     *
+     * @return false om rättgången redan finns i gruppen eller saknar rätter.
+     */
+    public boolean addCourse(int orderId, int table, Course course, List<Dish> dishes, long orderedAt) {
+        if (dishes == null || dishes.isEmpty()) return false;
+        String id = Ticket.idFor(orderId, course);
+        if (indexOf(id) >= 0) return false;
+
+        for (int i = 0; i < tickets.size(); i++) {
+            Ticket t = tickets.get(i);
+            if (t.getOrderId() == orderId && t.getCourse().ordinal() > course.ordinal()
+                    && (t.getState() == TicketState.LAGA || t.getState() == TicketState.VANTAR)) {
+                tickets.set(i, t.coming());
+                pinned.remove(t.getId());
+            }
+        }
+        tickets.add(new Ticket(id, orderId, table, course, dishes, TicketState.KOMMANDE,
+                orderedAt, null, null));
+        if (!hasActiveOrWaiting(orderId)) startNextCourse(orderId);
+        afterChange();
+        return true;
+    }
+
+    /** Startar gruppens närmaste KOMMANDE-rättgång: LAGA om inget är klart, annars nedkylning. */
+    private void startNextCourse(int orderId) {
+        int nextIndex = nextComingIndex(orderId);
+        if (nextIndex < 0) return;
+        Ticket next = tickets.get(nextIndex);
+
+        Ticket previous = null;
+        for (Ticket t : tickets) {
+            if (t.getOrderId() == orderId && t.getState() == TicketState.KLAR && t.getDoneAt() != null
+                    && (previous == null || t.getDoneAt() > previous.getDoneAt())) {
+                previous = t;
+            }
+        }
+        if (previous == null) {
+            tickets.set(nextIndex, next.fired(next.getOrderedAt()));
+            return;
+        }
+        int interval = config.intervalMinutes(previous.getCourse(), next.getCourse());
+        int prep = config.prepMinutes(next.getCourse(), next.getDishes());
+        Cooldown cooldown = new Cooldown(previous.getCourse(), interval, prep);
+        long releaseAt = TimeAndDate.plusMinutes(previous.getDoneAt(), cooldown.getCooldownMinutes());
+        Ticket waiting = next.waiting(releaseAt, cooldown);
+        if (cooldown.getCooldownMinutes() == 0) {
+            tickets.set(nextIndex, waiting.fired(Math.max(previous.getDoneAt(), next.getOrderedAt())));
+            pinned.add(0, next.getId());
+        } else {
+            // Har releaseAt redan passerat släpps den vid nästa tick(), överst i kön.
+            tickets.set(nextIndex, waiting);
+        }
+    }
+
     /** Kocken har svept lappen. Se {@link #markDone(String, long)}. */
     public boolean markDone(String ticketId) {
         return markDone(ticketId, clock.now());

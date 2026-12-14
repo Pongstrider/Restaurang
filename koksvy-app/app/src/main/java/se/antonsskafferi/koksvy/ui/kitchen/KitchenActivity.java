@@ -1,13 +1,18 @@
 package se.antonsskafferi.koksvy.ui.kitchen;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.text.InputType;
+import android.text.TextUtils;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -15,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import se.antonsskafferi.koksvy.R;
+import se.antonsskafferi.koksvy.data.BackendAddress;
 import se.antonsskafferi.koksvy.data.RepositoryProvider;
 import se.antonsskafferi.koksvy.model.Order;
 import se.antonsskafferi.koksvy.ui.common.SystemBars;
@@ -84,6 +90,13 @@ public class KitchenActivity extends AppCompatActivity {
             offlineDismissed = true;
             offlineBanner.setVisibility(View.GONE);
         });
+
+        // Serveradressen: långtryck på klockan, eller tryck på offline-bannern.
+        clockText.setOnLongClickListener(v -> {
+            showBackendAddressDialog();
+            return true;
+        });
+        offlineBanner.setOnClickListener(v -> showBackendAddressDialog());
 
         viewModel.getUiState().observe(this, this::render);
         viewModel.isOnline().observe(this, this::renderOnline);
@@ -206,6 +219,40 @@ public class KitchenActivity extends AppCompatActivity {
         } else {
             adapter.submitList(state.items);
         }
+    }
+
+    private void showBackendAddressDialog() {
+        EditText address = new EditText(this);
+        address.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        address.setSingleLine(true);
+        address.setText(BackendAddress.get(this));
+        address.selectAll();
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.backend_address_title)
+                .setView(address)
+                .setNegativeButton(R.string.backend_address_cancel, null)
+                .setPositiveButton(R.string.backend_address_save, null)
+                .create();
+        dialog.show();
+        // Egen lyssnare så att dialogen inte stängs när adressen är ogiltig.
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String url = address.getText().toString().trim();
+            if (!isValidBackendAddress(url)) {
+                address.setError(getString(R.string.backend_address_invalid));
+                return;
+            }
+            BackendAddress.save(this, url);
+            RepositoryProvider.setBaseUrl(url);
+            dialog.dismiss();
+        });
+    }
+
+    /** Måste börja med http:// eller https:// och ha en värd. */
+    private static boolean isValidBackendAddress(String url) {
+        String lower = url.toLowerCase(java.util.Locale.ROOT);
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false;
+        return !TextUtils.isEmpty(Uri.parse(url).getHost());
     }
 
     private void renderOnline(Boolean online) {

@@ -9,6 +9,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+function Get-Json([string]$Url) {
+    # Windows PowerShell 5.1 tolkar svaret som Latin-1 om charset saknas – avkoda själv som UTF-8.
+    $r = Invoke-WebRequest -Uri $Url -UseBasicParsing
+    [System.Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray()) | ConvertFrom-Json
+}
 function Send-Json([string]$Url, $Body) {
     # Skicka som UTF-8-bytes så att å, ä och ö kommer fram rätt (Windows PowerShell 5.1).
     $bytes = [System.Text.Encoding]::UTF8.GetBytes(($Body | ConvertTo-Json -Depth 6))
@@ -16,7 +21,7 @@ function Send-Json([string]$Url, $Body) {
 }
 
 # 1. Hämta menyn och välj en rätt per rättgång (id:n sätts av databasen).
-$meny = Invoke-RestMethod -Uri "$BaseUrl/meny"
+$meny = Get-Json "$BaseUrl/meny"
 $forratt   = $meny | Where-Object { $_.kategori -eq "Förrätt" }   | Select-Object -First 1
 $varmratt  = $meny | Where-Object { $_.kategori -eq "Varmrätt" -and $_.stekgrader.Count -gt 0 } | Select-Object -First 1
 if (-not $varmratt) { $varmratt = $meny | Where-Object { $_.kategori -eq "Varmrätt" } | Select-Object -First 1 }
@@ -43,6 +48,6 @@ $order = Send-Json "$BaseUrl/besok/$($besok.id)/bestallningar" @{
 Write-Host "Beställning #$($order.id) skickad: $($forratt.namn), $($varmratt.namn), $($efterratt.namn)"
 
 # 4. Visa kökslapparna som Köksvy hämtar.
-Invoke-RestMethod -Uri "$BaseUrl/tickets" |
+Get-Json "$BaseUrl/tickets" |
     Where-Object { $_.orderId -eq $order.id } |
     ForEach-Object { Write-Host ("  {0}  bord {1}  {2}" -f $_.id, $_.table, $_.state) }
