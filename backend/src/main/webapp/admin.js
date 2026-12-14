@@ -15,6 +15,13 @@
     });
   }
 
+  function multipartApi(path, opts = {}) {
+    return fetch("api/" + path, {
+      ...opts,
+      headers: { Authorization: "Bearer " + TOKEN, ...(opts.headers || {}) }
+    });
+  }
+
   const navButtons = [...document.querySelectorAll("[data-admin-view]")];
   const views = [...document.querySelectorAll("[data-view]")];
 
@@ -53,12 +60,12 @@
     { name: "Potatis", value: "12 kg" }, { name: "Tomater", value: "8 kg" },
     { name: "Gul lök", value: "5 kg" }, { name: "Ägg", value: "40 st" }
   ];
-  const performances = [
-    { date: "5 dec 2026", day: "Lördag · 19:00", name: "The Midnight Quartet" },
-    { date: "9 dec 2026", day: "Onsdag · 19:00", name: "Northern Lights" },
-    { date: "25 dec 2026", day: "Fredag · 19:00", name: "Blue Note Trio" }
-  ];
-  const reviews = ["Fantastisk musik och mysig atmosfär!", "Vi kommer definitivt tillbaka."];
+  let performances = [];
+  let reviews = [];
+  let activeReviewType = "FOOD";
+  let editingPerformanceId = null;
+  const performanceForm = document.getElementById("performance-form");
+  const qrObjectUrls = new Map();
   const dialog = document.getElementById("admin-dialog");
   const dialogForm = document.getElementById("admin-dialog-form");
   const dialogInput = document.getElementById("dialog-input");
@@ -618,58 +625,278 @@
 
   function renderPerformances() {
     const container = document.getElementById("performances");
-    container.replaceChildren(...performances.map((performance, index) => {
+    if (performances.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "staff-empty";
+      empty.textContent = "Inga uppträdanden är bokade ännu.";
+      container.replaceChildren(empty);
+      return;
+    }
+
+    container.replaceChildren(...performances.map((performance) => {
       const row = document.createElement("article");
       row.className = "performance-row";
+
       const date = document.createElement("div");
       date.className = "performance-date";
+      const dateParts = String(performance.startsAt || "").split("T");
       const dateText = document.createElement("span");
-      dateText.textContent = performance.date;
-      const day = document.createElement("small");
-      day.textContent = performance.day;
-      date.append(dateText, day);
-      const name = document.createElement("span");
-      name.textContent = performance.name;
+      const dateValue = new Date((dateParts[0] || "") + "T12:00:00");
+      dateText.textContent = Number.isNaN(dateValue.getTime())
+        ? dateParts[0] || ""
+        : dateValue.toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric" });
+      const time = document.createElement("small");
+      time.textContent = (dateParts[1] || "").slice(0, 5);
+      date.append(dateText, time);
+
+      const info = document.createElement("div");
+      info.className = "performance-name";
+      const name = document.createElement("strong");
+      name.textContent = performance.bandName || "Uppträdande";
+      info.append(name);
+      if (performance.description) {
+        const description = document.createElement("small");
+        description.textContent = performance.description;
+        info.append(description);
+      }
+      const rating = document.createElement("small");
+      rating.className = "performance-rating";
+      rating.textContent = performance.reviewCount
+        ? "Snitt " + Number(performance.averageRating).toFixed(1) + " · " + performance.reviewCount + " recensioner"
+        : "Inga recensioner ännu";
+      info.append(rating);
+      if (performance.imagePath) {
+        const image = document.createElement("img");
+        image.className = "performance-thumb";
+        image.src = performance.imagePath;
+        image.alt = "Bild för " + (performance.bandName || "uppträdandet");
+        image.loading = "lazy";
+        info.append(image);
+      }
+
       const edit = document.createElement("button");
       edit.type = "button";
       edit.className = "button";
       edit.textContent = "Redigera";
-      edit.addEventListener("click", () => openDialog(
-        "Redigera uppträdande", "Bandets namn", performance.name,
-        (value) => { performance.name = value; renderPerformances(); }
-      ));
-      const rm = document.createElement("button");
-      rm.type = "button";
-      rm.className = "button";
-      rm.textContent = "Ta bort";
-      rm.addEventListener("click", () => {
-        performances.splice(index, 1);
-        renderPerformances();
+      edit.addEventListener("click", () => openPerformanceForm(performance));
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button";
+      remove.textContent = "Ta bort";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("Ta bort uppträdandet och dess musikrecensioner?")) return;
+        try {
+          const response = await api("admin/performances/" + encodeURIComponent(performance.id), {
+            method: "DELETE"
+          });
+          if (!response.ok) throw new Error(await responseMessage(response, "Uppträdandet kunde inte tas bort."));
+          showStatus("music-status", "Uppträdandet har tagits bort.");
+          await loadPerformances();
+        } catch (error) {
+          showStatus("music-status", error.message || "Uppträdandet kunde inte tas bort.");
+        }
       });
-      row.append(date, name, edit, rm);
+
+      row.append(date, info, edit, remove);
       return row;
     }));
   }
 
   function renderReviews() {
     const container = document.getElementById("reviews");
-    container.replaceChildren(...reviews.map((review, index) => {
-      const row = document.createElement("div");
+    if (reviews.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "staff-empty";
+      empty.textContent = "Inga recensioner i den här fliken.";
+      container.replaceChildren(empty);
+      return;
+    }
+
+    container.replaceChildren(...reviews.map((review) => {
+      const row = document.createElement("article");
       row.className = "review-row";
-      const text = document.createElement("span");
-      text.textContent = review;
-      const rm = document.createElement("button");
-      rm.type = "button";
-      rm.className = "button";
-      rm.textContent = "Ta bort";
-      rm.addEventListener("click", () => {
-        reviews.splice(index, 1);
-        renderReviews();
+
+      const content = document.createElement("div");
+      content.className = "review-content";
+      const heading = document.createElement("strong");
+      heading.textContent = (review.guestName || "Anonym gäst")
+        + (review.bandName ? " · " + review.bandName : "");
+      const stars = document.createElement("span");
+      stars.className = "review-stars";
+      stars.setAttribute("aria-label", review.rating + " av 5 stjärnor");
+      stars.textContent = "★".repeat(Math.max(0, Math.min(5, Number(review.rating) || 0)))
+        + "☆".repeat(Math.max(0, 5 - (Number(review.rating) || 0)));
+      const meta = document.createElement("small");
+      meta.className = "review-meta";
+      const created = review.createdAt ? new Date(review.createdAt.replace(" ", "T")) : null;
+      meta.textContent = (created && !Number.isNaN(created.getTime())
+        ? created.toLocaleString("sv-SE") + " · " : "")
+        + (review.status === "VISIBLE" ? "Synlig" : "Dold");
+      content.append(heading, stars, meta);
+      if (review.comment) {
+        const comment = document.createElement("p");
+        comment.textContent = review.comment;
+        content.append(comment);
+      }
+      if (review.imagePath) {
+        const image = document.createElement("img");
+        image.className = "review-image";
+        image.src = review.imagePath;
+        image.alt = "Bild som bifogats recensionen";
+        image.loading = "lazy";
+        content.append(image);
+      }
+
+      const actions = document.createElement("div");
+      actions.className = "review-actions";
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "button";
+      toggle.textContent = review.status === "VISIBLE" ? "Dölj" : "Visa";
+      toggle.addEventListener("click", async () => {
+        const nextStatus = review.status === "VISIBLE" ? "HIDDEN" : "VISIBLE";
+        try {
+          const response = await api("admin/reviews/" + encodeURIComponent(review.id), {
+            method: "PATCH",
+            body: JSON.stringify({ status: nextStatus })
+          });
+          if (!response.ok) throw new Error(await responseMessage(response, "Recensionens status kunde inte ändras."));
+          await loadReviews(activeReviewType);
+        } catch (error) {
+          showStatus("music-status", error.message || "Recensionens status kunde inte ändras.");
+        }
       });
-      row.append(text, rm);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button";
+      remove.textContent = "Ta bort";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("Ta bort recensionen permanent?")) return;
+        try {
+          const response = await api("admin/reviews/" + encodeURIComponent(review.id), {
+            method: "DELETE"
+          });
+          if (!response.ok) throw new Error(await responseMessage(response, "Recensionen kunde inte tas bort."));
+          await loadReviews(activeReviewType);
+        } catch (error) {
+          showStatus("music-status", error.message || "Recensionen kunde inte tas bort.");
+        }
+      });
+      actions.append(toggle, remove);
+      row.append(content, actions);
       return row;
     }));
   }
+
+  async function responseMessage(response, fallback) {
+    try {
+      const body = await response.json();
+      return body.error || fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  async function loadPerformances() {
+    try {
+      const response = await api("admin/performances");
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("admin_token");
+        window.location.href = "admin-login.xhtml";
+        return;
+      }
+      if (!response.ok) throw new Error(await responseMessage(response, "Uppträdandena kunde inte hämtas."));
+      performances = await response.json();
+      renderPerformances();
+    } catch (error) {
+      showStatus("music-status", error.message || "Uppträdandena kunde inte hämtas.");
+    }
+  }
+
+  async function loadReviews(type) {
+    activeReviewType = type;
+    document.querySelectorAll("[data-review-type]").forEach((button) => {
+      const selected = button.dataset.reviewType === type;
+      button.classList.toggle("is-active", selected);
+      button.setAttribute("aria-selected", String(selected));
+    });
+    try {
+      const response = await api("admin/reviews?type=" + encodeURIComponent(type));
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("admin_token");
+        window.location.href = "admin-login.xhtml";
+        return;
+      }
+      if (!response.ok) throw new Error(await responseMessage(response, "Recensionerna kunde inte hämtas."));
+      reviews = await response.json();
+      renderReviews();
+    } catch (error) {
+      showStatus("music-status", error.message || "Recensionerna kunde inte hämtas.");
+    }
+  }
+
+  function openPerformanceForm(performance = null) {
+    editingPerformanceId = performance ? performance.id : null;
+    document.getElementById("performance-form-title").textContent =
+      performance ? "Redigera uppträdande" : "Boka uppträdande";
+    performanceForm.elements.name.value = performance ? performance.bandName || "" : "";
+    performanceForm.elements.description.value = performance ? performance.description || "" : "";
+    if (performance && performance.startsAt) {
+      const parts = performance.startsAt.split("T");
+      performanceForm.elements.date.value = parts[0] || "";
+      performanceForm.elements.time.value = (parts[1] || "").slice(0, 5);
+    } else {
+      performanceForm.reset();
+    }
+    performanceForm.hidden = false;
+    document.getElementById("add-performance").hidden = true;
+    performanceForm.elements.name.focus();
+  }
+
+  async function loadQrPreview(type) {
+    const lower = type.toLowerCase();
+    const image = document.getElementById("qr-" + lower + "-image");
+    const address = document.getElementById("qr-" + lower + "-url");
+    try {
+      const response = await api("admin/review-qr.png?type=" + encodeURIComponent(type), {
+        headers: { Accept: "image/png, application/json" }
+      });
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("admin_token");
+        window.location.href = "admin-login.xhtml";
+        return;
+      }
+      if (!response.ok) throw new Error(await responseMessage(response, "QR-koden kunde inte hämtas."));
+      const previous = qrObjectUrls.get(type);
+      if (previous) URL.revokeObjectURL(previous);
+      const objectUrl = URL.createObjectURL(await response.blob());
+      qrObjectUrls.set(type, objectUrl);
+      image.src = objectUrl;
+      image.hidden = false;
+      address.textContent = response.headers.get("X-Review-Url") || "";
+    } catch (error) {
+      address.textContent = error.message || "QR-koden kunde inte hämtas.";
+    }
+  }
+
+  async function rotateQr(type) {
+    if (!window.confirm("Den gamla QR-koden slutar fungera. Byt nyckel och skapa nya utskrifter?")) return;
+    try {
+      const response = await api("admin/review-qr/rotate?type=" + encodeURIComponent(type), {
+        method: "POST",
+        body: "{}"
+      });
+      if (!response.ok) throw new Error(await responseMessage(response, "QR-nyckeln kunde inte bytas."));
+      await loadQrPreview(type);
+      showStatus("music-status", "QR-nyckeln har bytts. Skriv ut den nya koden.");
+    } catch (error) {
+      showStatus("music-status", error.message || "QR-nyckeln kunde inte bytas.");
+    }
+  }
+
+
 
   function openDialog(title, label, value, action) {
     dialogTitle.textContent = title;
@@ -778,11 +1005,41 @@
     showStatus("inventory-status", "Veckans förbrukning har nollställts.");
   });
 
-  document.getElementById("add-performance").addEventListener("click", () => {
-    openDialog("Boka uppträdande", "Bandets namn", "", (name) => {
-      performances.push({ date: "Nytt datum", day: "Tid meddelas", name });
-      renderPerformances();
-    });
+  document.getElementById("add-performance").addEventListener("click", () => openPerformanceForm());
+  document.getElementById("cancel-performance").addEventListener("click", () => {
+    performanceForm.reset();
+    performanceForm.hidden = true;
+    document.getElementById("add-performance").hidden = false;
+    editingPerformanceId = null;
+  });
+
+  performanceForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const method = editingPerformanceId ? "PUT" : "POST";
+    const path = "admin/performances" + (editingPerformanceId
+      ? "/" + encodeURIComponent(editingPerformanceId) : "");
+    try {
+      const response = await multipartApi(path, {
+        method,
+        body: new FormData(performanceForm)
+      });
+      if (!response.ok) throw new Error(await responseMessage(response, "Uppträdandet kunde inte sparas."));
+      performanceForm.reset();
+      performanceForm.hidden = true;
+      document.getElementById("add-performance").hidden = false;
+      editingPerformanceId = null;
+      showStatus("music-status", "Uppträdandet har sparats.");
+      await loadPerformances();
+    } catch (error) {
+      showStatus("music-status", error.message || "Uppträdandet kunde inte sparas.");
+    }
+  });
+
+  document.querySelectorAll("[data-review-type]").forEach((button) => {
+    button.addEventListener("click", () => loadReviews(button.dataset.reviewType));
+  });
+  document.querySelectorAll("[data-rotate-qr]").forEach((button) => {
+    button.addEventListener("click", () => rotateQr(button.dataset.rotateQr));
   });
 
   dialogForm.addEventListener("submit", (event) => {
@@ -812,8 +1069,10 @@
   renderInventory("stock-list", stock);
   renderInventory("shopping-list", shopping);
   renderUsage();
-  renderPerformances();
-  renderReviews();
+  loadPerformances();
+  loadReviews("FOOD");
+  loadQrPreview("FOOD");
+  loadQrPreview("MUSIC");
   bindStaffManagement();
   loadEmployees();
   loadAdminNotifications();

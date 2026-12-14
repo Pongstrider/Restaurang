@@ -316,6 +316,7 @@ public class AdminReviewResource {
             }
             return Response.ok(output.toByteArray()).type("image/png")
                     .header("Cache-Control", "no-store")
+                    .header("X-Review-Url", targetUrl)
                     .build();
         } catch (WriterException e) {
             return error(Response.Status.INTERNAL_SERVER_ERROR, "QR-länken kunde inte kodas.");

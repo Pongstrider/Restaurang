@@ -9,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#eeeae2" />
     <title>Administration — Antons Skafferi</title>
-    <link rel="stylesheet" href="admin.css?v=4" />
+    <link rel="stylesheet" href="admin.css?v=5" />
   </h:head>
   <h:body>
     <div class="admin-app">
@@ -152,14 +152,70 @@
           <h1>Musik &amp; recensioner</h1>
           <div class="admin-panel music-panel">
             <div class="panel-heading">
-              <h2>Kommande uppträdanden</h2>
-              <button type="button" class="button" id="add-performance">+ Boka uppträdande</button>
+              <h2>Uppträdanden</h2>
+              <button type="button" class="button button-primary" id="add-performance">+ Boka uppträdande</button>
             </div>
-            <div id="performances"></div>
+            <form class="performance-form" id="performance-form" enctype="multipart/form-data" hidden="hidden">
+              <h3 id="performance-form-title">Boka uppträdande</h3>
+              <label>Bandets namn
+                <input type="text" name="name" maxlength="150" required="required" />
+              </label>
+              <div class="performance-form-grid">
+                <label>Datum
+                  <input type="date" name="date" required="required" />
+                </label>
+                <label>Tid
+                  <input type="time" name="time" required="required" />
+                </label>
+              </div>
+              <label>Beskrivning
+                <textarea name="description" rows="3" maxlength="2000"></textarea>
+              </label>
+              <label>Bandbild · JPEG eller PNG, max 5 MB
+                <input type="file" name="image" accept="image/jpeg,image/png" />
+              </label>
+              <div class="performance-form-actions">
+                <button type="button" class="button" id="cancel-performance">Avbryt</button>
+                <button type="submit" class="button button-primary">Spara uppträdande</button>
+              </div>
+            </form>
+            <p class="admin-status" id="music-status" role="status" hidden="hidden"></p>
+            <div id="performances" aria-live="polite"></div>
           </div>
+
           <div class="admin-panel reviews-panel">
-            <h2>Tidigare uppträdanden · Recensioner</h2>
-            <div id="reviews"></div>
+            <h2>Gästernas recensioner</h2>
+            <div class="review-tabs" role="tablist" aria-label="Recensionstyp">
+              <button type="button" class="is-active" data-review-type="FOOD" role="tab" aria-selected="true">Mat</button>
+              <button type="button" data-review-type="MUSIC" role="tab" aria-selected="false">Musik</button>
+            </div>
+            <div id="reviews" aria-live="polite"></div>
+          </div>
+
+          <div class="admin-panel review-qr-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>QR-koder</h2>
+                <p>Skriv ut koderna och placera dem vid bord och scen.</p>
+              </div>
+              <a class="button button-primary" href="qr-a4.xhtml" target="_blank" rel="noopener">
+                Skriv ut / spara som PDF
+              </a>
+            </div>
+            <div class="review-qr-grid">
+              <article class="review-qr-card">
+                <h3>Betygsätt maten</h3>
+                <img id="qr-food-image" alt="QR-kod för matrecensioner" hidden="hidden" />
+                <p class="review-qr-url" id="qr-food-url">Hämtar QR-kod…</p>
+                <button type="button" class="button" data-rotate-qr="FOOD">Byt nyckel</button>
+              </article>
+              <article class="review-qr-card">
+                <h3>Betygsätt kvällens musik</h3>
+                <img id="qr-music-image" alt="QR-kod för musikrecensioner" hidden="hidden" />
+                <p class="review-qr-url" id="qr-music-url">Hämtar QR-kod…</p>
+                <button type="button" class="button" data-rotate-qr="MUSIC">Byt nyckel</button>
+              </article>
+            </div>
           </div>
         </section>
       </main>
@@ -205,7 +261,7 @@
         </div>
       </form>
     </dialog>
-    <script src="admin.js?v=5" defer="defer"></script>
+    <script src="admin.js?v=6" defer="defer"></script>
   </h:body>
 </f:view>
 </html>
