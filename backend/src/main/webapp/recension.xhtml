@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="sv"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:f="jakarta.faces.core"
+      xmlns:h="jakarta.faces.html">
+<f:view>
+  <h:head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#cdb18d" />
+    <title>Recension — Antons Skafferi</title>
+    <link rel="stylesheet" href="styles.css?v=4" />
+  </h:head>
+  <h:body>
+    <header class="site-header admin-site-header review-site-header">
+      <a class="wordmark" href="index.xhtml"><strong>Antons Skafferi</strong></a>
+      <span aria-hidden="true">&#160;</span>
+      <a class="booking-link" href="index.xhtml#entertainment">TILLBAKA</a>
+    </header>
+
+    <main class="review-page">
+      <section class="review-card" aria-labelledby="review-title">
+        <p class="review-kicker">ANTONS SKAFFERI · GÄSTERNAS ORD</p>
+        <h1 id="review-title">Lämna en recension</h1>
+        <p class="review-intro" id="review-intro">Ditt betyg hjälper oss att bli bättre.</p>
+        <p class="review-performance" id="review-performance" hidden="hidden">&#160;</p>
+
+        <p class="review-form-message" id="review-message" role="status" aria-live="polite" hidden="hidden">&#160;</p>
+
+        <form class="review-form" id="review-form" enctype="multipart/form-data" hidden="hidden">
+          <fieldset class="star-rating">
+            <legend>Ditt betyg <span>(obligatoriskt)</span></legend>
+            <div class="star-rating-options" role="radiogroup" aria-label="Välj ett betyg från 1 till 5 stjärnor">
+              <label class="rating-star" for="rating-1">
+                <input id="rating-1" type="radio" name="rating" value="1" required="required" />
+                <span aria-hidden="true">★</span><span class="sr-only">1 stjärna</span>
+              </label>
+              <label class="rating-star" for="rating-2">
+                <input id="rating-2" type="radio" name="rating" value="2" required="required" />
+                <span aria-hidden="true">★</span><span class="sr-only">2 stjärnor</span>
+              </label>
+              <label class="rating-star" for="rating-3">
+                <input id="rating-3" type="radio" name="rating" value="3" required="required" />
+                <span aria-hidden="true">★</span><span class="sr-only">3 stjärnor</span>
+              </label>
+              <label class="rating-star" for="rating-4">
+                <input id="rating-4" type="radio" name="rating" value="4" required="required" />
+                <span aria-hidden="true">★</span><span class="sr-only">4 stjärnor</span>
+              </label>
+              <label class="rating-star" for="rating-5">
+                <input id="rating-5" type="radio" name="rating" value="5" required="required" />
+                <span aria-hidden="true">★</span><span class="sr-only">5 stjärnor</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <label class="review-field" for="review-comment">
+            <span>Berätta gärna mer <span class="review-optional">(valfritt)</span></span>
+            <textarea id="review-comment" name="comment" maxlength="500" rows="5"
+                      placeholder="Vad tyckte du om maten eller musiken?"></textarea>
+            <span class="review-character-count" id="review-character-count">0 / 500</span>
+          </label>
+
+          <label class="review-field" for="review-name">
+            <span>Ditt namn <span class="review-optional">(valfritt)</span></span>
+            <input id="review-name" name="name" type="text" maxlength="100" autocomplete="name"
+                   placeholder="Namn" />
+          </label>
+
+          <div class="review-field">
+            <span>Lägg till bild <span class="review-optional">(valfritt)</span></span>
+            <label class="review-image-picker" for="review-image">
+              <span id="review-image-name">Välj en bild</span>
+              <input id="review-image" name="image" type="file" accept="image/*" />
+            </label>
+            <span class="review-help">JPEG eller PNG, högst 5 MB.</span>
+            <img class="review-image-preview" id="review-image-preview" alt="Förhandsvisning av vald bild"
+                 hidden="hidden" />
+          </div>
+
+          <p class="review-privacy">
+            Recensionen visas offentligt. Ladda inte upp bilder där andra gäster syns.
+          </p>
+
+          <div class="review-honeypot" aria-hidden="true">
+            <label for="review-website">Lämna det här fältet tomt</label>
+            <input id="review-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <button class="review-submit" id="review-submit" type="submit">SKICKA RECENSION</button>
+        </form>
+
+        <section class="review-success" id="review-success" aria-live="polite" hidden="hidden">
+          <span class="review-success-mark" aria-hidden="true">✓</span>
+          <h2>Tack för din recension</h2>
+          <p>Vi uppskattar att du tog dig tid att dela din upplevelse.</p>
+          <a class="review-success-link" id="review-success-link" href="index.xhtml#entertainment">
+            Tillbaka till restaurangen
+          </a>
+        </section>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a href="index.xhtml"><strong>Antons Skafferi</strong></a>
+      <span>© Antons Skafferi</span>
+    </footer>
+
+    <script src="recension.js?v=1" defer="defer"></script>
+  </h:body>
+</f:view>
+</html>
