@@ -790,10 +790,6 @@
       qrObjectUrls.set(type, objectUrl);
       image.src = objectUrl;
       image.hidden = false;
-      const menuImage = document.getElementById("menu-qr-" + lower);
-      if (menuImage) menuImage.src = objectUrl;
-      const printBlock = document.getElementById("menu-print-qr");
-      if (printBlock) printBlock.classList.add("has-qr");
       address.textContent = response.headers.get("X-Review-Url") || "";
     } catch (error) {
       address.textContent = error.message || "QR-koden kunde inte hämtas.";
@@ -874,7 +870,9 @@
     status.hidden = false;
   });
 
-  document.getElementById("print-dinner").addEventListener("click", () => window.print());
+  document.getElementById("print-dinner").addEventListener("click", () => {
+    window.location.href = "meny-utskrift.xhtml";
+  });
 
   document.getElementById("add-ingredient").addEventListener("click", () => {
     openDialog("Lägg till ingrediens", "Ingrediens", "",
