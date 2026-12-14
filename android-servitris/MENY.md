@@ -48,22 +48,9 @@ Pop-Location
 curl.exe --fail http://localhost:8080/restaurang/api/meny
 ```
 
-Använd `deploy --force=true` med samma context root vid omdistribution. Om Payara har en annan HTTP-port, ändra appens basadress med Gradle-egenskapen `restaurantApiUrl`. Android-emulatorn använder `http://10.0.2.2:8080/restaurang/api/`. Appen väljer den adressen automatiskt på emulatorn.
+Appen använder `http://127.0.0.1:8080/restaurang/api/` som standard. Gradle-tasken `setupRestaurantApiTunnel` körs automatiskt före bygg/installering och skapar `adb reverse tcp:8080 tcp:8080` för varje ansluten Android-enhet. Samma inställning används för fysisk surfplatta, Waydroid och vanlig Android Studio-AVD; det spelar ingen roll om surfplattan är ansluten samtidigt.
 
-På en fysisk Android-enhet ansluten via USB eller en Waydroid-enhet använder appen `127.0.0.1`. Skapa en ADB-porttunnel från PowerShell för varje ansluten enhet innan appen startas. Ange enhetens serienummer med `-s` om flera enheter är anslutna:
-
-```powershell
-adb -s <enhetens-serienummer> reverse tcp:8080 tcp:8080
-```
-
-Exempel för surfplattan och Waydroid:
-
-```powershell
-adb -s R52T909ZP7B reverse tcp:8080 tcp:8080
-adb -s 127.0.0.1:5555 reverse tcp:8080 tcp:8080
-```
-
-Tunneln behöver skapas igen när enheten ansluts på nytt. Om enheten inte är USB-ansluten, sätt `restaurantApiUrl` till datorns nätverksadress i stället, till exempel `http://<datorns-ip>:8080/restaurang/api/`, och tillåt inkommande anslutningar till port 8080 i Windows-brandväggen.
+När en enhet kopplas från och tillbaka skapas dess tunnel vid nästa Android Studio-körning. Om tunneln behöver skapas manuellt, kör `adb -s <enhetens-serienummer> reverse tcp:8080 tcp:8080` i PowerShell. Payara behöver vara igång på Windows port 8080. Om Payara använder en annan port, konfigurera `restaurantApiUrl` och uppdatera porten i `setupRestaurantApiTunnel` i `app/build.gradle.kts` så att de stämmer överens.
 
 ## Kod från database-branchen
 
