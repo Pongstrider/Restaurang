@@ -82,7 +82,7 @@ Appen nås på `http://localhost:8080/restaurang/api/`.
 
 ## API-endpoints
 
-Inloggning sker utan token. `POST /auth/login` är endast för personalappen och `POST /auth/admin-login` endast för adminwebben. Övriga endpoints kräver headern `Authorization: Bearer <token>`.
+Inloggning sker utan token. `POST /auth/login` är endast för personalappen och `POST /auth/admin-login` endast för adminwebben. `GET /meny` och allt under `/public/` är publikt. Övriga endpoints kräver headern `Authorization: Bearer <token>`; allt under `/admin/` kräver dessutom ett aktivt konto med rollen `ADMIN`.
 
 Adminwebben hanterar personal via `GET/POST /admin/employees` och `DELETE /admin/employees/{id}`. Nya konton får rollen `SERVITOR`; borttagning avaktiverar kontot och bevarar historiken.
 
@@ -164,3 +164,76 @@ Alla anställda loggar in med lösenord **storgatan** (`<förnamn>@storgatan.se`
 | e-johan | Johan | johan@storgatan.se | SERVITOR |
 | e-elin | Elin | elin@storgatan.se | SERVITOR |
 | e-anders | Anders | anders@storgatan.se | ADMIN |
+
+## Mat- och musikrecensioner med QR-kod
+
+### Uppgradera databasen
+
+På en ny databas innehåller src/main/resources/SQL/schema.sql redan recensionstabellerna och testdata. På en befintlig restaurant_db kör du migrationsfilen en gång från backend-mappen:
+
+    mysql -u root -p
+    mysql> SOURCE src/main/resources/SQL/upgrade_reviews.sql;
+
+Scriptet lägger till uppträdanden, recensioner och inställningar, lägger in tre testuppträdanden och fyra recensioner samt gör Anders (e-anders) till ADMIN. Det skapar inga extra personalkonton. Vid första backendstart skapas qr_key_food, qr_key_music och review_ip_salt om de saknas.
+
+### Payara 7-inställningar
+
+Starta Payara 7 och kör följande i PowerShell. Ändra sökvägen till asadmin.bat om Payara ligger någon annanstans:
+
+    $asadmin = "C:\Payara7\glassfish\bin\asadmin.bat"
+    & $asadmin create-system-properties 'restaurang.publicUrl=http\://localhost\:8080/restaurang'
+    & $asadmin create-system-properties 'restaurang.imageDir=C\:\dev\restaurang-bilder'
+    & $asadmin restart-domain
+
+restaurang.publicUrl ska vara appens publika basadress utan avslutande snedstreck. QR-länkarna byggs då som publicUrl/recension.xhtml?type=FOOD|MUSIC&k=nyckel. restaurang.imageDir är mappen utanför WAR-filen där band- och gästbilder sparas. Standardvärdet är C:\dev\restaurang-bilder. Payaras asadmin använder kolon som avgränsare i egenskapsvärden; därför är kolonen i URL och Windows-sökväg escape-markerade. Se Payaras dokumentation för asadmin-escaping: https://docs.payara.fish/community/docs/7.2025.7/Technical%20Documentation/Payara%20Server%20Documentation/Command%20Reference/asadmin.html
+
+### Prova publika API:er i PowerShell 7
+
+Invoke-RestMethod -Form finns i PowerShell 7. Starta från appens basadress:
+
+    $base = "http://localhost:8080/restaurang"
+    $today = Get-Date -Format "yyyy-MM-dd"
+    $to = (Get-Date).AddDays(30).ToString("yyyy-MM-dd")
+
+    # Menyn och recensions-API:erna är publika och ska svara utan token.
+    Invoke-RestMethod "$base/api/meny"
+    $performances = Invoke-RestMethod "$base/api/public/performances?from=$today&to=$to"
+    $foodReviews = Invoke-RestMethod "$base/api/public/reviews?type=FOOD"
+
+Hämta en uppträdandes synliga recensioner med dess id:
+
+    $performanceId = $performances[0].id
+    Invoke-RestMethod "$base/api/public/performances/$performanceId/reviews"
+
+Kopiera QR-nyckeln från adressen som visas under rätt QR-kod i adminwebben. Använd FOOD för att prova matrecensioner:
+
+    $foodKey = "NYCKEL_FRAN_FOOD_QR"
+    Invoke-RestMethod "$base/api/public/review-target?type=FOOD&k=$foodKey"
+
+    $payload = @{
+        type = "FOOD"
+        k = $foodKey
+        rating = "5"
+        comment = "Mycket gott."
+        name = "Testgäst"
+        website = ""
+    }
+    # Valfri JPEG- eller PNG-fil:
+    # $payload["image"] = Get-Item .\matbild.jpg
+    Invoke-RestMethod -Method Post -Uri "$base/api/public/reviews" -Form $payload
+
+För MUSIC används nyckeln från musikens QR-kod. Skicka recensionen inom en timme före till 24 timmar efter uppträdandets start. Gränsen är tre recensioner per IP-adress och dygn.
+
+### Prova admin-API:erna
+
+Anders loggar in med anders@storgatan.se och testlösenordet storgatan. Uppgradera databasen innan du använder befintlig restaurant_db; på en ny installation är Anders redan ADMIN.
+
+    $login = Invoke-RestMethod -Method Post -Uri "$base/api/auth/admin-login" -ContentType "application/json" -Body (@{ email = "anders@storgatan.se"; password = "storgatan" } | ConvertTo-Json)
+    $headers = @{ Authorization = "Bearer " + $login.token }
+
+    Invoke-RestMethod "$base/api/admin/reviews?type=FOOD" -Headers $headers
+    Invoke-RestMethod -Uri "$base/api/admin/review-qr.png?type=FOOD" -Headers $headers -OutFile ".\review-qr-food.png"
+
+Byt QR-nyckel med:
+
+    Invoke-RestMethod -Method Post -Uri "$base/api/admin/review-qr/rotate?type=FOOD" -Headers $headers
