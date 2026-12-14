@@ -205,7 +205,7 @@ button {
 .dish-entry {
   display: grid;
   min-height: 50px;
-  grid-template-columns: minmax(0, 1fr) 34px;
+  grid-template-columns: minmax(0, 1fr) repeat(2, 36px);
   align-items: center;
   gap: 8px;
 }
@@ -260,6 +260,10 @@ button {
   border-radius: 5px;
   background: #f1eee9;
   cursor: pointer;
+}
+
+.registry-delete {
+  color: #8a352d;
 }
 
 .full-button {
@@ -460,7 +464,7 @@ button {
 .inventory-row {
   display: grid;
   min-height: 54px;
-  grid-template-columns: minmax(100px, 1fr) 40px 120px 40px;
+  grid-template-columns: minmax(100px, 1fr) 40px 40px 120px 40px;
   align-items: center;
   gap: 6px;
 }
@@ -645,6 +649,104 @@ button {
   margin-top: 20px;
 }
 
+.dish-dialog {
+  width: min(560px, calc(100% - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.dish-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.dish-fields input,
+.dish-fields select,
+.dish-fields textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid var(--admin-line);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--admin-ink);
+}
+
+.dish-fields textarea {
+  resize: vertical;
+}
+
+.dish-field-label {
+  margin-top: 8px;
+}
+
+.dish-recipe-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.dish-messages {
+  display: block;
+  margin: 0 0 12px;
+}
+
+.dish-inline-message {
+  display: block;
+  margin: 0 0 12px;
+  color: #8a352d;
+}
+
+.recipe-dialog {
+  width: min(640px, calc(100% - 32px));
+}
+
+.recipe-dish-name {
+  margin: -12px 0 28px;
+}
+
+.recipe-column-headings,
+.recipe-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(100px, 0.9fr) 40px;
+  align-items: center;
+  gap: 16px;
+}
+
+.recipe-column-headings {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.recipe-rows {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.recipe-entry select,
+.recipe-entry input {
+  width: 100%;
+  min-width: 0;
+  min-height: 36px;
+  padding: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--admin-sidebar);
+  color: var(--admin-ink);
+}
+
+.recipe-remove {
+  min-width: 36px;
+  padding: 6px;
+}
+
+.recipe-dialog .dialog-actions {
+  justify-content: space-between;
+  margin-top: 120px;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -726,7 +828,7 @@ button {
   }
 
   .inventory-row {
-    grid-template-columns: minmax(65px, 1fr) 34px 80px 34px;
+    grid-template-columns: minmax(65px, 1fr) 34px 34px 80px 34px;
     font-size: 14px;
   }
 
@@ -926,4 +1028,70 @@ button {
   .review-row { grid-template-columns: 1fr; }
   .review-actions { justify-content: flex-end; }
   .review-qr-card { padding: 16px; }
+
+@media print {
+  @page {
+    margin: 18mm;
+  }
+
+  body {
+    min-width: 0;
+    background: #fff;
+    color: #000;
+  }
+
+  .admin-sidebar,
+  .admin-view:not(#view-dinner-menu),
+  #view-dinner-menu .current-menu,
+  #view-dinner-menu .menu-dishes-panel,
+  #view-dinner-menu .menu-actions,
+  #view-dinner-menu .admin-status {
+    display: none !important;
+  }
+
+  .admin-app {
+    display: block;
+    min-height: 0;
+  }
+
+  .admin-main {
+    padding: 0;
+  }
+
+  #view-dinner-menu {
+    display: block !important;
+  }
+
+  #view-dinner-menu .menu-admin-grid {
+    display: block;
+  }
+
+  #view-dinner-menu .active-menu-panel {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: #fff;
+  }
+
+  #view-dinner-menu .dish-category {
+    padding: 8px 0;
+    border: 0;
+    background: #fff;
+    break-inside: avoid;
+  }
+
+  #view-dinner-menu .dish-category-items {
+    display: block;
+  }
+
+  #view-dinner-menu .category-dish {
+    display: block;
+    min-height: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid #ddd;
+  }
+
+  #view-dinner-menu .category-dish button {
+    display: none;
+  }
 }

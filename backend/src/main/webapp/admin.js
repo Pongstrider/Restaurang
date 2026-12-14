@@ -24,42 +24,6 @@
 
   const navButtons = [...document.querySelectorAll("[data-admin-view]")];
   const views = [...document.querySelectorAll("[data-view]")];
-
-  /* ================================================================
-     Meny – oförändrat (lokal data)
-     ================================================================ */
-  const savedDishes = [
-    { name: "Grillad entrecôte", minutes: 25 },
-    { name: "Svamprisotto", minutes: 30 },
-    { name: "Hummersoppa", minutes: 20 },
-    { name: "Ugnsbakad lax", minutes: 25 },
-    { name: "Crème brûlée", minutes: 15 },
-    { name: "Oxfilé med rödvinssås", minutes: 30 },
-    { name: "Rostad blomkål", minutes: 20 }
-  ];
-  const dinnerCategories = [
-    { name: "Förrätter", items: [] },
-    { name: "Varmrätter", items: ["Grillad entrecôte", "Svamprisotto"] },
-    { name: "Efterrätter", items: [] }
-  ];
-  const lunchDishes = [
-    { title: "Dagens lunch", dish: "Grillad entrecôte" },
-    { title: "Vegetarisk", dish: "Svamprisotto" }
-  ];
-  const stock = [
-    { name: "Mjölk", value: "25.30" }, { name: "Kött", value: "2.90" },
-    { name: "Potatis", value: "18" }, { name: "Tomater", value: "6" },
-    { name: "Gul lök", value: "8" }
-  ];
-  const shopping = [
-    { name: "Mjölk", value: "20" }, { name: "Kött", value: "3" },
-    { name: "Tomater", value: "4" }, { name: "Ägg", value: "30" }
-  ];
-  const usage = [
-    { name: "Mjölk", value: "40 l" }, { name: "Kött", value: "4 kg" },
-    { name: "Potatis", value: "12 kg" }, { name: "Tomater", value: "8 kg" },
-    { name: "Gul lök", value: "5 kg" }, { name: "Ägg", value: "40 st" }
-  ];
   let performances = [];
   let reviews = [];
   let activeReviewType = "FOOD";
@@ -71,10 +35,9 @@
   const dialogInput = document.getElementById("dialog-input");
   const dialogTitle = document.getElementById("dialog-title");
   const dialogLabel = document.getElementById("dialog-label");
+  const purchaseAmountField = document.getElementById("purchase-amount-field");
+  const purchaseAmountInput = document.getElementById("purchase-amount-input");
   let dialogAction = null;
-  let menuType = "dinner";
-  let selectedDay = "Ons 2";
-
   function showStatus(id, message) {
     const status = document.getElementById(id);
     status.textContent = message;
@@ -482,146 +445,98 @@
     loadSchedule();
   });
 
-  /* ================================================================
-     Meny – rendering (oförändrat)
-     ================================================================ */
-  function renderSavedDishes() {
-    const container = document.getElementById("saved-dishes");
-    container.replaceChildren(...savedDishes.map((dish) => {
-      const row = document.createElement("div");
-      row.className = "dish-entry";
-      const details = document.createElement("span");
-      details.append(document.createTextNode(dish.name));
-      if (dish.minutes) {
-        const time = document.createElement("small");
-        time.textContent = `${dish.minutes} min`;
-        details.append(time);
-      }
-      const add = document.createElement("button");
-      add.type = "button";
-      add.className = "icon-button";
-      add.textContent = "+";
-      add.setAttribute("aria-label", `Lägg till ${dish.name}`);
-      add.addEventListener("click", () => addDishToMenu(dish.name));
-      row.append(details, add);
-      return row;
-    }));
-  }
+  let dialogMode = "";
+  let inventoryDialogPending = false;
 
-  function renderCategories() {
-    const container = document.getElementById("dish-categories");
-    container.replaceChildren(...dinnerCategories.map((category) => {
-      const section = document.createElement("section");
-      section.className = "dish-category";
-      const title = document.createElement("h3");
-      title.textContent = category.name;
-      section.append(title);
-      if (category.items.length) {
-        const list = document.createElement("div");
-        list.className = "dish-category-items";
-        category.items.forEach((name) => {
-          const row = document.createElement("div");
-          row.className = "category-dish";
-          const lbl = document.createElement("span");
-          lbl.textContent = name;
-          const rm = document.createElement("button");
-          rm.type = "button";
-          rm.textContent = "−";
-          rm.setAttribute("aria-label", `Ta bort ${name}`);
-          rm.addEventListener("click", () => {
-            category.items = category.items.filter((i) => i !== name);
-            renderCategories();
-          });
-          row.append(lbl, rm);
-          list.append(row);
-        });
-        section.append(list);
-      }
-      return section;
-    }));
-  }
-
-  function addDishToMenu(name) {
-    const category = dinnerCategories.find((i) => i.name === "Varmrätter");
-    if (!category.items.includes(name)) {
-      category.items.push(name);
-      renderCategories();
+  function updateInventoryStatus() {
+    const status = document.getElementById("inventory-status");
+    const message = document.getElementById("inventory-form:inventory-status-message");
+    if (status && message) {
+      status.hidden = !message.textContent.trim();
     }
   }
 
-  function renderLunchDishes() {
-    const container = document.getElementById("lunch-dishes");
-    container.replaceChildren(...lunchDishes.map((item, index) => {
-      const row = document.createElement("div");
-      row.className = "lunch-dish-entry";
-      const text = document.createElement("span");
-      const title = document.createElement("strong");
-      title.textContent = item.title;
-      const dish = document.createElement("small");
-      dish.textContent = item.dish;
-      text.append(title, dish);
-      const rm = document.createElement("button");
-      rm.type = "button";
-      rm.className = "icon-button";
-      rm.textContent = "−";
-      rm.setAttribute("aria-label", `Ta bort ${item.dish}`);
-      rm.addEventListener("click", () => {
-        lunchDishes.splice(index, 1);
-        renderLunchDishes();
-      });
-      row.append(text, rm);
-      return row;
-    }));
-  }
+  window.inventoryAjaxStatus = (data) => {
+    if (data.status === "success") {
+      updateInventoryStatus();
+      if (inventoryDialogPending) {
+        dialog.close();
+        inventoryDialogPending = false;
+      }
+    }
+  };
+  updateInventoryStatus();
 
-  function renderInventory(listId, items) {
-    const container = document.getElementById(listId);
-    container.replaceChildren(...items.map((item) => {
-      const row = document.createElement("div");
-      row.className = "inventory-row";
-      const name = document.createElement("span");
-      name.textContent = item.name;
-      const decrease = document.createElement("button");
-      decrease.type = "button";
-      decrease.className = "icon-button";
-      decrease.textContent = "−";
-      decrease.setAttribute("aria-label", `Minska ${item.name}`);
-      const value = document.createElement("input");
-      value.value = item.value;
-      value.setAttribute("aria-label", `${item.name}, antal`);
-      value.addEventListener("input", () => { item.value = value.value; });
-      const increase = document.createElement("button");
-      increase.type = "button";
-      increase.className = "icon-button";
-      increase.textContent = "+";
-      increase.setAttribute("aria-label", `Öka ${item.name}`);
-      const change = (amount) => {
-        const parsed = Number(item.value);
-        if (Number.isFinite(parsed)) {
-          item.value = String(Math.max(0, parsed + amount));
-          value.value = item.value;
+  window.menuAjaxStatus = (data) => {
+    if (data.status === "success") {
+      const status = document.getElementById("dinner-status");
+      const message = document.getElementById("menu-form:dinner-status-message");
+      if (status) {
+        status.hidden = !message || !message.textContent.trim();
+      }
+    }
+  };
+
+  window.lunchAjaxStatus = (data) => {
+    if (data.status === "success") {
+      const status = document.getElementById("lunch-status");
+      const message = document.getElementById("menu-form:lunch-status-message");
+      if (status) {
+        status.hidden = !message || !message.textContent.trim();
+      }
+    }
+  };
+
+  window.openCreateDishAjaxStatus = (data) => {
+    if (data.status === "success") {
+      window.menuAjaxStatus(data);
+      document.getElementById("create-dish-dialog").showModal();
+    }
+  };
+
+  window.createDishAjaxStatus = (data) => {
+    if (data.status === "success") {
+      window.menuAjaxStatus(data);
+      const saved = document.getElementById("menu-form:dish-created-result");
+      if (saved && saved.textContent.trim() === "true") {
+        const recipeDialog = document.getElementById("recipe-dialog");
+        const createDialog = document.getElementById("create-dish-dialog");
+        if (recipeDialog.open) {
+          recipeDialog.close();
         }
-      };
-      decrease.addEventListener("click", () => change(-1));
-      increase.addEventListener("click", () => change(1));
-      row.append(name, decrease, value, increase);
-      return row;
-    }));
-  }
+        createDialog.close();
+      }
+    }
+  };
 
-  function renderUsage() {
-    const container = document.getElementById("usage-grid");
-    container.replaceChildren(...usage.map((item) => {
-      const card = document.createElement("div");
-      card.className = "usage-item";
-      const name = document.createElement("small");
-      name.textContent = item.name;
-      const value = document.createElement("strong");
-      value.textContent = item.value;
-      card.append(name, value);
-      return card;
-    }));
-  }
+  window.openCreateLunchDishAjaxStatus = (data) => {
+    if (data.status === "success") {
+      window.lunchAjaxStatus(data);
+      document.getElementById("create-lunch-dish-dialog").showModal();
+    }
+  };
+
+  window.createLunchDishAjaxStatus = (data) => {
+    if (data.status === "success") {
+      window.lunchAjaxStatus(data);
+      const saved = document.getElementById("menu-form:lunch-dish-created-result");
+      if (saved && saved.textContent.trim() === "true") {
+        document.getElementById("create-lunch-dish-dialog").close();
+      }
+    }
+  };
+
+  window.closeRecipeDialogAjaxStatus = (data) => {
+    if (data.status === "success") {
+      const messages = document.getElementById("menu-form:recipe-messages");
+      if (!messages || !messages.textContent.trim()) {
+        document.getElementById("recipe-dialog").close();
+      }
+    }
+  };
+
+  window.openRecipeDialog = () => document.getElementById("recipe-dialog").showModal();
+
 
   function renderPerformances() {
     const container = document.getElementById("performances");
@@ -898,11 +813,15 @@
 
 
 
-  function openDialog(title, label, value, action) {
+  function openDialog(title, label, value, action, mode = "") {
     dialogTitle.textContent = title;
     dialogLabel.textContent = label;
     dialogInput.value = value || "";
     dialogAction = action;
+    dialogMode = mode;
+    purchaseAmountField.hidden = mode !== "purchase";
+    purchaseAmountInput.required = mode === "purchase";
+    purchaseAmountInput.value = "";
     dialog.showModal();
     dialogInput.focus();
   }
@@ -910,6 +829,22 @@
   /* ================================================================
      Navigering
      ================================================================ */
+  function submitInventoryDialog(name, amount) {
+    const nameField = document.getElementById("inventory-dialog-form:ingredient-name");
+    const amountField = document.getElementById("inventory-dialog-form:purchase-amount");
+    const buttonId = dialogMode === "ingredient"
+      ? "inventory-dialog-form:add-ingredient"
+      : "inventory-dialog-form:add-purchase";
+    const submitButton = document.getElementById(buttonId);
+    if (!nameField || !amountField || !submitButton) {
+      return;
+    }
+    nameField.value = name;
+    amountField.value = amount || "";
+    inventoryDialogPending = true;
+    submitButton.click();
+  }
+
   navButtons.forEach((button) => {
     button.addEventListener("click", () => {
       navButtons.forEach((item) => item.classList.toggle("is-active", item === button));
@@ -928,81 +863,22 @@
     });
   });
 
-  document.querySelectorAll("[data-menu-type]").forEach((button) => {
-    button.addEventListener("click", () => {
-      menuType = button.dataset.menuType;
-      document.querySelectorAll("[data-menu-type]").forEach((tab) => {
-        const sel = tab === button;
-        tab.classList.toggle("is-selected", sel);
-        tab.setAttribute("aria-selected", String(sel));
-      });
-      const lunch = menuType === "lunch";
-      document.querySelector(".lunch-week-selector").hidden = !lunch;
-      document.querySelector(".dish-categories").hidden = lunch;
-      document.getElementById("lunch-menu-content").hidden = !lunch;
-      document.getElementById("add-lunch-dish").hidden = !lunch;
-      document.getElementById("dinner-actions").hidden = lunch;
-      document.getElementById("lunch-actions").hidden = !lunch;
-      document.getElementById("active-menu-title").textContent = lunch
-        ? `Lunch · ${selectedDay}` : "Middagsmeny · À la carte";
-    });
-  });
-
-  document.querySelectorAll(".week-days button").forEach((button) => {
-    button.addEventListener("click", () => {
-      selectedDay = button.textContent;
-      document.querySelectorAll(".week-days button").forEach((day) => {
-        day.classList.toggle("is-selected", day === button);
-      });
-      document.getElementById("active-menu-title").textContent = `Lunch · ${selectedDay}`;
-    });
-  });
-
-  document.getElementById("create-dish").addEventListener("click", () => {
-    openDialog("Skapa ny rätt", "Rättens namn", "", (name) => {
-      savedDishes.push({ name, minutes: 25 });
-      renderSavedDishes();
-    });
-  });
-
-  document.getElementById("add-lunch-dish").addEventListener("click", () => {
-    openDialog("Lägg till lunchrätt", "Rättens namn", "", (name) => {
-      lunchDishes.push({ title: "Dagens lunch", dish: name });
-      renderLunchDishes();
-    });
-  });
-
   document.getElementById("preview-dinner").addEventListener("click", () => {
-    showStatus("menu-status", "Förhandsvisning av middagsmenyn är redo.");
+    const status = document.getElementById("dinner-status");
+    const message = document.getElementById("menu-form:dinner-status-message");
+    message.textContent = "Förhandsvisning av middagsmenyn är redo.";
+    status.hidden = false;
   });
-  document.getElementById("preview-lunch").addEventListener("click", () => {
-    showStatus("menu-status", `Förhandsvisning för ${selectedDay} är redo.`);
-  });
-  ["publish-menu", "publish-dinner"].forEach((id) => {
-    document.getElementById(id).addEventListener("click", () => {
-      showStatus("menu-status", `Menyn har publicerats lokalt (${menuType === "lunch" ? "lunch" : "middag"}).`);
-    });
-  });
+
+  document.getElementById("print-dinner").addEventListener("click", () => window.print());
 
   document.getElementById("add-ingredient").addEventListener("click", () => {
-    openDialog("Lägg till ingrediens", "Ingrediens", "", (name) => {
-      stock.push({ name, value: "0" });
-      renderInventory("stock-list", stock);
-    });
+    openDialog("Lägg till ingrediens", "Ingrediens", "",
+      (name) => submitInventoryDialog(name, ""), "ingredient");
   });
   document.getElementById("add-shopping-item").addEventListener("click", () => {
-    openDialog("Lägg till vara", "Vara", "", (name) => {
-      shopping.push({ name, value: "1" });
-      renderInventory("shopping-list", shopping);
-    });
-  });
-  document.getElementById("finish-shopping").addEventListener("click", () => {
-    showStatus("inventory-status", "Inköpslistan är markerad som klar.");
-  });
-  document.getElementById("reset-usage").addEventListener("click", () => {
-    usage.forEach((item) => { item.value = "0"; });
-    renderUsage();
-    showStatus("inventory-status", "Veckans förbrukning har nollställts.");
+    openDialog("Lägg till vara", "Vara", "",
+      (name, amount) => submitInventoryDialog(name, amount), "purchase");
   });
 
   document.getElementById("add-performance").addEventListener("click", () => openPerformanceForm());
@@ -1046,7 +922,14 @@
     event.preventDefault();
     const value = dialogInput.value.trim();
     if (value && dialogAction) {
-      dialogAction(value);
+      if (dialogMode === "purchase" && !purchaseAmountInput.checkValidity()) {
+        purchaseAmountInput.reportValidity();
+        return;
+      }
+      dialogAction(value, purchaseAmountInput.value);
+      if (dialogMode === "ingredient" || dialogMode === "purchase") {
+        return;
+      }
     }
     dialog.close();
   });
@@ -1063,12 +946,6 @@
   /* ================================================================
      Init
      ================================================================ */
-  renderSavedDishes();
-  renderCategories();
-  renderLunchDishes();
-  renderInventory("stock-list", stock);
-  renderInventory("shopping-list", shopping);
-  renderUsage();
   loadPerformances();
   loadReviews("FOOD");
   loadQrPreview("FOOD");

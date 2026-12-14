@@ -3,7 +3,7 @@
   const tabLinks = [...document.querySelectorAll("[data-menu-tab]")];
   const dinnerSection = document.getElementById("dinner-menu");
   const railLinks = [...document.querySelectorAll("[data-rail-link]")];
-  const railSections = [...document.querySelectorAll("#menu, #food-reviews, #entertainment, #booking")];
+  const railSections = [...document.querySelectorAll("#lunch-menu, #dinner-menu, #entertainment, #booking")];
   const menuToggle = document.querySelector(".menu-toggle");
   const siteNavigation = document.getElementById("site-navigation");
   const eventNavigation = document.querySelector(".event-navigation");

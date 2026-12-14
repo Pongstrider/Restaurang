@@ -19,11 +19,14 @@ WAR-filen hamnar i `target/restaurang-1.0-SNAPSHOT.war`.
 
 ## Databas
 
-Kör `src/main/resources/SQL/schema.sql` mot MySQL 8 för att skapa tabeller och testdata:
+Kör först `schema.sql` (personal, schema och recensioner) och sedan `init.sql` (meny, lunch, bord, beställningar och lager) mot MySQL 8. Ange alltid `--default-character-set=utf8mb4`, annars blir å, ä och ö fel. I PowerShell fungerar inte `<`, så använd `source`:
 
-```bash
-mysql -u root -p < src/main/resources/SQL/schema.sql
+```powershell
+mysql -u root -p --default-character-set=utf8mb4 -e "source src/main/resources/SQL/schema.sql"
+mysql -u root -p --default-character-set=utf8mb4 -e "source src/main/resources/SQL/init.sql"
 ```
+
+`init.sql` uppgraderar befintliga tabeller på plats och kan köras flera gånger.
 
 På en befintlig databas ska kolumnen för aktiva konton läggas till en gång före deploy:
 
