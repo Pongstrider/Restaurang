@@ -41,8 +41,8 @@
       sessionStorage.setItem("admin_role", data.employee.role || "");
       sessionStorage.setItem("admin_name", data.employee.name || "");
 
-      if (data.employee.role !== "ADMIN") {
-        errorEl.textContent = "Bara administratörer kan logga in här.";
+      if (data.employee.role !== "ADMIN" && data.employee.role !== "MANAGER") {
+        errorEl.textContent = "Bara restaurangansvariga kan logga in här.";
         sessionStorage.clear();
         return;
       }

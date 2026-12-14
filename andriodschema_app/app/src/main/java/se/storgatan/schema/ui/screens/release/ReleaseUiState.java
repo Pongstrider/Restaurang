@@ -64,6 +64,10 @@ public class ReleaseUiState {
         return new ReleaseUiState(shift, colleagues, reason, targetAll, selectedColleague, false, true, null, loaded);
     }
 
+    public ReleaseUiState withSuccessConsumed() {
+        return new ReleaseUiState(shift, colleagues, reason, targetAll, selectedColleague, false, false, null, loaded);
+    }
+
     public ReleaseUiState withSubmitError(String error) {
         return new ReleaseUiState(shift, colleagues, reason, targetAll, selectedColleague, false, false, error, loaded);
     }

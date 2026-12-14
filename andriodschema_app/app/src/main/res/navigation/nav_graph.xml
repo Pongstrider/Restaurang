@@ -58,6 +58,13 @@
         <argument
             android:name="shiftId"
             app:argType="string" />
+        <argument
+            android:name="targetAll"
+            android:defaultValue="true"
+            app:argType="boolean" />
+        <action
+            android:id="@+id/action_release_to_confirmation"
+            app:destination="@id/confirmationFragment" />
     </fragment>
 
     <fragment
@@ -77,6 +84,14 @@
         tools:layout="@layout/fragment_confirmation">
         <argument
             android:name="shiftId"
+            app:argType="string" />
+        <argument
+            android:name="mode"
+            android:defaultValue="claim"
+            app:argType="string" />
+        <argument
+            android:name="recipientName"
+            android:defaultValue=""
             app:argType="string" />
     </fragment>
 

@@ -37,7 +37,7 @@ Konton som tas bort från adminwebben avaktiveras så att historiska pass och no
 
 ### 1. MySQL Connector/J
 
-Installera MySQL Connector/J-drivrutinen i Payara, exempelvis `mysql-connector-j-9.x.x.jar`, i:
+Installera MySQL Connector/J 8.3.0 i Payara 7:s domain-lib. Den lokala `mysql-connector-j-8.3.0.jar`-filen kan kopieras dit; om den saknas, hämta Connector/J 8.3.0 från MySQL:
 
 ```
 <payara-installation>/glassfish/domains/domain1/lib/
@@ -67,11 +67,16 @@ asadmin create-jdbc-resource --connectionpoolid MySQLPool jdbc/database
 asadmin ping-connection-pool MySQLPool
 ```
 
-## Deploy
+## Driftsätta på Payara 7
 
-```bash
-asadmin deploy target/restaurang-1.0-SNAPSHOT.war
+Starta MySQL och Payara 7, konfigurera JDBC-poolen ovan och bygg sedan WAR-filen:
+
+```powershell
+mvn package
+.\start-server.ps1 -Asadmin "C:\Payara7\glassfish\bin\asadmin.bat"
 ```
+
+Byt sökvägen till `asadmin.bat` om Payara 7 är installerat på en annan plats. Skriptet kontrollerar `MySQLPool` och driftsätter WAR-filen på den redan körande Payara-domänen.
 
 Appen nås på `http://localhost:8080/restaurang/api/`.
 

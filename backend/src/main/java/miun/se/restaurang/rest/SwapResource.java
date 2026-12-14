@@ -12,6 +12,7 @@ import java.sql.*;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import miun.se.restaurang.dto.EmployeeDto;
 import miun.se.restaurang.dto.ShiftDto;
@@ -218,7 +219,7 @@ public class SwapResource {
     private void insertNotification(Connection conn, String recipientId, String type, String title, String body, String swapId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO notifications (id, employee_id, type, title, body, swap_id) VALUES (?,?,?,?,?,?)")) {
-            ps.setString(1, "n-" + System.currentTimeMillis());
+            ps.setString(1, "n-" + UUID.randomUUID());
             ps.setString(2, recipientId);
             ps.setString(3, type);
             ps.setString(4, title);

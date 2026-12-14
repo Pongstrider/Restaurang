@@ -12,18 +12,18 @@ final class AdminEventNotifications {
 
     static void insert(Connection conn, String type, String title, String body, String swapId)
             throws SQLException {
-        java.util.List<String> adminIds = new java.util.ArrayList<>();
-        try (PreparedStatement admins = conn.prepareStatement(
-                "SELECT id FROM employees WHERE role = 'ADMIN' AND active = TRUE");
-             ResultSet rs = admins.executeQuery()) {
-            while (rs.next()) adminIds.add(rs.getString("id"));
+        java.util.List<String> managerIds = new java.util.ArrayList<>();
+        try (PreparedStatement managers = conn.prepareStatement(
+                "SELECT id FROM employees WHERE role IN ('ADMIN', 'MANAGER') AND active = TRUE");
+             ResultSet rs = managers.executeQuery()) {
+            while (rs.next()) managerIds.add(rs.getString("id"));
         }
 
-        for (String adminId : adminIds) {
+        for (String managerId : managerIds) {
             try (PreparedStatement insert = conn.prepareStatement(
                     "INSERT INTO notifications (id, employee_id, type, title, body, swap_id) VALUES (?,?,?,?,?,?)")) {
                 insert.setString(1, "n-" + UUID.randomUUID());
-                insert.setString(2, adminId);
+                insert.setString(2, managerId);
                 insert.setString(3, type);
                 insert.setString(4, title);
                 insert.setString(5, body);

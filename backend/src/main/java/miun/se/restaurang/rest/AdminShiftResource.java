@@ -268,9 +268,14 @@ public class AdminShiftResource {
                      "SELECT role, active FROM employees WHERE id = ?")) {
             ps.setString(1, employeeId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next() || !rs.getBoolean("active") || !"ADMIN".equals(rs.getString("role"))) {
+                if (!rs.next()) {
                     return Response.status(Response.Status.FORBIDDEN)
-                            .entity("{\"error\":\"Bara administratörer har åtkomst\"}").build();
+                            .entity("{\"error\":\"Bara restaurangansvariga har åtkomst\"}").build();
+                }
+                String role = rs.getString("role");
+                if (!rs.getBoolean("active") || !("ADMIN".equals(role) || "MANAGER".equals(role))) {
+                    return Response.status(Response.Status.FORBIDDEN)
+                            .entity("{\"error\":\"Bara restaurangansvariga har åtkomst\"}").build();
                 }
             }
         } catch (Exception e) {

@@ -12,6 +12,7 @@ import java.sql.*;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import miun.se.restaurang.dto.EmployeeDto;
 import miun.se.restaurang.dto.ReleaseRequest;
@@ -66,6 +67,27 @@ public class ShiftResource {
     @Path("shifts/{id}/release")
     public Response release(@PathParam("id") String id, ReleaseRequest req, @Context ContainerRequestContext ctx) {
         String me = (String) ctx.getProperty("employeeId");
+        if (req == null) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"Ange om passet ska läggas ut för alla eller en kollega\"}").build();
+        }
+
+        String visibleTo = req.getVisibleTo();
+        boolean toColleague = "COLLEAGUE".equals(visibleTo);
+        if (!toColleague && !"ALL".equals(visibleTo)) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"Välj ALL eller COLLEAGUE\"}").build();
+        }
+        if (toColleague && (req.getEmployeeId() == null || req.getEmployeeId().isBlank()
+                || req.getEmployeeId().equals(me))) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"Välj en annan aktiv kollega\"}").build();
+        }
+        if (req.getReason() != null && req.getReason().length() > 255) {
+            return Response.status(Response.Status.BAD_REQUEST)
+                    .entity("{\"error\":\"Anledningen får vara högst 255 tecken\"}").build();
+        }
+
         try (Connection conn = ds.getConnection()) {
             conn.setAutoCommit(false);
             ShiftDto shift = findShiftById(conn, id);
@@ -79,20 +101,35 @@ public class ShiftResource {
                 return Response.status(Response.Status.CONFLICT).entity("{\"error\":\"Passet är redan utlagt\"}").build();
             }
 
-            String visibleTo = req.getVisibleTo();
+            String recipientName = null;
+            if (toColleague) {
+                try (PreparedStatement recipient = conn.prepareStatement(
+                        "SELECT name FROM employees WHERE id = ? AND active = TRUE AND role <> 'ADMIN'")) {
+                    recipient.setString(1, req.getEmployeeId());
+                    try (ResultSet rs = recipient.executeQuery()) {
+                        if (!rs.next()) {
+                            return Response.status(Response.Status.BAD_REQUEST)
+                                    .entity("{\"error\":\"Den valda kollegan är inte längre aktiv\"}").build();
+                        }
+                        recipientName = rs.getString("name");
+                    }
+                }
+            }
+
             String sql = "UPDATE shifts SET status='RELEASED', release_reason=?, released_by=?, released_at=?, released_to=?, released_to_employee_id=? WHERE id=?";
             try (PreparedStatement ps = conn.prepareStatement(sql)) {
                 ps.setString(1, req.getReason());
                 ps.setString(2, me);
                 ps.setTimestamp(3, Timestamp.from(Instant.now()));
                 ps.setString(4, visibleTo);
-                ps.setString(5, "COLLEAGUE".equals(visibleTo) ? req.getEmployeeId() : null);
+                ps.setString(5, toColleague ? req.getEmployeeId() : null);
                 ps.setString(6, id);
                 ps.executeUpdate();
             }
 
-            if ("COLLEAGUE".equals(visibleTo) && req.getEmployeeId() != null) {
-                String swapId = "swap-" + id;
+            String myName = getEmployeeName(conn, me);
+            if (toColleague) {
+                String swapId = "swap-" + UUID.randomUUID();
                 try (PreparedStatement ps = conn.prepareStatement(
                         "INSERT INTO swap_requests (id, shift_id, from_employee_id, to_employee_id, status) VALUES (?,?,?,?,'PENDING')")) {
                     ps.setString(1, swapId);
@@ -101,13 +138,30 @@ public class ShiftResource {
                     ps.setString(4, req.getEmployeeId());
                     ps.executeUpdate();
                 }
-                String myName = getEmployeeName(conn, me);
                 insertNotification(conn, req.getEmployeeId(), "SWAP_REQUEST",
                         myName + " vill ge dig ett pass", "Vill du ta passet?", swapId);
-                String recipientName = getEmployeeName(conn, req.getEmployeeId());
                 AdminEventNotifications.insert(conn, "ADMIN_SWAP_REQUEST", "Passbyte väntar på svar",
                         myName + " vill lämna passet " + shift.getDate() + " " + shift.getStart() + "–" +
                                 shift.getEnd() + " till " + recipientName + ".", swapId);
+            } else {
+                String releaseMessage = myName + " har lagt ut passet " + shift.getDate() + " "
+                        + shift.getStart() + "–" + shift.getEnd() + ".";
+                if (req.getReason() != null && !req.getReason().isBlank()) {
+                    releaseMessage += " Anledning: " + req.getReason().trim();
+                }
+                try (PreparedStatement colleagues = conn.prepareStatement(
+                        "SELECT id FROM employees WHERE active = TRUE AND role <> 'ADMIN' AND id <> ?")) {
+                    colleagues.setString(1, me);
+                    try (ResultSet rs = colleagues.executeQuery()) {
+                        while (rs.next()) {
+                            insertNotification(conn, rs.getString("id"), "SHIFT_RELEASED",
+                                    "Nytt ledigt pass", releaseMessage, null);
+                        }
+                    }
+                }
+                AdminEventNotifications.insert(conn, "ADMIN_SHIFT_RELEASED", "Ett pass har lagts ut",
+                        myName + " har lagt ut passet " + shift.getDate() + " " + shift.getStart() + "–" +
+                                shift.getEnd() + " för alla kollegor.", null);
             }
 
             conn.commit();
@@ -115,7 +169,7 @@ public class ShiftResource {
             result.setCoworkers(findCoworkers(conn, result.getDate(), result.getType(), result.getEmployeeId()));
             return Response.ok(result).build();
         } catch (Exception e) {
-            return Response.serverError().entity("{\"error\":\"" + e.getMessage() + "\"}").build();
+            return Response.serverError().entity("{\"error\":\"Passet kunde inte läggas ut\"}").build();
         }
     }
 
@@ -332,7 +386,7 @@ public class ShiftResource {
     }
 
     private void insertNotification(Connection conn, String recipientId, String type, String title, String body, String swapId) throws SQLException {
-        String nId = "n-" + System.currentTimeMillis();
+        String nId = "n-" + UUID.randomUUID();
         try (PreparedStatement ps = conn.prepareStatement(
                 "INSERT INTO notifications (id, employee_id, type, title, body, swap_id) VALUES (?,?,?,?,?,?)")) {
             ps.setString(1, nId);

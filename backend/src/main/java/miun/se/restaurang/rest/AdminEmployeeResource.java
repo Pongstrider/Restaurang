@@ -4,6 +4,7 @@ import jakarta.annotation.Resource;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -17,6 +18,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
@@ -35,6 +38,30 @@ public class AdminEmployeeResource {
 
     @Inject
     private TokenStore tokenStore;
+
+    @GET
+    public Response list(@Context ContainerRequestContext ctx) {
+        Response denied = requireAdmin(ctx);
+        if (denied != null) return denied;
+
+        String sql = "SELECT id, name, role, email FROM employees " +
+                "WHERE active = TRUE AND UPPER(role) <> 'ADMIN' ORDER BY name";
+        List<EmployeeDto> employees = new ArrayList<>();
+        try (Connection conn = ds.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                employees.add(new EmployeeDto(
+                        rs.getString("id"),
+                        rs.getString("name"),
+                        rs.getString("role"),
+                        rs.getString("email")));
+            }
+            return Response.ok(employees).build();
+        } catch (SQLException e) {
+            return error(Response.Status.INTERNAL_SERVER_ERROR, "Personalen kunde inte hämtas.");
+        }
+    }
 
     @POST
     public Response create(AdminEmployeeRequest request, @Context ContainerRequestContext ctx) {
@@ -87,6 +114,7 @@ public class AdminEmployeeResource {
         Response denied = requireAdmin(ctx);
         if (denied != null) return denied;
         if (id == null || id.isBlank()) return error(Response.Status.BAD_REQUEST, "Person saknas.");
+        String actingEmployeeId = (String) ctx.getProperty("employeeId");
 
         try (Connection conn = ds.getConnection()) {
             conn.setAutoCommit(false);
@@ -109,9 +137,10 @@ public class AdminEmployeeResource {
                 conn.rollback();
                 return error(Response.Status.NOT_FOUND, "Personen är redan borttagen.");
             }
-            if ("ADMIN".equals(role)) {
+            if ("ADMIN".equals(role) || id.equals(actingEmployeeId)) {
                 conn.rollback();
-                return error(Response.Status.FORBIDDEN, "Administratörskonton kan inte tas bort här.");
+                return error(Response.Status.FORBIDDEN,
+                        "Administratörskonton och det inloggade kontot kan inte tas bort här.");
             }
 
             try (PreparedStatement ps = conn.prepareStatement(
@@ -152,8 +181,12 @@ public class AdminEmployeeResource {
                      "SELECT role, active FROM employees WHERE id = ?")) {
             ps.setString(1, employeeId);
             try (ResultSet rs = ps.executeQuery()) {
-                if (!rs.next() || !rs.getBoolean("active") || !"ADMIN".equals(rs.getString("role"))) {
-                    return error(Response.Status.FORBIDDEN, "Bara administratörer har åtkomst.");
+                if (!rs.next()) {
+                    return error(Response.Status.FORBIDDEN, "Bara restaurangansvariga har åtkomst.");
+                }
+                String role = rs.getString("role");
+                if (!rs.getBoolean("active") || !("ADMIN".equals(role) || "MANAGER".equals(role))) {
+                    return error(Response.Status.FORBIDDEN, "Bara restaurangansvariga har åtkomst.");
                 }
             }
         } catch (SQLException e) {

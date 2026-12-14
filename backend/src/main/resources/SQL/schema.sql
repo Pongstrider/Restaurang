@@ -1,11 +1,23 @@
--- Schema för personalschema-appen (MariaDB)
+-- Schema för personalschema-appen (MySQL 8)
 -- Kör detta mot databasen innan backend startas.
 
 CREATE DATABASE IF NOT EXISTS restaurant_db;
 USE restaurant_db;
 
--- ========== TABELLER ==========
+-- Publika restaurangtabeller
+CREATE TABLE IF NOT EXISTS meny_ratter (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    namn VARCHAR(100) NOT NULL,
+    pris INT NOT NULL
+);
 
+CREATE TABLE IF NOT EXISTS bestallningar (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    bord_nr INT NOT NULL,
+    skapad_tid TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Personalschema
 CREATE TABLE IF NOT EXISTS employees (
     id          VARCHAR(50)  PRIMARY KEY,
     name        VARCHAR(100) NOT NULL,

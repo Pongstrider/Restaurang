@@ -39,7 +39,7 @@
     <string name="detail_coworkers">Jobbar också</string>
     <string name="detail_info">Vill du lägga ut passet kan en kollega ta det direkt – Anders behöver inte godkänna.</string>
     <string name="detail_release">Lägg ut passet</string>
-    <string name="detail_swap">Byt direkt med en kollega</string>
+    <string name="detail_swap">Fråga en kollega om byte</string>
     <string name="detail_unrelease">Ångra utläggningen</string>
 
     <!-- Release Shift -->
@@ -47,8 +47,11 @@
     <string name="release_reason_label">Anledning (valfritt)</string>
     <string name="release_target_title">Vem ska kunna ta passet?</string>
     <string name="release_target_all">Alla kollegor</string>
-    <string name="release_info">Passet är ditt tills någon tar det. Du kan ångra utläggningen så länge.</string>
+    <string name="release_info">Passet ligger kvar på ditt schema tills någon tar det. Du kan ångra utläggningen så länge.</string>
+    <string name="release_info_colleague">Kollegan får en bytesförfrågan. Passet ligger kvar på ditt schema tills kollegan tackar ja.</string>
     <string name="release_submit">Lägg ut passet</string>
+    <string name="release_submit_all">Lägg ut för alla</string>
+    <string name="release_submit_colleague">Skicka bytesförfrågan</string>
 
     <!-- Available Shifts -->
     <string name="available_title">Lediga pass</string>
@@ -61,7 +64,13 @@
     <string name="confirmation_title">Passet är ditt!</string>
     <string name="confirmation_schedule">Schemat är uppdaterat</string>
     <string name="confirmation_colleague">Din kollega har fått besked</string>
-    <string name="confirmation_manager">Anders har fått en notis</string>
+    <string name="confirmation_manager">Webbadmin har fått en avisering</string>
+    <string name="release_confirmation_title">Passet är utlagt</string>
+    <string name="release_confirmation_schedule">Utläggningen är sparad i schemat.</string>
+    <string name="release_confirmation_all">Passet är synligt för alla kollegor i appen.</string>
+    <string name="release_confirmation_colleague">En bytesförfrågan har skickats till %1$s.</string>
+    <string name="release_confirmation_admin">Webbadmin har fått en avisering.</string>
+    <string name="release_confirmation_done">Tillbaka till passet</string>
     <string name="confirmation_done">Tillbaka till lediga pass</string>
 
     <!-- Notifications -->

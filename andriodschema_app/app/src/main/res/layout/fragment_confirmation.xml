@@ -14,6 +14,7 @@
         android:tint="@color/accent" />
 
     <TextView
+        android:id="@+id/tv_confirmation_title"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
@@ -43,6 +44,7 @@
             android:padding="16dp">
 
             <TextView
+                android:id="@+id/tv_confirmation_schedule"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:drawableStart="@android:drawable/checkbox_on_background"
@@ -51,6 +53,7 @@
                 android:textColor="@color/on_background" />
 
             <TextView
+                android:id="@+id/tv_confirmation_colleague"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -60,6 +63,7 @@
                 android:textColor="@color/on_background" />
 
             <TextView
+                android:id="@+id/tv_confirmation_manager"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"

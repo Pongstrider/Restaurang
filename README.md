@@ -1,19 +1,15 @@
-# Restaurang Antons Skafferi
+# Restaurang – Storgatan
 
-## backend/
-Java Payara Jakarta Glassfish projektet.
-Här finns ett simpelt projekt som just nu har en databaskoppling till MariaDB.
-### Databas
-Den här funkar kanske, förutsatt att ni har MariaDB installerat, men den är inte viktig och inte den faktiska databasen vi kommer nyttja.
-Vår Databasgrupp Philip och Giosman kommer skapa en användbar databas och förklara hur den ska användas
-Om ni har frågor, ta upp det med dem.
+Personalschema med Android-app, REST-API och administrationswebb.
 
-## android-app/
-Ett simpelt Hello World projekt i Android Studio
-### Är detta för servitriserna? Köksappen eller schemaappen?
-De tre grupper som ansvarar för dessa behöver prata ihop sig om det ska vara tre olika projekt, vilket är rimligt, eller samma app. 
+## Backend
 
-Fördelaktigt är att undersöka detta innan utveckling börjar.
+Backend körs som en WAR på **Payara 7** och använder **MySQL 8**. JDBC-resursen ska heta `jdbc/database`.
 
-## Webbplats
-Finns i backend
+Följ [backend/README.md](backend/README.md) för MySQL-schema, JDBC-pool och driftsättning.
+
+## Android-app
+
+Android-appen använder REST-API:t i backend. Emulatorn når den lokala Payara-instansen via `http://10.0.2.2:8080/restaurang/api/`.
+
+Se [andriodschema_app/README.md](andriodschema_app/README.md) för instruktioner.

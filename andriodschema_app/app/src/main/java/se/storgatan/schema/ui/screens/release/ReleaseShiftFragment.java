@@ -2,10 +2,12 @@ package se.storgatan.schema.ui.screens.release;
 
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.InputFilter;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ProgressBar;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -43,11 +45,14 @@ public class ReleaseShiftFragment extends Fragment {
         ProgressBar progress = view.findViewById(R.id.progress);
         ProgressBar submitProgress = view.findViewById(R.id.progress_submit);
         View content = view.findViewById(R.id.content);
+        TextView shiftDate = view.findViewById(R.id.tv_date);
         TextView shiftInfo = view.findViewById(R.id.tv_type_time);
+        TextView releaseInfo = view.findViewById(R.id.tv_release_info);
         TextView error = view.findViewById(R.id.tv_error);
         TextInputEditText reason = view.findViewById(R.id.et_reason);
+        reason.setFilters(new InputFilter[]{new InputFilter.LengthFilter(255)});
         RadioGroup targets = view.findViewById(R.id.radio_group_target);
-        View submit = view.findViewById(R.id.btn_submit);
+        Button submit = view.findViewById(R.id.btn_submit);
         View back = view.findViewById(R.id.btn_back);
 
         back.setOnClickListener(v -> Navigation.findNavController(view).navigateUp());
@@ -85,6 +90,7 @@ public class ReleaseShiftFragment extends Fragment {
             if (!state.isLoaded()) return;
 
             if (state.getShift() != null) {
+                shiftDate.setText(ShiftFormat.longDate(state.getShift().getDate()));
                 shiftInfo.setText(ShiftFormat.type(state.getShift().getType()) + " "
                         + ShiftFormat.time(state.getShift().getStart(), state.getShift().getEnd()));
             }
@@ -93,15 +99,27 @@ public class ReleaseShiftFragment extends Fragment {
                 reason.setSelection(reason.length());
             }
             bindTargetOptions(targets, state);
+            releaseInfo.setText(state.isTargetAll()
+                    ? R.string.release_info : R.string.release_info_colleague);
 
             boolean submitting = state.isSubmitting();
-            submit.setEnabled(!submitting && state.getShift() != null);
+            boolean hasTarget = state.isTargetAll() || state.getSelectedColleague() != null;
+            submit.setEnabled(!submitting && state.getShift() != null && hasTarget);
+            submit.setText(state.isTargetAll()
+                    ? R.string.release_submit_all : R.string.release_submit_colleague);
             submitProgress.setVisibility(submitting ? View.VISIBLE : View.GONE);
             error.setVisibility(state.getError() == null ? View.GONE : View.VISIBLE);
             error.setText(state.getError());
 
-            if (state.isSuccess()) {
-                Navigation.findNavController(view).navigateUp();
+            if (state.isSuccess() && viewModel.consumeSuccess()) {
+                Bundle args = new Bundle();
+                args.putString("shiftId", state.getShift().getId());
+                args.putString("mode", "release");
+                if (!state.isTargetAll() && state.getSelectedColleague() != null) {
+                    args.putString("recipientName", state.getSelectedColleague().getName());
+                }
+                Navigation.findNavController(view).navigate(
+                        R.id.action_release_to_confirmation, args);
             }
         });
     }
