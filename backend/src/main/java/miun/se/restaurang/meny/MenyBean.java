@@ -27,9 +27,6 @@ public class MenyBean implements Serializable {
     @Inject
     MenyDao menyDao;
 
-    @Inject
-    LunchMenyBean lunchMenyBean;
-
     private List<MenyRatt> savedDishes = new ArrayList<>();
     private List<MenyKategori> savedCategories = new ArrayList<>();
     private List<MenyRatt> menuDishes = new ArrayList<>();
@@ -74,6 +71,19 @@ public class MenyBean implements Serializable {
         }
     }
 
+    public void deleteSavedDish(int dishId) {
+        try {
+            if (!menyDao.deleteDinnerDish(dishId)) {
+                statusMessage = "Rätten finns i beställningshistorik och kan därför inte tas bort från registret.";
+                return;
+            }
+            reloadLists();
+            statusMessage = "Rätten har tagits bort från registret.";
+        } catch (SQLException exception) {
+            reportFailure("Kunde inte ta bort rätten från registret.", exception);
+        }
+    }
+
     public void prepareNewDish() {
         resetNewDishForm();
         statusMessage = "";
@@ -115,9 +125,6 @@ public class MenyBean implements Serializable {
             statusMessage = "Rätten har sparats och visas nu bland sparade rätter.";
             try {
                 reloadLists();
-                if (lunchMenyBean != null) {
-                    lunchMenyBean.refresh();
-                }
             } catch (SQLException exception) {
                 reportFailure("Rätten sparades, men listan kunde inte uppdateras just nu.", exception);
             }

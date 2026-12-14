@@ -331,7 +331,7 @@ button {
 }
 
 .lunch-section {
-  padding-bottom: 78px;
+  padding-bottom: 100px;
 }
 
 .lunch-section .section-title {
@@ -348,6 +348,17 @@ button {
   margin: 0 auto;
 }
 
+.lunch-day + .lunch-day {
+  margin-top: 40px;
+}
+
+.lunch-day-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
 .menu-row {
   display: grid;
   grid-template-columns: 1fr 1.12fr 24px;
@@ -360,6 +371,11 @@ button {
 .lunch-list .menu-row {
   grid-template-columns: 1fr 1fr 24px;
   text-align: center;
+}
+
+.lunch-list .dinner-row {
+  grid-template-columns: minmax(0, 1fr) 24px;
+  text-align: left;
 }
 
 .menu-day {
@@ -376,8 +392,9 @@ button {
 }
 
 .dinner-section {
-  padding-top: 2px;
+  padding-top: 22px;
   padding-bottom: 150px;
+  border-top: 1px solid var(--rule);
 }
 
 .dinner-section .section-title {
@@ -1080,7 +1097,7 @@ button {
   }
 
   .lunch-section {
-    padding-bottom: 65px;
+    padding-bottom: 82px;
   }
 
   .dinner-section {

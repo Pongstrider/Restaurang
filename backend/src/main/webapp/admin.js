@@ -80,6 +80,23 @@
     }
   };
 
+  window.openCreateLunchDishAjaxStatus = (data) => {
+    if (data.status === "success") {
+      window.lunchAjaxStatus(data);
+      document.getElementById("create-lunch-dish-dialog").showModal();
+    }
+  };
+
+  window.createLunchDishAjaxStatus = (data) => {
+    if (data.status === "success") {
+      window.lunchAjaxStatus(data);
+      const saved = document.getElementById("menu-form:lunch-dish-created-result");
+      if (saved && saved.textContent.trim() === "true") {
+        document.getElementById("create-lunch-dish-dialog").close();
+      }
+    }
+  };
+
   window.closeRecipeDialogAjaxStatus = (data) => {
     if (data.status === "success") {
       const messages = document.getElementById("menu-form:recipe-messages");
@@ -195,6 +212,8 @@
     message.textContent = "Förhandsvisning av middagsmenyn är redo.";
     status.hidden = false;
   });
+
+  document.getElementById("print-dinner").addEventListener("click", () => window.print());
 
   document.getElementById("previous-week").addEventListener("click", () => {
     week -= 1;

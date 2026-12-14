@@ -9,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InventoryBeanTest {
@@ -51,6 +52,30 @@ class InventoryBeanTest {
         assertTrue(bean.getStatusMessage().contains("större än 0 gram"));
     }
 
+    @Test
+    void deletesUnusedIngredientFromTheRegistry() {
+        StubInventoryDao dao = new StubInventoryDao();
+        InventoryBean bean = beanWith(dao);
+
+        bean.deleteIngredient(bean.getInventoryList().get(0));
+
+        assertTrue(bean.getInventoryList().isEmpty());
+        assertEquals("Ingrediensen har tagits bort från registret.", bean.getStatusMessage());
+        assertEquals(1, dao.deleteIngredientCalls);
+    }
+
+    @Test
+    void keepsIngredientThatCannotBeSafelyRemoved() {
+        StubInventoryDao dao = new StubInventoryDao();
+        dao.allowIngredientDeletion = false;
+        InventoryBean bean = beanWith(dao);
+
+        bean.deleteIngredient(bean.getInventoryList().get(0));
+
+        assertFalse(bean.getInventoryList().isEmpty());
+        assertTrue(bean.getStatusMessage().contains("används i ett recept"));
+    }
+
     private InventoryBean beanWith(StubInventoryDao dao) {
         InventoryBean bean = new InventoryBean();
         bean.inventoryDao = dao;
@@ -64,6 +89,8 @@ class InventoryBeanTest {
         private final List<UsedIngredientItem> used = new ArrayList<>();
         private int resetCalls;
         private int createPurchaseCalls;
+        private int deleteIngredientCalls;
+        private boolean allowIngredientDeletion = true;
 
         private StubInventoryDao() {
             InventoryItem inventoryItem = new InventoryItem();
@@ -110,6 +137,25 @@ class InventoryBeanTest {
         @Override
         public void createPurchase(String ingredientName, BigDecimal amount) throws SQLException {
             createPurchaseCalls++;
+        }
+
+        @Override
+        public boolean deleteIngredient(int ingredientId) {
+            deleteIngredientCalls++;
+            if (!allowIngredientDeletion) {
+                return false;
+            }
+            String name = stock.stream()
+                    .filter(item -> item.getIngredientId() == ingredientId)
+                    .map(InventoryItem::getName)
+                    .findFirst()
+                    .orElse(null);
+            stock.removeIf(item -> item.getIngredientId() == ingredientId);
+            if (name != null) {
+                purchases.removeIf(item -> item.getName().equals(name));
+                used.removeIf(item -> item.getName().equals(name));
+            }
+            return name != null;
         }
     }
 }

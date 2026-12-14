@@ -191,7 +191,7 @@ button {
 .dish-entry {
   display: grid;
   min-height: 50px;
-  grid-template-columns: minmax(0, 1fr) 34px;
+  grid-template-columns: minmax(0, 1fr) repeat(2, 36px);
   align-items: center;
   gap: 8px;
 }
@@ -246,6 +246,10 @@ button {
   border-radius: 5px;
   background: #f1eee9;
   cursor: pointer;
+}
+
+.registry-delete {
+  color: #8a352d;
 }
 
 .full-button {
@@ -439,7 +443,7 @@ button {
 .inventory-row {
   display: grid;
   min-height: 54px;
-  grid-template-columns: minmax(100px, 1fr) 40px 120px 40px;
+  grid-template-columns: minmax(100px, 1fr) 40px 40px 120px 40px;
   align-items: center;
   gap: 6px;
 }
@@ -621,7 +625,12 @@ button {
 .dish-messages {
   display: block;
   margin: 0 0 12px;
-  color: #a2382a;
+}
+
+.dish-inline-message {
+  display: block;
+  margin: 0 0 12px;
+  color: #8a352d;
 }
 
 .recipe-dialog {
@@ -754,7 +763,7 @@ button {
   }
 
   .inventory-row {
-    grid-template-columns: minmax(65px, 1fr) 34px 80px 34px;
+    grid-template-columns: minmax(65px, 1fr) 34px 34px 80px 34px;
     font-size: 14px;
   }
 
@@ -774,5 +783,72 @@ button {
   .performance-row .button {
     padding: 8px;
     font-size: 12px;
+  }
+}
+
+@media print {
+  @page {
+    margin: 18mm;
+  }
+
+  body {
+    min-width: 0;
+    background: #fff;
+    color: #000;
+  }
+
+  .admin-sidebar,
+  .admin-view:not(#view-dinner-menu),
+  #view-dinner-menu .current-menu,
+  #view-dinner-menu .menu-dishes-panel,
+  #view-dinner-menu .menu-actions,
+  #view-dinner-menu .admin-status {
+    display: none !important;
+  }
+
+  .admin-app {
+    display: block;
+    min-height: 0;
+  }
+
+  .admin-main {
+    padding: 0;
+  }
+
+  #view-dinner-menu {
+    display: block !important;
+  }
+
+  #view-dinner-menu .menu-admin-grid {
+    display: block;
+  }
+
+  #view-dinner-menu .active-menu-panel {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: #fff;
+  }
+
+  #view-dinner-menu .dish-category {
+    padding: 8px 0;
+    border: 0;
+    background: #fff;
+    break-inside: avoid;
+  }
+
+  #view-dinner-menu .dish-category-items {
+    display: block;
+  }
+
+  #view-dinner-menu .category-dish {
+    display: block;
+    min-height: 0;
+    padding: 8px 0;
+    border-bottom: 1px solid #ddd;
+  }
+
+  #view-dinner-menu .category-dish button {
+    display: none;
   }
 }

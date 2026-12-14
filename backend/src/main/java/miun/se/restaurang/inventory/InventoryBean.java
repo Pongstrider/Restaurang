@@ -48,6 +48,23 @@ public class InventoryBean implements Serializable {
         }
     }
 
+    public void deleteIngredient(InventoryItem item) {
+        if (item == null) {
+            statusMessage = "Välj en ingrediens att ta bort.";
+            return;
+        }
+        try {
+            if (!inventoryDao.deleteIngredient(item.getIngredientId())) {
+                statusMessage = "Ingrediensen används i ett recept eller i inköpshistorik och kan därför inte tas bort.";
+                return;
+            }
+            statusMessage = "Ingrediensen har tagits bort från registret.";
+            reloadLists();
+        } catch (Exception exception) {
+            reportFailure("Kunde inte ta bort ingrediensen.", exception);
+        }
+    }
+
     public void addPurchaseFromDialog() {
         if (dialogIngredientName == null || dialogIngredientName.isBlank()) {
             statusMessage = "Ange ett ingrediensnamn.";

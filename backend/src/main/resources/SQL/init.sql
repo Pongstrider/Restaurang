@@ -473,11 +473,45 @@ CREATE TABLE IF NOT EXISTS publicerad_menyval (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Lunch drafts and published selections are kept by date and separately from dinner menus.
+CREATE TABLE IF NOT EXISTS lunch_ratter (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    namn VARCHAR(100) NOT NULL,
+    pris INT NOT NULL,
+    beskrivning VARCHAR(255)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS lunch_menyval (
     lunch_datum DATE NOT NULL,
-    ratt_id INT NOT NULL,
+    lunch_ratt_id INT NOT NULL,
     publicerad TINYINT(1) NOT NULL DEFAULT 0,
-    PRIMARY KEY (lunch_datum, ratt_id, publicerad),
+    PRIMARY KEY (lunch_datum, lunch_ratt_id, publicerad),
     KEY idx_lunch_menyval_datum_publicerad (lunch_datum, publicerad),
-    CONSTRAINT fk_lunch_menyval_ratt FOREIGN KEY (ratt_id) REFERENCES meny_ratter(id)
+    CONSTRAINT fk_lunch_menyval_lunch_ratt FOREIGN KEY (lunch_ratt_id) REFERENCES lunch_ratter(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+DROP PROCEDURE IF EXISTS uppgradera_lunchmeny;
+DELIMITER //
+CREATE PROCEDURE uppgradera_lunchmeny()
+BEGIN
+    IF EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'lunch_menyval' AND COLUMN_NAME = 'ratt_id'
+    ) THEN
+        INSERT IGNORE INTO lunch_ratter (id, namn, pris, beskrivning)
+        SELECT DISTINCT r.id, r.namn, r.pris, r.beskrivning
+        FROM lunch_menyval lm
+        JOIN meny_ratter r ON r.id = lm.ratt_id
+        ORDER BY r.id;
+
+        ALTER TABLE lunch_menyval
+            DROP FOREIGN KEY fk_lunch_menyval_ratt,
+            DROP PRIMARY KEY,
+            CHANGE COLUMN ratt_id lunch_ratt_id INT NOT NULL,
+            ADD PRIMARY KEY (lunch_datum, lunch_ratt_id, publicerad),
+            ADD CONSTRAINT fk_lunch_menyval_lunch_ratt
+                FOREIGN KEY (lunch_ratt_id) REFERENCES lunch_ratter(id);
+    END IF;
+END//
+DELIMITER ;
+CALL uppgradera_lunchmeny();
+DROP PROCEDURE uppgradera_lunchmeny;

@@ -100,6 +100,48 @@ public class InventoryDao {
         }
     }
 
+    public boolean deleteIngredient(int ingredientId) throws SQLException {
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                if (hasReference(connection,
+                        "SELECT 1 FROM recept_ingredienser WHERE ingrediens_id = ? LIMIT 1", ingredientId) ||
+                        hasReference(connection, "SELECT 1 FROM `Inköpslista` " +
+                                "WHERE ingrediens_id = ? AND status = 'GENOMFORD' LIMIT 1", ingredientId)) {
+                    connection.rollback();
+                    return false;
+                }
+                deleteByIngredient(connection, "DELETE FROM `Inköpslista` WHERE ingrediens_id = ?", ingredientId);
+                deleteByIngredient(connection, "DELETE FROM `Inventory` WHERE ingrediens_id = ?", ingredientId);
+                deleteByIngredient(connection,
+                        "DELETE FROM `Använda_ingredienser` WHERE ingrediens_id = ?", ingredientId);
+                boolean deleted = deleteByIngredient(connection,
+                        "DELETE FROM `Ingrediens` WHERE ingrediens_id = ?", ingredientId) == 1;
+                connection.commit();
+                return deleted;
+            } catch (SQLException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
+        }
+    }
+
+    private boolean hasReference(Connection connection, String sql, int ingredientId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, ingredientId);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next();
+            }
+        }
+    }
+
+    private int deleteByIngredient(Connection connection, String sql, int ingredientId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, ingredientId);
+            return statement.executeUpdate();
+        }
+    }
+
     public void createPurchase(String ingredientName, BigDecimal amount) throws SQLException {
         String sql = "INSERT INTO `Inköpslista` (ingrediens_id, `mängd_gram`, status) " +
                 "VALUES (?, ?, 'PLANERAD')";

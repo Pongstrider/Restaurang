@@ -40,31 +40,37 @@
           <div class="menus">
             <nav class="menu-tabs" aria-label="Välj meny">
               <a class="menu-tab is-active" href="#lunch-menu" data-menu-tab="lunch"
-                 aria-current="true">LUNCH</a>
-              <a class="menu-tab" href="#dinner-menu" data-menu-tab="dinner">MIDDAG</a>
+                 aria-current="true">LUNCHMENY</a>
+              <a class="menu-tab" href="#dinner-menu" data-menu-tab="dinner">A LA CARTE</a>
               <span class="tab-indicator" aria-hidden="true"></span>
             </nav>
 
             <section class="menu-section lunch-section" id="lunch-menu" aria-labelledby="lunch-title">
               <h2 class="section-title" id="lunch-title">Dagens lunch</h2>
               <div class="menu-list lunch-list">
-                <ui:repeat value="#{kundMenyBean.lunchDishes}" var="dish">
-                  <div class="menu-row">
-                    <span class="menu-day"><h:outputText value="#{dish.name}" /></span>
-                    <span class="menu-description">
-                      <h:outputText value="#{dish.description}" rendered="#{not empty dish.description}" />
-                      <h:outputText value=" · #{dish.price} kr" />
-                    </span>
-                    <span class="row-mark" aria-hidden="true">−</span>
-                  </div>
+                <ui:repeat value="#{kundMenyBean.lunchDays}" var="day">
+                  <section class="lunch-day">
+                    <h3 class="lunch-day-title"><h:outputText value="#{day.name}" /></h3>
+                    <ui:repeat value="#{day.dishes}" var="dish">
+                      <div class="menu-row dinner-row">
+                        <span class="menu-description">
+                          <strong><h:outputText value="#{dish.name}" /></strong>
+                          <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                          <h:outputText value=" · #{dish.price} kr" />
+                        </span>
+                        <span class="row-mark" aria-hidden="true">−</span>
+                      </div>
+                    </ui:repeat>
+                    <h:outputText value="Ingen publicerad lunchmeny." rendered="#{empty day.dishes}" />
+                  </section>
                 </ui:repeat>
-                <h:outputText value="Ingen publicerad lunchmeny." rendered="#{empty kundMenyBean.lunchDishes and empty kundMenyBean.errorMessage}" />
+                <h:outputText value="Ingen publicerad lunchmeny." rendered="#{empty kundMenyBean.lunchDays and empty kundMenyBean.errorMessage}" />
                 <h:outputText value="#{kundMenyBean.errorMessage}" rendered="#{not empty kundMenyBean.errorMessage}" />
               </div>
             </section>
 
             <section class="menu-section dinner-section" id="dinner-menu" aria-labelledby="dinner-title">
-              <h2 class="section-title" id="dinner-title">Middagsmeny</h2>
+              <h2 class="section-title" id="dinner-title">À la carte</h2>
               <div class="menu-list dinner-list">
                 <ui:repeat value="#{kundMenyBean.dinnerCategories}" var="category">
                   <section class="dinner-category">
@@ -226,8 +232,11 @@
     </footer>
 
     <nav class="section-rail" aria-label="Sidans avsnitt">
-      <a class="rail-link is-active" href="#menu" data-rail-link="menu">
-        <span class="rail-dot" aria-hidden="true"></span><span>Meny</span>
+      <a class="rail-link is-active" href="#lunch-menu" data-rail-link="lunch-menu">
+        <span class="rail-dot" aria-hidden="true"></span><span>Lunch</span>
+      </a>
+      <a class="rail-link" href="#dinner-menu" data-rail-link="dinner-menu">
+        <span class="rail-dot" aria-hidden="true"></span><span>Middag</span>
       </a>
       <a class="rail-link" href="#entertainment" data-rail-link="entertainment">
         <span class="rail-dot" aria-hidden="true"></span><span>Underhållning</span>

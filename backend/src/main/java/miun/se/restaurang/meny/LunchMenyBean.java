@@ -24,9 +24,12 @@ public class LunchMenyBean implements Serializable {
     MenyDao menyDao;
 
     private String selectedDate;
-    private List<MenyRatt> savedDishes = new ArrayList<>();
-    private List<MenyKategori> savedCategories = new ArrayList<>();
-    private List<MenyRatt> lunchDishes = new ArrayList<>();
+    private List<LunchRatt> savedDishes = new ArrayList<>();
+    private List<LunchRatt> lunchDishes = new ArrayList<>();
+    private String newDishName;
+    private Integer newDishPrice;
+    private String newDishDescription;
+    private boolean dishCreated;
     private String statusMessage = "";
 
     @PostConstruct
@@ -45,10 +48,31 @@ public class LunchMenyBean implements Serializable {
         statusMessage = "";
     }
 
-    public void refresh() {
-        LocalDate date = parseSelectedDate();
-        if (date != null) {
-            reloadLists(date);
+    public void prepareNewDish() {
+        resetNewDishForm();
+        dishCreated = false;
+        statusMessage = "";
+    }
+
+    public void saveDish() {
+        dishCreated = false;
+        String validationMessage = validateNewDish();
+        if (validationMessage != null) {
+            statusMessage = validationMessage;
+            return;
+        }
+        try {
+            menyDao.createLunchDish(newDishName.trim(), newDishPrice,
+                    newDishDescription == null || newDishDescription.isBlank() ? null : newDishDescription.trim());
+            dishCreated = true;
+            resetNewDishForm();
+            LocalDate date = parseSelectedDate();
+            if (date != null) {
+                reloadLists(date);
+            }
+            statusMessage = "Lunchrätten har sparats och visas nu bland sparade rätter.";
+        } catch (SQLException exception) {
+            reportFailure("Lunchrätten kunde inte sparas. Kontrollera uppgifterna och försök igen.", exception);
         }
     }
 
@@ -60,10 +84,6 @@ public class LunchMenyBean implements Serializable {
         }
         if (isSelected(dishId)) {
             statusMessage = "Rätten finns redan i lunchutkastet.";
-            return;
-        }
-        if (lunchDishes.size() >= 3) {
-            statusMessage = "Lunchutkastet kan innehålla högst tre rätter.";
             return;
         }
         try {
@@ -90,6 +110,19 @@ public class LunchMenyBean implements Serializable {
         }
     }
 
+    public void deleteSavedDish(int dishId) {
+        try {
+            if (!menyDao.deleteLunchDish(dishId)) {
+                statusMessage = "Lunchrätten finns inte längre i registret.";
+                return;
+            }
+            reloadLists();
+            statusMessage = "Lunchrätten har tagits bort från registret.";
+        } catch (SQLException exception) {
+            reportFailure("Kunde inte ta bort lunchrätten från registret.", exception);
+        }
+    }
+
     public void saveDraft() {
         LocalDate date = parseSelectedDate();
         if (date == null) {
@@ -97,7 +130,7 @@ public class LunchMenyBean implements Serializable {
             return;
         }
         try {
-            menyDao.saveLunchDraft(date, lunchDishes.stream().map(MenyRatt::getId).toList());
+            menyDao.saveLunchDraft(date, lunchDishes.stream().map(LunchRatt::getId).toList());
             reloadLists(date);
             statusMessage = "Lunchutkastet har sparats.";
         } catch (SQLException exception) {
@@ -109,10 +142,6 @@ public class LunchMenyBean implements Serializable {
         LocalDate date = parseSelectedDate();
         if (date == null) {
             statusMessage = "Välj ett giltigt datum.";
-            return;
-        }
-        if (lunchDishes.size() != 3) {
-            statusMessage = "Välj exakt tre varmrätter innan lunchmenyn publiceras.";
             return;
         }
         try {
@@ -135,16 +164,40 @@ public class LunchMenyBean implements Serializable {
         this.selectedDate = selectedDate;
     }
 
-    public List<MenyRatt> getSavedDishes() {
+    public List<LunchRatt> getSavedDishes() {
         return savedDishes;
     }
 
-    public List<MenyKategori> getSavedCategories() {
-        return savedCategories;
+    public List<LunchRatt> getLunchDishes() {
+        return lunchDishes;
     }
 
-    public List<MenyRatt> getLunchDishes() {
-        return lunchDishes;
+    public String getNewDishName() {
+        return newDishName;
+    }
+
+    public void setNewDishName(String newDishName) {
+        this.newDishName = newDishName;
+    }
+
+    public Integer getNewDishPrice() {
+        return newDishPrice;
+    }
+
+    public void setNewDishPrice(Integer newDishPrice) {
+        this.newDishPrice = newDishPrice;
+    }
+
+    public String getNewDishDescription() {
+        return newDishDescription;
+    }
+
+    public void setNewDishDescription(String newDishDescription) {
+        this.newDishDescription = newDishDescription;
+    }
+
+    public boolean isDishCreated() {
+        return dishCreated;
     }
 
     public String getStatusMessage() {
@@ -160,13 +213,7 @@ public class LunchMenyBean implements Serializable {
 
     private void reloadLists(LocalDate date) {
         try {
-            savedDishes = menyDao.findSavedHotDishes();
-            savedCategories = new ArrayList<>();
-            if (!savedDishes.isEmpty()) {
-                MenyKategori hotDishes = new MenyKategori(savedDishes.get(0).getCategoryName());
-                hotDishes.getDishes().addAll(savedDishes);
-                savedCategories.add(hotDishes);
-            }
+            savedDishes = menyDao.findSavedLunchDishes();
             lunchDishes = menyDao.findLunchDishes(date, false);
         } catch (SQLException exception) {
             reportFailure("Kunde inte läsa lunchmenyn från databasen.", exception);
@@ -179,6 +226,25 @@ public class LunchMenyBean implements Serializable {
         } catch (DateTimeParseException | NullPointerException exception) {
             return null;
         }
+    }
+
+    private String validateNewDish() {
+        if (newDishName == null || newDishName.isBlank() || newDishName.trim().length() > 100) {
+            return "Ange ett rättsnamn på högst 100 tecken.";
+        }
+        if (newDishPrice == null || newDishPrice <= 0) {
+            return "Ange ett pris som är ett positivt heltal.";
+        }
+        if (newDishDescription != null && newDishDescription.length() > 255) {
+            return "Beskrivningen får vara högst 255 tecken.";
+        }
+        return null;
+    }
+
+    private void resetNewDishForm() {
+        newDishName = "";
+        newDishPrice = null;
+        newDishDescription = "";
     }
 
     private void reportFailure(String message, SQLException exception) {
