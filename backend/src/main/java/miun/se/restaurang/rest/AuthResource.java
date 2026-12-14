@@ -61,8 +61,7 @@ public class AuthResource {
                 }
 
                 String role = rs.getString("role");
-                boolean hasAdminAccess = "ADMIN".equals(role) || "MANAGER".equals(role);
-                if (adminOnly ? !hasAdminAccess : "ADMIN".equals(role)) {
+                if (adminOnly ? !"ADMIN".equals(role) : "ADMIN".equals(role)) {
                     return Response.status(Response.Status.UNAUTHORIZED)
                             .entity("{\"error\":\"Fel e-post eller lösenord\"}").build();
                 }
