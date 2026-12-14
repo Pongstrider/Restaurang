@@ -25,7 +25,6 @@ import se.antonsskafferi.koksvy.model.Course;
 import se.antonsskafferi.koksvy.model.Order;
 import se.antonsskafferi.koksvy.model.Ticket;
 import se.antonsskafferi.koksvy.model.TicketState;
-import se.antonsskafferi.koksvy.net.NetworkStatusLiveData;
 import se.antonsskafferi.koksvy.schedule.KitchenClock;
 import se.antonsskafferi.koksvy.util.Event;
 
@@ -44,10 +43,11 @@ public class KitchenViewModel extends AndroidViewModel {
     private final MutableLiveData<KitchenUiState.Tab> tab = new MutableLiveData<>(KitchenUiState.Tab.ALLA);
     private final MediatorLiveData<KitchenUiState> uiState = new MediatorLiveData<>();
     private final MediatorLiveData<Event<Order>> newOrders = new MediatorLiveData<>();
-    /** Uppkopplad = nätverk finns OCH backend svarar. Annars visas offline-bannern. */
+    /**
+     * Uppkopplad = backend svarar. Annars visas offline-bannern. Beror inte på Wi-Fi/nätverk:
+     * surfplattan kan vara ansluten via USB (adb reverse) utan Wi-Fi.
+     */
     private final MediatorLiveData<Boolean> online = new MediatorLiveData<>();
-    private Boolean networkUp;
-    private Boolean serverUp;
 
     private long lastUpdated;
     /** Finns det rader med nedkylning vars "om N min" behöver räknas om varje sekund? */
@@ -60,13 +60,9 @@ public class KitchenViewModel extends AndroidViewModel {
         this.clock = clock;
         this.lastUpdated = clock.now();
 
-        online.addSource(new NetworkStatusLiveData(application), up -> {
-            networkUp = up;
-            updateOnline();
-        });
-        online.addSource(repository.getServerConnection(), up -> {
-            serverUp = up;
-            updateOnline();
+        online.addSource(repository.getServerConnection(), serverUp -> {
+            boolean up = !Boolean.FALSE.equals(serverUp);
+            if (!Boolean.valueOf(up).equals(online.getValue())) online.setValue(up);
         });
 
         uiState.addSource(repository.getTickets(), tickets -> {
@@ -151,11 +147,6 @@ public class KitchenViewModel extends AndroidViewModel {
     }
 
     // ---------------------------------------------------------------- Intern logik
-
-    private void updateOnline() {
-        boolean up = !Boolean.FALSE.equals(networkUp) && !Boolean.FALSE.equals(serverUp);
-        if (!Boolean.valueOf(up).equals(online.getValue())) online.setValue(up);
-    }
 
     private void rebuild() {
         List<Ticket> all = valueOrEmpty(repository.getTickets());
@@ -271,7 +262,7 @@ public class KitchenViewModel extends AndroidViewModel {
         @SuppressWarnings("unchecked")
         public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
             if (modelClass.isAssignableFrom(KitchenViewModel.class)) {
-                return (T) new KitchenViewModel(application, RepositoryProvider.get(), RepositoryProvider.clock());
+                return (T) new KitchenViewModel(application, RepositoryProvider.get(application), RepositoryProvider.clock());
             }
             throw new IllegalArgumentException("Okänd ViewModel: " + modelClass.getName());
         }

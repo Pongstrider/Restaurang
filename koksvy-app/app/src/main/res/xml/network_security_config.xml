@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Backend på Payara körs med http (inte https) på datorn. 10.0.2.2 = datorn sedd från emulatorn. -->
 <network-security-config>
+    <!-- Serveradressen kan ändras i appen (t.ex. localhost via adb reverse eller datorns IP), så http tillåts överallt. -->
+    <base-config cleartextTrafficPermitted="true" />
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">10.0.2.2</domain>
     </domain-config>

@@ -1,6 +1,12 @@
 <resources>
     <string name="app_name">Köksvy</string>
 
+    <!-- Serveradress -->
+    <string name="backend_address_title">Serveradress</string>
+    <string name="backend_address_cancel">Avbryt</string>
+    <string name="backend_address_save">Spara</string>
+    <string name="backend_address_invalid">Ange en fullständig adress, t.ex. http://localhost:8080/restaurang/api/</string>
+
     <!-- Gemensamt -->
     <string name="logo_initials">AS</string>
     <string name="restaurant_name">Antons Skafferi</string>

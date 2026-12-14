@@ -66,7 +66,8 @@ public class PayaraOrderRepository implements OrderRepository {
     private static final int CONNECT_TIMEOUT_MS = 3_000;
     private static final int READ_TIMEOUT_MS = 5_000;
 
-    private final String baseUrl;
+    /** Kan bytas från huvudtråden (serveradress-dialogen) och läses på bakgrundstråden. */
+    private volatile String baseUrl;
     private final KitchenClock clock;
     private final CourseScheduler scheduler;
 
@@ -113,13 +114,22 @@ public class PayaraOrderRepository implements OrderRepository {
     };
 
     PayaraOrderRepository(String baseUrl, KitchenClock clock, ScheduleConfig config) {
-        this.baseUrl = baseUrl.endsWith("/") ? baseUrl : baseUrl + "/";
+        this.baseUrl = withTrailingSlash(baseUrl);
         this.clock = clock;
         this.scheduler = new CourseScheduler(clock, config);
 
         publish();
         main.postDelayed(tick, TICK_MS);
         io.scheduleWithFixedDelay(this::pollOnce, 0, POLL_MS, TimeUnit.MILLISECONDS);
+    }
+
+    /** Byter backend-adress. Nästa anrop går till den nya adressen. */
+    public void setBaseUrl(String baseUrl) {
+        this.baseUrl = withTrailingSlash(baseUrl);
+    }
+
+    private static String withTrailingSlash(String url) {
+        return url.endsWith("/") ? url : url + "/";
     }
 
     // ---------------------------------------------------------------- OrderRepository
