@@ -18,6 +18,9 @@ public final class RepositoryProvider {
     /** false = backend på Payara, true = gamla mock-repot med påhittade beställningar. */
     public static final boolean USE_MOCK = false;
 
+    /** Backend på Payara. 10.0.2.2 = datorn som kör emulatorn. */
+    public static final String BASE_URL = "http://10.0.2.2:8080/restaurang/api/";
+
     /** Riktig tid – den enda klockan appen använder. */
     private static final KitchenClock CLOCK = new SystemKitchenClock();
 
@@ -25,25 +28,36 @@ public final class RepositoryProvider {
     private static final ScheduleConfig CONFIG = ScheduleConfig.defaults();
 
     private static OrderRepository instance;
+    private static String currentUrl;
 
     private RepositoryProvider() {
     }
 
-    /** Backend-adressen läses från {@link BackendAddress} (sparad i appen, annars BuildConfig). */
-    public static synchronized OrderRepository get(Context context) {
+    public static synchronized OrderRepository get() {
         if (instance == null) {
             instance = USE_MOCK
                     ? new MockOrderRepository(CLOCK, CONFIG)
-                    : new PayaraOrderRepository(BackendAddress.get(context.getApplicationContext()), CLOCK, CONFIG);
+                    : new PayaraOrderRepository(currentUrl != null ? currentUrl : BASE_URL, CLOCK, CONFIG);
         }
         return instance;
     }
 
-    /** Byter backend-adress medan appen kör. Nästa hämtning går till den nya adressen. */
-    public static synchronized void setBaseUrl(String baseUrl) {
-        if (instance instanceof PayaraOrderRepository) {
-            ((PayaraOrderRepository) instance).setBaseUrl(baseUrl);
+    public static synchronized OrderRepository get(Context context) {
+        String savedUrl = BackendAddress.get(context);
+        if (instance == null || (currentUrl != null && !currentUrl.equals(savedUrl))) {
+            currentUrl = savedUrl;
+            instance = USE_MOCK
+                    ? new MockOrderRepository(CLOCK, CONFIG)
+                    : new PayaraOrderRepository(currentUrl, CLOCK, CONFIG);
         }
+        return instance;
+    }
+
+    public static synchronized void setBaseUrl(String url) {
+        currentUrl = url;
+        instance = USE_MOCK
+                ? new MockOrderRepository(CLOCK, CONFIG)
+                : new PayaraOrderRepository(url, CLOCK, CONFIG);
     }
 
     public static KitchenClock clock() {
@@ -54,3 +68,4 @@ public final class RepositoryProvider {
         return CONFIG;
     }
 }
+
