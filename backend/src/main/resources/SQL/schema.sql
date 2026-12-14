@@ -128,7 +128,7 @@ INSERT INTO employees (id, name, email, password_hash, role) VALUES
 ('e-maja',   'Maja',   'maja@storgatan.se',   'b09abb72d950da01b7c1ead0a931338ad1f16d732771579c1c9d87e7475f0736', 'SERVITOR'),
 ('e-johan',  'Johan',  'johan@storgatan.se',  'b09abb72d950da01b7c1ead0a931338ad1f16d732771579c1c9d87e7475f0736', 'SERVITOR'),
 ('e-elin',   'Elin',   'elin@storgatan.se',   'b09abb72d950da01b7c1ead0a931338ad1f16d732771579c1c9d87e7475f0736', 'SERVITOR'),
-('e-anders', 'Anders', 'anders@storgatan.se', 'b09abb72d950da01b7c1ead0a931338ad1f16d732771579c1c9d87e7475f0736', 'MANAGER');
+('e-anders', 'Anders', 'anders@storgatan.se', 'b09abb72d950da01b7c1ead0a931338ad1f16d732771579c1c9d87e7475f0736', 'ADMIN');
 
 -- Eriks pass
 INSERT INTO shifts (id, shift_date, type, start_time, end_time, employee_id, status) VALUES

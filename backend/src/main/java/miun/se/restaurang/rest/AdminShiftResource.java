@@ -270,12 +270,12 @@ public class AdminShiftResource {
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
                     return Response.status(Response.Status.FORBIDDEN)
-                            .entity("{\"error\":\"Bara restaurangansvariga har åtkomst\"}").build();
+                            .entity("{\"error\":\"Bara administratörer har åtkomst\"}").build();
                 }
                 String role = rs.getString("role");
-                if (!rs.getBoolean("active") || !("ADMIN".equals(role) || "MANAGER".equals(role))) {
+                if (!rs.getBoolean("active") || !"ADMIN".equals(role)) {
                     return Response.status(Response.Status.FORBIDDEN)
-                            .entity("{\"error\":\"Bara restaurangansvariga har åtkomst\"}").build();
+                            .entity("{\"error\":\"Bara administratörer har åtkomst\"}").build();
                 }
             }
         } catch (Exception e) {

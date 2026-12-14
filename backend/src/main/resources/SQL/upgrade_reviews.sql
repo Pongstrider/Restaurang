@@ -1,6 +1,9 @@
 -- Kör en gång mot en befintlig restaurant_db innan backendversionen driftsätts.
 USE restaurant_db;
 
+-- Anders är den förvalda administratören; inga extra personalrader skapas.
+UPDATE employees SET role = 'ADMIN' WHERE id = 'e-anders';
+
 CREATE TABLE IF NOT EXISTS performances (
     id          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     band_name   VARCHAR(150) NOT NULL,

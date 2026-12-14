@@ -163,4 +163,4 @@ Alla anställda loggar in med lösenord **storgatan** (`<förnamn>@storgatan.se`
 | e-maja | Maja | maja@storgatan.se | SERVITOR |
 | e-johan | Johan | johan@storgatan.se | SERVITOR |
 | e-elin | Elin | elin@storgatan.se | SERVITOR |
-| e-anders | Anders | anders@storgatan.se | MANAGER |
+| e-anders | Anders | anders@storgatan.se | ADMIN |

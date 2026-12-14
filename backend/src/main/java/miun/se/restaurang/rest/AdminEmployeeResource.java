@@ -182,11 +182,11 @@ public class AdminEmployeeResource {
             ps.setString(1, employeeId);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) {
-                    return error(Response.Status.FORBIDDEN, "Bara restaurangansvariga har åtkomst.");
+                    return error(Response.Status.FORBIDDEN, "Bara administratörer har åtkomst.");
                 }
                 String role = rs.getString("role");
-                if (!rs.getBoolean("active") || !("ADMIN".equals(role) || "MANAGER".equals(role))) {
-                    return error(Response.Status.FORBIDDEN, "Bara restaurangansvariga har åtkomst.");
+                if (!rs.getBoolean("active") || !"ADMIN".equals(role)) {
+                    return error(Response.Status.FORBIDDEN, "Bara administratörer har åtkomst.");
                 }
             }
         } catch (SQLException e) {
