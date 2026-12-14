@@ -107,25 +107,37 @@
         </div>
       </section>
 
+      <section class="food-review-section" id="food-reviews" aria-labelledby="food-reviews-title">
+        <div class="food-review-card" aria-live="polite">
+          <p class="food-review-kicker">GÄSTERNAS ORD</p>
+          <h2 id="food-reviews-title">Vad tyckte gästerna om maten?</h2>
+          <p class="food-review-average" id="food-review-average">Hämtar gästernas betyg …</p>
+          <div class="guest-review-list food-review-list" id="food-review-list" aria-live="polite"></div>
+        </div>
+      </section>
+
       <section class="entertainment-section" id="entertainment" aria-labelledby="entertainment-title">
-        <div class="entertainment-card" aria-live="polite">
+        <div class="entertainment-card" id="music-reviews" aria-live="polite">
           <nav class="event-navigation" aria-label="Välj uppträdande">
             <button type="button" data-event-index="0">&lt; Föregående</button>
             <button type="button" data-event-index="1" aria-current="true">Idag</button>
             <button type="button" data-event-index="2">Nästa &gt;</button>
           </nav>
           <h2 class="entertainment-title" id="entertainment-title">DAGENS LIVEBAND</h2>
-          <div class="event-image-placeholder" role="img" aria-label="Bild saknas"></div>
+          <div class="event-image-placeholder" id="event-image-placeholder" role="img" aria-label="Bild saknas"></div>
+          <img class="event-image" id="event-image" alt="" hidden="hidden" />
           <div class="event-details" id="event-details">
             <h3 class="event-name" id="event-name">Bandets namn</h3>
             <p class="event-date" id="event-date">Speltid meddelas</p>
+            <p class="event-average-rating" id="event-average-rating">Hämtar gästernas betyg …</p>
             <button class="review-link" id="show-review" type="button" hidden="hidden">
               Läs recensioner &gt;
             </button>
           </div>
           <div class="review-details" id="review-details" hidden="hidden">
-            <p class="review-rating">Gäst 1 · <span aria-label="5 av 5 stjärnor">★★★★★</span></p>
-            <p class="review-quote">Fantastisk musik och mysig atmosfär!</p>
+            <h3 class="music-review-heading" id="music-review-heading">Gästernas recensioner</h3>
+            <p class="review-rating" id="review-rating"></p>
+            <div class="guest-review-list music-review-list" id="music-review-list" aria-live="polite"></div>
             <button class="review-back" id="hide-review" type="button">&lt; Tillbaka</button>
           </div>
         </div>
