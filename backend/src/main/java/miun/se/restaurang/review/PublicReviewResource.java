@@ -348,7 +348,7 @@ public class PublicReviewResource {
 
     @GET
     @Path("images/{filename}")
-    @Produces({"image/jpeg", "image/png"})
+    @Produces({"image/jpeg", "image/png", MediaType.APPLICATION_JSON})
     public Response image(@PathParam("filename") String fileName) {
         java.nio.file.Path path = imageStore.resolve(fileName);
         if (path == null || !Files.isRegularFile(path)) {
