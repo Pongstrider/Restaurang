@@ -51,7 +51,7 @@ Starta om Payara efter detta.
 asadmin create-jdbc-connection-pool \
   --datasourceclassname com.mysql.cj.jdbc.MysqlDataSource \
   --restype javax.sql.DataSource \
-  --property "url=jdbc\:mysql\://localhost\:3306/restaurant_db:user=root:password=dittlösenord" \
+  --property "user=root:password=DITT_LÖSENORD:serverName=localhost:portNumber=3306:databaseName=restaurant_db:useSSL=false:allowPublicKeyRetrieval=true:characterEncoding=UTF-8:connectionCollation=utf8mb4_unicode_ci" \
   MySQLPool
 ```
 
