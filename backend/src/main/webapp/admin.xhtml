@@ -130,6 +130,19 @@
                 <h:outputText value="Inga rätter är valda till menyn ännu."
                               rendered="#{empty menyBean.menuDishes}" />
               </h:panelGroup>
+              <div class="menu-print-qr" id="menu-print-qr" aria-hidden="true">
+                <p class="menu-print-qr-title">Vad tyckte du? Skanna med mobilkameran och lämna ett betyg.</p>
+                <div class="menu-print-qr-grid">
+                  <figure>
+                    <img id="menu-qr-food" alt="QR-kod för att betygsätta maten" />
+                    <figcaption>Betygsätt maten</figcaption>
+                  </figure>
+                  <figure>
+                    <img id="menu-qr-music" alt="QR-kod för att betygsätta kvällens musik" />
+                    <figcaption>Betygsätt kvällens musik</figcaption>
+                  </figure>
+                </div>
+              </div>
               <div class="menu-actions">
                 <button type="button" class="button" id="preview-dinner">Förhandsvisa</button>
                 <button type="button" class="button" id="print-dinner">Skriv ut</button>
