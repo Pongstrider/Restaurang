@@ -32,16 +32,38 @@ public class ConfirmationFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         ConfirmationViewModel viewModel =
                 new ViewModelProvider(this).get(ConfirmationViewModel.class);
+        TextView title = view.findViewById(R.id.tv_confirmation_title);
         TextView shiftInfo = view.findViewById(R.id.tv_shift_info);
+        TextView schedule = view.findViewById(R.id.tv_confirmation_schedule);
+        TextView colleague = view.findViewById(R.id.tv_confirmation_colleague);
+        TextView admin = view.findViewById(R.id.tv_confirmation_manager);
         Button done = view.findViewById(R.id.btn_done);
+
+        Bundle args = getArguments();
+        boolean releaseConfirmation = args != null && "release".equals(args.getString("mode"));
+        String recipientName = args != null ? args.getString("recipientName") : null;
+        if (releaseConfirmation) {
+            title.setText(R.string.release_confirmation_title);
+            schedule.setText(R.string.release_confirmation_schedule);
+            if (recipientName == null || recipientName.isBlank()) {
+                colleague.setText(R.string.release_confirmation_all);
+            } else {
+                colleague.setText(getString(R.string.release_confirmation_colleague, recipientName));
+            }
+            admin.setText(R.string.release_confirmation_admin);
+            done.setText(R.string.release_confirmation_done);
+        }
 
         viewModel.getShift().observe(getViewLifecycleOwner(), shift -> {
             if (shift != null) {
                 shiftInfo.setText(formatShift(shift));
             }
         });
-        done.setOnClickListener(v -> Navigation.findNavController(view)
-                .popBackStack(R.id.availableShiftsFragment, false));
+        done.setOnClickListener(v -> {
+            int destination = releaseConfirmation
+                    ? R.id.shiftDetailFragment : R.id.availableShiftsFragment;
+            Navigation.findNavController(view).popBackStack(destination, false);
+        });
     }
 
     private String formatShift(Shift shift) {

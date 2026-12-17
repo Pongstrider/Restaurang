@@ -8,6 +8,7 @@ import se.storgatan.schema.data.session.SessionStore;
 import se.storgatan.schema.domain.AppException;
 import se.storgatan.schema.domain.AuthRepository;
 import se.storgatan.schema.domain.Employee;
+import se.storgatan.schema.domain.InvalidCredentialsException;
 
 public class RemoteAuthRepository implements AuthRepository {
     private final SchemaApi api;
@@ -24,6 +25,12 @@ public class RemoteAuthRepository implements AuthRepository {
             Response<LoginResponse> response = api.login(new LoginRequest(email.trim(), password)).execute();
             if (!response.isSuccessful()) throw ApiCallHelper.mapError(response.code());
             LoginResponse body = response.body();
+            if (body == null || body.getEmployee() == null) {
+                throw new InvalidCredentialsException();
+            }
+            if ("ADMIN".equalsIgnoreCase(body.getEmployee().getRole())) {
+                throw new InvalidCredentialsException();
+            }
             Employee employee = body.getEmployee().toDomain();
             session.save(body.getToken(), employee);
             return employee;

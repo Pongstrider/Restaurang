@@ -32,6 +32,17 @@ public class ShiftDetailFragment extends Fragment {
         return inflater.inflate(R.layout.fragment_shift_detail, container, false);
     }
 
+    private void openRelease(View view, ShiftDetailViewModel viewModel, boolean targetAll) {
+        ShiftDetailUiState state = viewModel.getState().getValue();
+        String id = state != null && state.getShift() != null ? state.getShift().getId() : null;
+        if (id == null) return;
+
+        Bundle args = new Bundle();
+        args.putString("shiftId", id);
+        args.putBoolean("targetAll", targetAll);
+        Navigation.findNavController(view).navigate(R.id.action_detail_to_release, args);
+    }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
@@ -53,17 +64,8 @@ public class ShiftDetailFragment extends Fragment {
         ImageButton back = view.findViewById(R.id.btn_back);
 
         back.setOnClickListener(v -> Navigation.findNavController(view).navigateUp());
-        View.OnClickListener openRelease = v -> {
-            String id = viewModel.getState().getValue() != null
-                    && viewModel.getState().getValue().getShift() != null
-                    ? viewModel.getState().getValue().getShift().getId() : null;
-            if (id == null) return;
-            Bundle args = new Bundle();
-            args.putString("shiftId", id);
-            Navigation.findNavController(view).navigate(R.id.action_detail_to_release, args);
-        };
-        release.setOnClickListener(openRelease);
-        swap.setOnClickListener(openRelease);
+        release.setOnClickListener(v -> openRelease(view, viewModel, true));
+        swap.setOnClickListener(v -> openRelease(view, viewModel, false));
         unrelease.setOnClickListener(v -> viewModel.unrelease());
 
         viewModel.getState().observe(getViewLifecycleOwner(), state -> {
