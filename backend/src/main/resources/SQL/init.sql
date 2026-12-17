@@ -225,8 +225,6 @@ ON DUPLICATE KEY UPDATE ratt_id = ratt_tillbehor.ratt_id;
 COMMIT;
 DROP TEMPORARY TABLE layout_meny;
 
-    skapad_tid TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP(6)
-) ENGINE=InnoDB;
 
 DROP PROCEDURE IF EXISTS uppgradera_servitrisbestallningar;
 DELIMITER //
