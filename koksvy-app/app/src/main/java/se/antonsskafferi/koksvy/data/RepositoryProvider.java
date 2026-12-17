@@ -20,7 +20,7 @@ public final class RepositoryProvider {
     /** false = backend på Payara, true = gamla mock-repot med påhittade beställningar. */
     public static final boolean USE_MOCK = false;
 
-    /** Backend på Payara via adb reverse (byggs in av Gradle-uppgiften setupRestaurantApiTunnel). */
+    /** Backend-API:t på Payara. Standard 10.0.2.2 (datorn sedd från emulatorn); ändras med -PrestaurantApiUrl eller i appen. */
     public static final String BASE_URL = BuildConfig.RESTAURANT_API_URL;
 
     /** Riktig tid – den enda klockan appen använder. */
