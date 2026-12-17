@@ -859,13 +859,6 @@
     });
   });
 
-  document.getElementById("preview-dinner").addEventListener("click", () => {
-    const status = document.getElementById("dinner-status");
-    const message = document.getElementById("menu-form:dinner-status-message");
-    message.textContent = "Förhandsvisning av middagsmenyn är redo.";
-    status.hidden = false;
-  });
-
   document.getElementById("print-dinner").addEventListener("click", () => {
     window.location.href = "meny-utskrift.xhtml";
   });
