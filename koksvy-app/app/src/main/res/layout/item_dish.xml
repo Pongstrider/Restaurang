@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- En rätt i lappens rutnät. LayoutParams (minsta bredd 300dp, två per rad) sätts i DishViewBinder. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_dish"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/text_quantity"
+            style="@style/Text.ExtraBold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="@dimen/qty_min_width"
+            android:textColor="@color/brand"
+            android:textSize="22sp"
+            tools:text="2 st" />
+
+        <TextView
+            android:id="@+id/text_dish_name"
+            style="@style/Text.ExtraBold"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:textColor="@color/ticket_title"
+            android:textSize="22sp"
+            tools:text="Oxfilé med rödvinssås" />
+    </LinearLayout>
+
+    <!-- Önskemål/allergier, indrag 60dp -->
+    <LinearLayout
+        android:id="@+id/details_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/dish_indent"
+        android:layout_marginTop="12dp"
+        android:orientation="vertical" />
+</LinearLayout>

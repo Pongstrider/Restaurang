@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="Theme.Koksvy" parent="Theme.MaterialComponents.Light.NoActionBar">
+        <item name="colorPrimary">@color/brand</item>
+        <item name="colorPrimaryVariant">@color/brand_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorSecondary">@color/brand</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorAccent">@color/brand</item>
+        <!-- Endast android:fontFamily här; app:fontFamily i temat skulle skriva över stilarnas vikter -->
+        <item name="android:fontFamily">@font/dm_sans_regular</item>
+        <item name="android:windowBackground">@color/kitchen_bg</item>
+        <item name="android:statusBarColor">@color/kitchen_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/kitchen_bg</item>
+    </style>
+
+    <!-- Textstilar -->
+    <style name="Text" parent="">
+        <item name="android:fontFamily">@font/dm_sans_regular</item><item name="fontFamily">@font/dm_sans_regular</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="Text.Medium"><item name="android:fontFamily">@font/dm_sans_medium</item><item name="fontFamily">@font/dm_sans_medium</item></style>
+    <style name="Text.SemiBold"><item name="android:fontFamily">@font/dm_sans_semibold</item><item name="fontFamily">@font/dm_sans_semibold</item></style>
+    <style name="Text.Bold"><item name="android:fontFamily">@font/dm_sans_bold</item><item name="fontFamily">@font/dm_sans_bold</item></style>
+    <style name="Text.ExtraBold"><item name="android:fontFamily">@font/dm_sans_extrabold</item><item name="fontFamily">@font/dm_sans_extrabold</item></style>
+    <style name="Text.Serif"><item name="android:fontFamily">@font/playfair_display_bold</item><item name="fontFamily">@font/playfair_display_bold</item></style>
+</resources>
