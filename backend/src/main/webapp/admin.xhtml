@@ -277,7 +277,7 @@
                              onclick="document.getElementById('create-dish-dialog').close(); return false;" />
             <h:commandButton id="save-dish" value="Bekräfta" styleClass="button button-primary"
                              action="#{menyBean.saveDish}">
-              <f:ajax execute="@form"
+              <f:ajax execute="@this create-dish-fields"
                       render=":menu-form:saved-dishes :menu-form:dish-categories :menu-form:dinner-status-message :menu-form:lunch-saved-dishes :menu-form:lunch-dishes :menu-form:lunch-status-message :menu-form:dish-messages :menu-form:dish-created-result :menu-form:create-dish-fields :menu-form:recipe-rows"
                       onevent="createDishAjaxStatus" />
             </h:commandButton>

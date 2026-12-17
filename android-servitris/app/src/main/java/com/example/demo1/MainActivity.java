@@ -57,6 +57,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout stepDryck, stepForratt, stepVarmratt, stepEfterratt;
     private TextView txtStatusDryck, txtStatusForratt, txtStatusVarmratt, txtStatusEfterratt;
     private TextView txtStepDryck, txtStepForratt, txtStepVarmratt, txtStepEfterratt;
+    private TextView txtNumberDryck, txtNumberForratt, txtNumberVarmratt, txtNumberEfterratt;
     private TextView txtCategoryTitle;
     private LinearLayout layoutMenuItems;
     private ProgressBar progressMenu;
@@ -269,6 +270,10 @@ public class MainActivity extends AppCompatActivity {
         txtStepForratt = findViewById(R.id.txtStepForratt);
         txtStepVarmratt = findViewById(R.id.txtStepVarmratt);
         txtStepEfterratt = findViewById(R.id.txtStepEfterratt);
+        txtNumberDryck = findViewById(R.id.txtNumberDryck);
+        txtNumberForratt = findViewById(R.id.txtNumberForratt);
+        txtNumberVarmratt = findViewById(R.id.txtNumberVarmratt);
+        txtNumberEfterratt = findViewById(R.id.txtNumberEfterratt);
 
         txtCategoryTitle = findViewById(R.id.txtCategoryTitle);
         layoutMenuItems = findViewById(R.id.layoutMenuItems);
@@ -781,15 +786,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateCategoryCards() {
-        updateCategoryCard("Dryck", stepDryck, txtStatusDryck, txtStepDryck);
-        updateCategoryCard("Förrätt", stepForratt, txtStatusForratt, txtStepForratt);
-        updateCategoryCard("Varmrätt", stepVarmratt, txtStatusVarmratt, txtStepVarmratt);
-        updateCategoryCard("Efterrätt", stepEfterratt, txtStatusEfterratt, txtStepEfterratt);
+        updateCategoryCard("Dryck", stepDryck, txtStatusDryck, txtStepDryck, txtNumberDryck);
+        updateCategoryCard("Förrätt", stepForratt, txtStatusForratt, txtStepForratt, txtNumberForratt);
+        updateCategoryCard("Varmrätt", stepVarmratt, txtStatusVarmratt, txtStepVarmratt, txtNumberVarmratt);
+        updateCategoryCard("Efterrätt", stepEfterratt, txtStatusEfterratt, txtStepEfterratt, txtNumberEfterratt);
     }
 
-    private void updateCategoryCard(String category, LinearLayout card, TextView statusView, TextView titleView) {
+    private void updateCategoryCard(String category, LinearLayout card, TextView statusView, TextView titleView, TextView numberView) {
         boolean isSelected = category.equals(currentCategory);
-        resetStepCard(card, statusView, titleView, isSelected);
+        resetStepCard(card, statusView, titleView, numberView, isSelected);
         int quantity = categoryQuantity(category);
         if (quantity > 0) {
             statusView.setText(quantity + (quantity == 1 ? " vara" : " varor"));
@@ -808,17 +813,19 @@ public class MainActivity extends AppCompatActivity {
         return quantity;
     }
 
-    private void resetStepCard(LinearLayout card, TextView statusView, TextView titleView, boolean isSelected) {
+    private void resetStepCard(LinearLayout card, TextView statusView, TextView titleView, TextView numberView, boolean isSelected) {
         if (isSelected) {
             card.setBackgroundResource(R.drawable.bg_step_card_selected);
             statusView.setText("Pågår");
             statusView.setTextColor(Color.parseColor("#CCFFFFFF"));
             titleView.setTextColor(Color.WHITE);
+            numberView.setTextColor(Color.parseColor("#CCFFFFFF"));
         } else {
             card.setBackgroundResource(R.drawable.bg_step_card_unselected);
             statusView.setText("Nästa steg");
             statusView.setTextColor(Color.parseColor("#757575"));
             titleView.setTextColor(Color.parseColor("#1D2421"));
+            numberView.setTextColor(Color.parseColor("#757575"));
         }
     }
 
@@ -927,11 +934,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showCustomizeDialog(MenuDish dish) {
-        if (dish.getTemperatures().isEmpty() && dish.getSides().isEmpty()) {
-            addToCart(dish, null, null, "");
-            return;
-        }
-
         LinearLayout container = createDialogCard();
 
         TextView title = createDialogTitle("Anpassa: " + dish.getName());
@@ -1255,6 +1257,235 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showPaymentDialog() {
+        if (activeTable == null) return;
+
+        TableInfoModel table = activeTable;
+        List<CartItem> billItems = new ArrayList<>(table.getSentOrders());
+        boolean hasUnsentItems = !table.getCartItems().isEmpty();
+        if (billItems.isEmpty() && !hasUnsentItems) {
+            Toast.makeText(this, "Notan är tom", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        long total = 0;
+        List<Integer> remaining = new ArrayList<>();
+        List<Integer> selected = new ArrayList<>();
+        for (CartItem item : billItems) {
+            total += (long) item.getPrice() * item.getQuantity();
+            remaining.add(item.getQuantity());
+            selected.add(0);
+        }
+        final long billTotal = total;
+
+        LinearLayout container = createDialogCard();
+        container.addView(createDialogTitle("Betala · " + table.getName()));
+        String guest = table.getBookingName() != null ? table.getBookingName() : "Gäst";
+        container.addView(createDialogSubtitle(guest + " · hela notan"));
+
+        TextView totalView = new TextView(this);
+        totalView.setText("Hela notan: " + billTotal + " kr");
+        totalView.setTextSize(18);
+        totalView.setTypeface(null, Typeface.BOLD);
+        totalView.setTextColor(Color.parseColor("#1D2421"));
+        container.addView(totalView);
+
+        TextView personLabel = createDialogSubtitle("Person 1: markera varorna som personen betalar");
+        container.addView(personLabel);
+
+        android.widget.ScrollView billScroll = new android.widget.ScrollView(this);
+        billScroll.setFillViewport(false);
+        billScroll.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(240)));
+        LinearLayout billList = new LinearLayout(this);
+        billList.setOrientation(LinearLayout.VERTICAL);
+        billScroll.addView(billList);
+        container.addView(billScroll);
+
+        TextView selectionTotal = new TextView(this);
+        selectionTotal.setTextSize(16);
+        selectionTotal.setTypeface(null, Typeface.BOLD);
+        selectionTotal.setTextColor(Color.parseColor("#2F4F3E"));
+        selectionTotal.setPadding(0, dpToPx(8), 0, dpToPx(8));
+        container.addView(selectionTotal);
+
+        TextView progress = createDialogSubtitle("");
+        container.addView(progress);
+
+        TextView btnPaySelected = createDialogButton("Betala valda varor", true);
+        TextView btnFinish = createDialogButton("Alla varor betalda · avsluta besöket", true);
+        TextView btnClose = createDialogCancelButton("Stäng");
+        container.addView(btnPaySelected);
+        container.addView(btnFinish);
+        container.addView(btnClose);
+
+        final int[] payerNumber = {1};
+        Runnable[] render = new Runnable[1];
+        Runnable update = () -> {
+            boolean allPaid = true;
+            int unitsLeft = 0;
+            long amountLeft = 0;
+            long selectedAmount = 0;
+            int selectedUnits = 0;
+            for (int i = 0; i < billItems.size(); i++) {
+                CartItem item = billItems.get(i);
+                int left = remaining.get(i);
+                int picked = selected.get(i);
+                if (left > 0) allPaid = false;
+                unitsLeft += left;
+                amountLeft += (long) left * item.getPrice();
+                selectedUnits += picked;
+                selectedAmount += (long) picked * item.getPrice();
+            }
+            selectionTotal.setText("Valda varor: " + selectedUnits + " st · " + selectedAmount + " kr");
+            progress.setText(allPaid
+                    ? "Hela notan är betald."
+                    : "Kvar på notan: " + unitsLeft + " varor · " + amountLeft + " kr");
+            personLabel.setText(allPaid
+                    ? "Alla varor är betalda"
+                    : "Person " + payerNumber[0] + ": markera varorna som personen betalar");
+            boolean canPay = selectedUnits > 0 && !allPaid;
+            btnPaySelected.setEnabled(canPay);
+            btnPaySelected.setAlpha(canPay ? 1f : 0.5f);
+            boolean canFinish = allPaid && !hasUnsentItems;
+            btnFinish.setEnabled(canFinish);
+            btnFinish.setAlpha(canFinish ? 1f : 0.5f);
+        };
+        render[0] = () -> {
+            billList.removeAllViews();
+            for (int i = 0; i < billItems.size(); i++) {
+                final int index = i;
+                CartItem item = billItems.get(i);
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(dpToPx(8), dpToPx(6), dpToPx(8), dpToPx(6));
+                row.setBackgroundResource(R.drawable.bg_item_border);
+                LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                rowParams.bottomMargin = dpToPx(5);
+                row.setLayoutParams(rowParams);
+
+                android.widget.CheckBox checkBox = new android.widget.CheckBox(this);
+                int left = remaining.get(i);
+                int picked = selected.get(i);
+                String state = left == 0 ? " · betald" : " · kvar " + left;
+                checkBox.setText(item.getTitle() + " · " + item.getPrice() + " kr/st" + state);
+                checkBox.setTextSize(14);
+                checkBox.setTypeface(null, Typeface.BOLD);
+                checkBox.setTextColor(Color.parseColor("#1D2421"));
+                checkBox.setChecked(left > 0 && picked == left);
+                checkBox.setEnabled(left > 0);
+                checkBox.setOnCheckedChangeListener((button, checked) -> {
+                    selected.set(index, checked ? remaining.get(index) : 0);
+                    render[0].run();
+                });
+                row.addView(checkBox);
+
+                StringBuilder details = new StringBuilder(item.getCategory())
+                        .append(" · ").append(picked).append(" valda av ").append(item.getQuantity());
+                for (Map.Entry<String, String> option : item.getOptions().entrySet()) {
+                    details.append(" · ").append(option.getValue());
+                }
+                if (!item.getComment().isEmpty()) details.append(" · Obs: ").append(item.getComment());
+                TextView detail = new TextView(this);
+                detail.setText(details.toString());
+                detail.setTextSize(12);
+                detail.setTextColor(Color.parseColor("#757575"));
+                row.addView(detail);
+
+                LinearLayout controls = new LinearLayout(this);
+                controls.setOrientation(LinearLayout.HORIZONTAL);
+                controls.setGravity(Gravity.CENTER_VERTICAL);
+                TextView minus = createSplitControlButton("−");
+                TextView quantity = new TextView(this);
+                quantity.setText(String.valueOf(picked));
+                quantity.setGravity(Gravity.CENTER);
+                quantity.setTypeface(null, Typeface.BOLD);
+                quantity.setTextColor(Color.parseColor("#1D2421"));
+                quantity.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(44), dpToPx(40)));
+                TextView plus = createSplitControlButton("+");
+                minus.setEnabled(picked > 0);
+                plus.setEnabled(picked < left);
+                minus.setAlpha(minus.isEnabled() ? 1f : 0.4f);
+                plus.setAlpha(plus.isEnabled() ? 1f : 0.4f);
+                minus.setOnClickListener(v -> {
+                    selected.set(index, Math.max(0, selected.get(index) - 1));
+                    render[0].run();
+                });
+                plus.setOnClickListener(v -> {
+                    selected.set(index, Math.min(remaining.get(index), selected.get(index) + 1));
+                    render[0].run();
+                });
+                controls.addView(minus);
+                controls.addView(quantity);
+                controls.addView(plus);
+                row.addView(controls);
+                billList.addView(row);
+            }
+            if (billItems.isEmpty()) {
+                billList.addView(createDialogSubtitle("Inga skickade varor finns på notan ännu."));
+            }
+            update.run();
+        };
+        render[0].run();
+
+        if (hasUnsentItems) {
+            container.addView(createDialogSubtitle(
+                    "Varukorgen har oskickade varor. Skicka dem till köket innan besöket kan avslutas."));
+        }
+
+        android.app.Dialog dialog = createCustomDialog(container);
+        btnPaySelected.setOnClickListener(v -> {
+            boolean paidSomething = false;
+            for (int i = 0; i < billItems.size(); i++) {
+                int count = selected.get(i);
+                if (count > 0) {
+                    remaining.set(i, remaining.get(i) - count);
+                    selected.set(i, 0);
+                    paidSomething = true;
+                }
+            }
+            if (!paidSomething) return;
+            payerNumber[0]++;
+            render[0].run();
+        });
+        btnFinish.setOnClickListener(v -> {
+            boolean allPaid = true;
+            for (int count : remaining) if (count > 0) allPaid = false;
+            if (!allPaid || hasUnsentItems) return;
+            btnFinish.setEnabled(false);
+            ioExecutor.execute(() -> {
+                try {
+                    com.example.demo1.data.Visit visit = orderRepository.activeVisit(table.getId());
+                    if (visit == null) throw new IllegalStateException("Det finns inget aktivt besök för bordet.");
+                    orderRepository.close(visit.getId());
+                    mainHandler.post(() -> {
+                        dialog.dismiss();
+                        table.setStatus(TableStatus.Ledig);
+                        table.setStatusText("LEDIGT");
+                        table.setBookingName(null);
+                        table.getSentOrders().clear();
+                        table.getCartItems().clear();
+                        showBordsOversikt();
+                        refreshTables();
+                        Toast.makeText(this, "Besöket avslutat.", Toast.LENGTH_SHORT).show();
+                    });
+                } catch (Exception e) {
+                    Log.e(TAG, "Kunde inte avsluta besöket i Payara", e);
+                    mainHandler.post(() -> {
+                        btnFinish.setEnabled(true);
+                        String message = e instanceof com.example.demo1.data.HttpStatusException
+                                ? ((com.example.demo1.data.HttpStatusException) e).getServerMessage()
+                                : e.getMessage();
+                        Toast.makeText(this, "Kunde inte avsluta besöket: " + message, Toast.LENGTH_LONG).show();
+                    });
+                }
+            });
+        });
+        btnClose.setOnClickListener(v -> dialog.dismiss());
+        dialog.show();
+    }
+
+    private void showPaymentDialogLegacy() {
         if (activeTable == null) return;
 
         TableInfoModel table = activeTable;
