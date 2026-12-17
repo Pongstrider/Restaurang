@@ -130,10 +130,6 @@
       email.setAttribute("role", "cell");
       email.textContent = employee.email || "";
 
-      const role = document.createElement("span");
-      role.setAttribute("role", "cell");
-      role.textContent = employee.role === "MANAGER" ? "Manager" : "Servitör";
-
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "button";
@@ -157,7 +153,7 @@
         }
       });
 
-      row.append(name, email, role, remove);
+      row.append(name, email, remove);
       return row;
     });
     list.replaceChildren(...rows);

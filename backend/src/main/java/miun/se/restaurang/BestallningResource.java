@@ -34,6 +34,7 @@ public class BestallningResource {
     @Path("bord")
     public JsonArray tables() {
         return read(connection -> {
+            var readyFood = readyFoodByVisit(connection);
             var result = Json.createArrayBuilder();
             try (var statement = connection.prepareStatement("""
                     SELECT b.nr, b.platser, v.* FROM bord b
@@ -42,13 +43,57 @@ public class BestallningResource {
                 while (rows.next()) {
                     var table = Json.createObjectBuilder().add("bordNr", rows.getInt("nr"))
                             .add("platser", rows.getInt("platser"));
-                    if (rows.getInt("id") == 0) table.addNull("besok");
-                    else table.add("besok", visit(rows));
-                    result.add(table);
+                    var ready = Json.createArrayBuilder();
+                    if (rows.getInt("id") == 0) {
+                        table.addNull("besok");
+                    } else {
+                        table.add("besok", visit(rows));
+                        readyFood.getOrDefault(rows.getInt("id"), List.of()).forEach(ready::add);
+                    }
+                    // Rätter som köket har tryckt klar men som servitrisen inte har hämtat än.
+                    result.add(table.add("klarMat", ready));
                 }
             }
             return result.build();
         });
+    }
+
+    /** Servitrisen har hämtat maten: bordet slutar visa "Needs attention". */
+    @POST
+    @Path("besok/{besokId}/hamtat")
+    public Response pickedUp(@PathParam("besokId") int visitId) {
+        return transaction(connection -> {
+            requireVisit(connection, visitId, true);
+            try (var statement = connection.prepareStatement("""
+                    UPDATE kokslappar t JOIN bestallningar o ON o.id=t.bestallning_id
+                    SET t.hamtad_tid=CURRENT_TIMESTAMP(6)
+                    WHERE o.besok_id=? AND t.status='KLAR' AND t.hamtad_tid IS NULL
+                    """)) {
+                statement.setInt(1, visitId);
+                statement.executeUpdate();
+            }
+            return Response.noContent().build();
+        });
+    }
+
+    private static java.util.Map<Integer, List<String>> readyFoodByVisit(Connection connection) throws SQLException {
+        var result = new java.util.HashMap<Integer, List<String>>();
+        try (var statement = connection.prepareStatement("""
+                SELECT v.id AS besok_id, r.antal, r.namn
+                FROM bordsbesok v JOIN bestallningar o ON o.besok_id=v.id
+                JOIN kokslappar t ON t.bestallning_id=o.id
+                JOIN bestallningsrader r ON r.bestallning_id=o.id AND t.rattgang =
+                    CASE r.kategori WHEN 'Förrätt' THEN 'FORRATT'
+                        WHEN 'Varmrätt' THEN 'HUVUDRATT' WHEN 'Efterrätt' THEN 'EFTERRATT' END
+                WHERE v.aktivt_bord IS NOT NULL AND t.status='KLAR' AND t.hamtad_tid IS NULL
+                ORDER BY t.klar_tid, r.id
+                """); var rows = statement.executeQuery()) {
+            while (rows.next()) {
+                result.computeIfAbsent(rows.getInt("besok_id"), id -> new ArrayList<>())
+                        .add(rows.getInt("antal") + " × " + rows.getString("namn"));
+            }
+        }
+        return result;
     }
 
     @GET
@@ -232,8 +277,42 @@ public class BestallningResource {
                     }
                 }
             }
+            deductInventoryIfOrderDone(connection, ticketId);
             return Response.noContent().build();
         });
+    }
+
+    /**
+     * När alla lappar i en beställning är klara markeras beställningen GENOMFORD. Databasens
+     * trigger drar då av receptens ingredienser från inventariet. Klar-tryckningen är redan sparad,
+     * så om lagret inte räcker eller en rätt saknar recept loggas det bara – köket ska aldrig stoppas.
+     */
+    private static void deductInventoryIfOrderDone(Connection connection, String ticketId) {
+        try {
+            int orderId;
+            try (var statement = connection.prepareStatement("""
+                    SELECT t.bestallning_id,
+                           (SELECT COUNT(*) FROM kokslappar k
+                            WHERE k.bestallning_id=t.bestallning_id AND k.status <> 'KLAR') AS kvar
+                    FROM kokslappar t WHERE t.id=?
+                    """)) {
+                statement.setString(1, ticketId);
+                try (var rows = statement.executeQuery()) {
+                    if (!rows.next() || rows.getInt("kvar") > 0) return;
+                    orderId = rows.getInt("bestallning_id");
+                }
+            }
+            try (var statement = connection.prepareStatement(
+                    "UPDATE bestallningar SET status='GENOMFORD' WHERE id=? AND status <> 'GENOMFORD'")) {
+                statement.setInt(1, orderId);
+                if (statement.executeUpdate() > 0) {
+                    LOG.info(() -> "Inventariet har dragits av för beställning " + orderId);
+                }
+            }
+        } catch (SQLException failure) {
+            LOG.log(Level.WARNING, "Inventariet kunde inte dras av för kökslapp " + ticketId
+                    + ": " + failure.getMessage());
+        }
     }
 
     private static void requireTable(Connection connection, int table, boolean lock) throws SQLException {

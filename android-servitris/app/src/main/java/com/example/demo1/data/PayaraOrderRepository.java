@@ -20,9 +20,39 @@ public class PayaraOrderRepository {
             JSONObject row = array.getJSONObject(i);
             JSONObject visitJson = row.optJSONObject("besok");
             Visit visit = visitJson != null ? toVisit(visitJson) : null;
-            list.add(new DiningTable(row.getInt("bordNr"), row.getInt("platser"), visit));
+            List<String> readyFood = new ArrayList<>();
+            JSONArray ready = row.optJSONArray("klarMat");
+            if (ready != null) {
+                for (int r = 0; r < ready.length(); r++) readyFood.add(ready.getString(r));
+            }
+            list.add(new DiningTable(row.getInt("bordNr"), row.getInt("platser"), visit, readyFood));
         }
         return list;
+    }
+
+    /** Servitrisen har hämtat den klara maten i köket. */
+    public void pickedUp(int visit) throws Exception {
+        http.post("besok/" + visit + "/hamtat", "{}");
+    }
+
+    /** Dagens bokningar från kundsidan. */
+    public List<com.example.demo1.BookingItemData> bookings() throws Exception {
+        JSONArray array = new JSONArray(http.get("bokningar"));
+        List<com.example.demo1.BookingItemData> list = new ArrayList<>();
+        for (int i = 0; i < array.length(); i++) {
+            JSONObject row = array.getJSONObject(i);
+            int guests = row.getInt("antal");
+            Integer table = row.isNull("bordNr") ? null : row.getInt("bordNr");
+            list.add(new com.example.demo1.BookingItemData(row.getInt("id"), row.getString("namn"),
+                    row.getString("tid") + " · " + guests + (guests == 1 ? " gäst" : " gäster"), guests, table));
+        }
+        return list;
+    }
+
+    /** Markerar bokningen som placerad vid bordet och kopplar den till bordsbesöket. */
+    public void placeBooking(int booking, int table, int visit) throws Exception {
+        JSONObject payload = new JSONObject().put("bordNr", table).put("besokId", visit);
+        http.post("bokningar/" + booking + "/placera", payload.toString());
     }
 
     public Visit activeVisit(int table) throws Exception {

@@ -17,6 +17,8 @@ public class TableInfoModel {
     private boolean foodSent;
     private String attentionMessage;
     private String currentCategory;
+    /** Bordsbesökets id på servern, 0 om bordet är ledigt. */
+    private int visitId;
 
     public TableInfoModel(int id, String name, String seats, String statusText, TableStatus status, int guestCount, String bookingName, List<CartItem> cartItems, List<CartItem> sentOrders, boolean drinksSent, boolean foodSent, String attentionMessage, String currentCategory) {
         this.id = id;
@@ -56,6 +58,8 @@ public class TableInfoModel {
     public void setFoodSent(boolean foodSent) { this.foodSent = foodSent; }
     public String getAttentionMessage() { return attentionMessage; }
     public void setAttentionMessage(String attentionMessage) { this.attentionMessage = attentionMessage; }
+    public int getVisitId() { return visitId; }
+    public void setVisitId(int visitId) { this.visitId = visitId; }
     public String getCurrentCategory() { return currentCategory; }
     public void setCurrentCategory(String currentCategory) { this.currentCategory = currentCategory; }
 }

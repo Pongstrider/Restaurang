@@ -54,7 +54,8 @@ public class AuthFilter implements ContainerRequestFilter {
     private boolean isPublicPath(String path) {
         String p = path.startsWith("/") ? path.substring(1) : path;
         return matches(p, "meny") || matches(p, "public")
-                || matches(p, "bord") || matches(p, "besok") || matches(p, "tickets");
+                || matches(p, "bord") || matches(p, "besok") || matches(p, "tickets")
+                || matches(p, "bokningar");
     }
 
     private static boolean matches(String path, String root) {

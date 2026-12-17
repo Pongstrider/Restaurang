@@ -1908,3 +1908,42 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Bokning: kalender med månadsbyte och namnfält */
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 18px;
+}
+
+.calendar-header .calendar-month {
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.calendar-nav {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: #80603a;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.calendar-nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.booking-name-label {
+  margin-bottom: 14px;
+}
+
+.booking-result.is-error {
+  color: #9b2c2c;
+}

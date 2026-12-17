@@ -551,7 +551,7 @@ button {
 .staff-row {
   display: grid;
   min-height: 62px;
-  grid-template-columns: minmax(110px, 1fr) minmax(160px, 1.4fr) minmax(90px, 0.7fr) 92px;
+  grid-template-columns: minmax(110px, 1fr) minmax(160px, 1.6fr) 92px;
   align-items: center;
   gap: 12px;
   padding: 8px 0;

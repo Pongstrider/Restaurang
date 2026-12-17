@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#cdb18d" />
     <title>Antons Skafferi — Restaurang</title>
-    <link rel="stylesheet" href="styles.css?v=5" />
+    <link rel="stylesheet" href="styles.css?v=6" />
   </h:head>
   <h:body>
     <header class="site-header">
@@ -46,7 +46,7 @@
             </nav>
 
             <section class="menu-section lunch-section" id="lunch-menu" aria-labelledby="lunch-title">
-              <h2 class="section-title" id="lunch-title">Dagens lunch</h2>
+              <h2 class="section-title" id="lunch-title">Veckans lunch</h2>
               <div class="menu-list lunch-list">
                 <ui:repeat value="#{kundMenyBean.lunchDays}" var="day">
                   <section class="lunch-day">
@@ -151,50 +151,21 @@
           </div>
 
           <div class="booking-step" data-booking-step="2" hidden="hidden">
-            <h3 class="calendar-month">December 2026</h3>
-            <div class="calendar" role="group" aria-label="Välj datum i december 2026">
+            <div class="calendar-header">
+              <button type="button" class="calendar-nav" id="calendar-prev" aria-label="Föregående månad">&lt;</button>
+              <h3 class="calendar-month" id="calendar-month" aria-live="polite"></h3>
+              <button type="button" class="calendar-nav" id="calendar-next" aria-label="Nästa månad">&gt;</button>
+            </div>
+            <div class="calendar" role="group" aria-labelledby="calendar-month">
               <div class="calendar-weekdays" aria-hidden="true">
                 <span>Mån</span><span>Tis</span><span>Ons</span><span>Tor</span>
                 <span>Fre</span><span>Lör</span><span>Sön</span>
               </div>
-              <div class="calendar-days">
-                <span class="calendar-empty"></span>
-                <button type="button" data-date="2026-12-01">1</button>
-                <button type="button" data-date="2026-12-02">2</button>
-                <button type="button" class="is-full" disabled="disabled" aria-label="3 december, fullbokat">3</button>
-                <button type="button" data-date="2026-12-04">4</button>
-                <button type="button" class="is-full" disabled="disabled" aria-label="5 december, fullbokat">5</button>
-                <button type="button" data-date="2026-12-06">6</button>
-                <button type="button" data-date="2026-12-07">7</button>
-                <button type="button" data-date="2026-12-08">8</button>
-                <button type="button" data-date="2026-12-09">9</button>
-                <button type="button" data-date="2026-12-10">10</button>
-                <button type="button" data-date="2026-12-11">11</button>
-                <button type="button" class="is-full" disabled="disabled" aria-label="12 december, fullbokat">12</button>
-                <button type="button" class="is-full" disabled="disabled" aria-label="13 december, fullbokat">13</button>
-                <button type="button" data-date="2026-12-14">14</button>
-                <button type="button" data-date="2026-12-15">15</button>
-                <button type="button" data-date="2026-12-16">16</button>
-                <button type="button" data-date="2026-12-17">17</button>
-                <button type="button" data-date="2026-12-18">18</button>
-                <button type="button" class="is-full" disabled="disabled" aria-label="19 december, fullbokat">19</button>
-                <button type="button" data-date="2026-12-20">20</button>
-                <button type="button" data-date="2026-12-21">21</button>
-                <button type="button" data-date="2026-12-22">22</button>
-                <button type="button" data-date="2026-12-23">23</button>
-                <button type="button" class="is-full" disabled="disabled" aria-label="24 december, fullbokat">24</button>
-                <button type="button" class="is-full" disabled="disabled" aria-label="25 december, fullbokat">25</button>
-                <button type="button" class="is-full" disabled="disabled" aria-label="26 december, fullbokat">26</button>
-                <button type="button" data-date="2026-12-27">27</button>
-                <button type="button" data-date="2026-12-28">28</button>
-                <button type="button" data-date="2026-12-29">29</button>
-                <button type="button" data-date="2026-12-30">30</button>
-                <button type="button" data-date="2026-12-31">31</button>
-              </div>
+              <div class="calendar-days" id="calendar-days"></div>
             </div>
             <div class="calendar-legend" aria-label="Kalenderförklaring">
               <span><i class="legend-available"></i>Vit: Tillgänglig</span>
-              <span><i class="legend-full"></i>Grå: Fullbokad</span>
+              <span><i class="legend-full"></i>Grå: Ej bokningsbar</span>
               <span><i class="legend-selected"></i>Färgad: Vald</span>
             </div>
             <div class="time-picker" id="time-picker" hidden="hidden">
@@ -216,6 +187,11 @@
           <div class="booking-step" data-booking-step="3" hidden="hidden">
             <h3>Dina kontaktuppgifter</h3>
             <p class="booking-summary" id="booking-summary"></p>
+            <label class="contact-input-label booking-name-label" for="booking-name">
+              <span>Ditt namn</span>
+              <input id="booking-name" type="text" autocomplete="name" placeholder="Ditt namn"
+                     maxlength="100" required="required" />
+            </label>
             <div class="contact-methods" role="group" aria-label="Välj kontaktmetod">
               <button type="button" data-contact-method="email" aria-pressed="true">Mejladress</button>
               <button type="button" data-contact-method="phone" aria-pressed="false">Telefonnummer</button>
@@ -225,9 +201,7 @@
               <input id="contact-input" type="email" autocomplete="email" placeholder="Din mejladress" required="required" />
             </label>
             <p class="booking-hint" id="confirmation-hint">Bekräftelse skickas via mejl</p>
-            <p class="booking-result" id="booking-result" role="status" hidden="hidden">
-              Detta är en förhandsvisning. Ingen bokning har skickats.
-            </p>
+            <p class="booking-result" id="booking-result" role="status" hidden="hidden"></p>
           </div>
 
           <div class="booking-actions">
@@ -258,7 +232,7 @@
       </a>
     </nav>
 
-    <script src="menu.js?v=2" defer="defer"></script>
+    <script src="menu.js?v=3" defer="defer"></script>
   </h:body>
 </f:view>
 </html>

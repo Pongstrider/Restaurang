@@ -11,7 +11,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#eeeae2" />
     <title>Administration — Antons Skafferi</title>
-    <link rel="stylesheet" href="admin.css?v=7" />
+    <link rel="stylesheet" href="admin.css?v=8" />
   </h:head>
   <h:body>
     <div class="admin-app">
@@ -192,7 +192,7 @@
             </div>
 
             <div class="admin-panel active-menu-panel">
-              <h2>Dagens lunch</h2>
+              <h2>Veckans lunch</h2>
               <h:outputLabel for="lunch-date" value="Datum" />
               <h:inputText id="lunch-date" value="#{lunchMenyBean.selectedDate}" pt:type="date">
                 <f:ajax event="change" execute="@this"
@@ -517,13 +517,11 @@
               <h2>Personalregister</h2>
               <button type="button" class="button button-primary" id="add-staff">Lägg till personal</button>
             </div>
-            <p class="staff-note">Nya personalkonton får rollen Servitör.</p>
             <p id="staff-status" class="staff-status" role="status" aria-live="polite" hidden="hidden"></p>
             <div class="staff-table" role="table" aria-label="Personalregister">
               <div class="staff-row staff-heading" role="row">
                 <span role="columnheader">Namn</span>
                 <span role="columnheader">E-post</span>
-                <span role="columnheader">Roll</span>
                 <span role="columnheader">Åtgärd</span>
               </div>
               <div id="staff-list" role="rowgroup">
@@ -665,7 +663,7 @@
         </div>
       </form>
     </dialog>
-    <script src="admin.js?v=8" defer="defer"></script>
+    <script src="admin.js?v=9" defer="defer"></script>
   </h:body>
 </f:view>
 </html>

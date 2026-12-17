@@ -240,3 +240,17 @@ Anders loggar in med anders@storgatan.se och testlösenordet storgatan. Uppgrade
 Byt QR-nyckel med:
 
     Invoke-RestMethod -Method Post -Uri "$base/api/admin/review-qr/rotate?type=FOOD" -Headers $headers
+
+## Bokningar, köket och inventariet
+
+Kör `init.sql` igen efter uppdatering. Den lägger till tabellen `bokningar` och kolumnen `kokslappar.hamtad_tid` utan att ta bort data.
+
+| Endpoint | Används av | Vad |
+|---|---|---|
+| `POST /api/bokningar` | Kundsidan | Skapar en bokning (`namn`, `epost` eller `telefon`, `datum`, `tid`, `antal` 1–10) |
+| `GET /api/bokningar?datum=YYYY-MM-DD` | Servitrisappen | Dagens bokningar (utan mejl/telefon) |
+| `POST /api/bokningar/{id}/placera` | Servitrisappen | Bokningen placeras vid bord (`bordNr`, `besokId`) |
+| `GET /api/bord` | Servitrisappen | Varje bord har `klarMat`: rätter köket tryckt klar som inte hämtats → "Needs attention" |
+| `POST /api/besok/{id}/hamtat` | Servitrisappen | Maten är hämtad, bordet blir Upptaget igen |
+
+När köket har tryckt klar på alla rättgångar i en beställning sätts beställningen till `GENOMFORD`, och databastriggern drar av receptens ingredienser från inventariet. Saknar en rätt recept, eller räcker inte lagret, loggas en varning i Payara-loggen och köket fortsätter som vanligt.
