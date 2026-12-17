@@ -13,7 +13,7 @@ android {
         buildConfigField("String", "RESTAURANT_API_URL", "\"$escapedApiUrl\"")
         applicationId = "se.antonsskafferi.koksvy"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 35 // 37 blockerar anrop till lokalt nät (10.0.2.2, 192.168.x) utan tillstånd
         versionCode = 1
         versionName = "1.0"
     }
