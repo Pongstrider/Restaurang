@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/myShiftsFragment"
+        android:icon="@android:drawable/ic_menu_my_calendar"
+        android:title="@string/nav_my_shifts" />
+    <item
+        android:id="@+id/calendarFragment"
+        android:icon="@android:drawable/ic_menu_month"
+        android:title="@string/nav_calendar" />
+    <item
+        android:id="@+id/availableShiftsFragment"
+        android:icon="@android:drawable/ic_menu_rotate"
+        android:title="@string/nav_available" />
+    <item
+        android:id="@+id/notificationsFragment"
+        android:icon="@android:drawable/ic_popup_reminder"
+        android:title="@string/nav_notifications" />
+</menu>

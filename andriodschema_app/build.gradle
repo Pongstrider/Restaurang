@@ -1,0 +1,21 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.hilt) apply false
+    alias(libs.plugins.navigation.safeargs) apply false
+}
+
+// Valfritt: lägg byggfilerna utanför projektmappen, t.ex. när projektet ligger i OneDrive
+// (OneDrive gör om filer i build/ till molnplatshållare och då kraschar bygget).
+// Sätt i local.properties:  buildRoot=C:/Users/<namn>/AppData/Local/SchemaappenBuild
+def localProps = new Properties()
+def propsFile = rootProject.file("local.properties")
+if (propsFile.exists()) {
+    propsFile.withInputStream { localProps.load(it) }
+}
+def buildRoot = localProps.getProperty("buildRoot")
+if (buildRoot != null) {
+    allprojects {
+        layout.buildDirectory.set(file("$buildRoot/${project.name}"))
+    }
+}
