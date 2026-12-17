@@ -17,10 +17,7 @@ public class PayaraHttpClient {
     public PayaraHttpClient(String baseUrl) {
         String trimmed = baseUrl.trim();
         URI uri = URI.create(trimmed);
-        if (!("https".equals(uri.getScheme()) || "http".equals(uri.getScheme()))
-                || uri.getHost() == null || uri.getRawUserInfo() != null
-                || uri.getRawQuery() != null || uri.getRawFragment() != null
-                || uri.getPort() == 0 || uri.getPort() > 65535) {
+        if (!("https".equals(uri.getScheme()) || "http".equals(uri.getScheme())) || uri.getHost() == null) {
             throw new IllegalArgumentException("Ange en fullständig serveradress med http eller https.");
         }
         String baseStr = uri.toString();
@@ -29,10 +26,6 @@ public class PayaraHttpClient {
         } else {
             this.baseUri = URI.create(baseStr + "/");
         }
-    }
-
-    public String getBaseUrl() {
-        return baseUri.toString();
     }
 
     public String get(String path) throws Exception {

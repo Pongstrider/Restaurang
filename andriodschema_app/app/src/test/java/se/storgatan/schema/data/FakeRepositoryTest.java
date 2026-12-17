@@ -7,7 +7,10 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 
 import java.time.Clock;
 import java.time.ZoneOffset;
@@ -24,6 +27,9 @@ import se.storgatan.schema.domain.ShiftStatus;
 import se.storgatan.schema.domain.UnauthorizedException;
 
 public class FakeRepositoryTest {
+
+    @Rule
+    public InstantTaskExecutorRule instantTaskExecutorRule = new InstantTaskExecutorRule();
 
     private InMemorySessionStore session;
     private FakeRepository repo;

@@ -23,6 +23,7 @@ public class ReleaseShiftViewModel extends ViewModel {
 
     private final ShiftRepository shiftRepository;
     private final String shiftId;
+    private final boolean initialTargetAll;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final MutableLiveData<ReleaseUiState> _state = new MutableLiveData<>(new ReleaseUiState());
 
@@ -32,6 +33,8 @@ public class ReleaseShiftViewModel extends ViewModel {
     public ReleaseShiftViewModel(SavedStateHandle savedStateHandle, ShiftRepository shiftRepository) {
         this.shiftRepository = shiftRepository;
         this.shiftId = savedStateHandle.get("shiftId");
+        Boolean targetAll = savedStateHandle.get("targetAll");
+        this.initialTargetAll = targetAll == null || targetAll;
         load();
     }
 
@@ -40,9 +43,9 @@ public class ReleaseShiftViewModel extends ViewModel {
             try {
                 Shift shift = shiftRepository.shift(shiftId);
                 List<Employee> colleagues = shiftRepository.colleagues();
-                _state.postValue(new ReleaseUiState(shift, colleagues, "", true, null, false, false, null, false));
+                _state.postValue(new ReleaseUiState(shift, colleagues, "", initialTargetAll, null, false, false, null, true));
             } catch (Exception e) {
-                _state.postValue(new ReleaseUiState(null, java.util.Collections.emptyList(), "", true, null, false, false, ErrorUtils.userMessage(e), false));
+                _state.postValue(new ReleaseUiState(null, java.util.Collections.emptyList(), "", true, null, false, false, ErrorUtils.userMessage(e), true));
             }
         });
     }
@@ -62,9 +65,16 @@ public class ReleaseShiftViewModel extends ViewModel {
         if (current != null) _state.setValue(current.withSelectedColleague(c));
     }
 
+    public boolean consumeSuccess() {
+        ReleaseUiState current = _state.getValue();
+        if (current == null || !current.isSuccess()) return false;
+        _state.setValue(current.withSuccessConsumed());
+        return true;
+    }
+
     public void release() {
         ReleaseUiState current = _state.getValue();
-        if (current == null) return;
+        if (current == null || !current.isLoaded() || current.isSubmitting() || current.isSuccess()) return;
         ReleaseTarget target;
         if (current.isTargetAll()) {
             target = ReleaseTarget.All.INSTANCE;

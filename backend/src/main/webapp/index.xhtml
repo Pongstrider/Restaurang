@@ -2,14 +2,15 @@
 <html lang="sv"
       xmlns="http://www.w3.org/1999/xhtml"
       xmlns:f="jakarta.faces.core"
-      xmlns:h="jakarta.faces.html">
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets">
 <f:view>
   <h:head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#cdb18d" />
     <title>Antons Skafferi — Restaurang</title>
-    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="styles.css?v=5" />
   </h:head>
   <h:body>
     <header class="site-header">
@@ -25,13 +26,10 @@
       <a href="#menu">Meny</a>
       <a href="#entertainment">Underhållning</a>
       <a href="#booking">Bokning</a>
-      <a class="admin-navigation-link" href="admin-login.xhtml">Personal</a>
     </nav>
 
     <main id="top">
-      <section class="menu-page" id="menu" aria-labelledby="page-title">
-        <h1 id="page-title">SÄSONGENS MENY</h1>
-
+      <section class="menu-page" id="menu" aria-label="Meny">
         <div class="menu-layout">
           <aside class="opening-hours" aria-label="Öppettider">
             <h2>ÖPPETTIDER</h2>
@@ -42,90 +40,92 @@
           <div class="menus">
             <nav class="menu-tabs" aria-label="Välj meny">
               <a class="menu-tab is-active" href="#lunch-menu" data-menu-tab="lunch"
-                 aria-current="true">LUNCH</a>
-              <a class="menu-tab" href="#dinner-menu" data-menu-tab="dinner">MIDDAG</a>
+                 aria-current="true">LUNCHMENY</a>
+              <a class="menu-tab" href="#dinner-menu" data-menu-tab="dinner">A LA CARTE</a>
               <span class="tab-indicator" aria-hidden="true"></span>
             </nav>
 
             <section class="menu-section lunch-section" id="lunch-menu" aria-labelledby="lunch-title">
-              <h2 class="section-title" id="lunch-title">Veckans lunch</h2>
+              <h2 class="section-title" id="lunch-title">Dagens lunch</h2>
               <div class="menu-list lunch-list">
-                <div class="menu-row">
-                  <span class="menu-day">Måndag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-day">Tisdag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-day">Onsdag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-day">Torsdag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-day">Fredag</span>
-                  <span class="menu-description">Dagens lunch</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
+                <ui:repeat value="#{kundMenyBean.lunchDays}" var="day">
+                  <section class="lunch-day">
+                    <h3 class="lunch-day-title"><h:outputText value="#{day.name}" /></h3>
+                    <ui:repeat value="#{day.dishes}" var="dish">
+                      <div class="menu-row dinner-row">
+                        <span class="menu-description">
+                          <strong><h:outputText value="#{dish.name}" /></strong>
+                          <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                          <h:outputText value=" · #{dish.price} kr" />
+                        </span>
+                        <span class="row-mark" aria-hidden="true">−</span>
+                      </div>
+                    </ui:repeat>
+                    <h:outputText value="Ingen publicerad lunchmeny." rendered="#{empty day.dishes}" />
+                  </section>
+                </ui:repeat>
+                <h:outputText value="Ingen publicerad lunchmeny." rendered="#{empty kundMenyBean.lunchDays and empty kundMenyBean.errorMessage}" />
+                <h:outputText value="#{kundMenyBean.errorMessage}" rendered="#{not empty kundMenyBean.errorMessage}" />
               </div>
             </section>
 
             <section class="menu-section dinner-section" id="dinner-menu" aria-labelledby="dinner-title">
-              <h2 class="section-title" id="dinner-title">Middagsmeny</h2>
+              <h2 class="section-title" id="dinner-title">À la carte</h2>
               <div class="menu-list dinner-list">
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Förrätter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Varmrätter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Desserter</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Avsmakningsmeny</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
-                <div class="menu-row dinner-row">
-                  <span class="menu-day">Dryckespaket</span>
-                  <span class="row-mark" aria-hidden="true">−</span>
-                </div>
+                <ui:repeat value="#{kundMenyBean.dinnerCategories}" var="category">
+                  <section class="dinner-category">
+                    <h3 class="dinner-category-title"><h:outputText value="#{category.name}" /></h3>
+                    <ui:repeat value="#{category.dishes}" var="dish">
+                      <div class="menu-row dinner-row">
+                        <span class="menu-description">
+                          <strong><h:outputText value="#{dish.name}" /></strong>
+                          <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                          <h:outputText value=" · #{dish.price} kr" />
+                        </span>
+                        <span class="row-mark" aria-hidden="true">−</span>
+                      </div>
+                    </ui:repeat>
+                  </section>
+                </ui:repeat>
+                <h:outputText value="Ingen publicerad meny ännu." rendered="#{empty kundMenyBean.dinnerDishes and empty kundMenyBean.errorMessage}" />
+                <h:outputText value="#{kundMenyBean.errorMessage}" rendered="#{not empty kundMenyBean.errorMessage}" />
               </div>
             </section>
           </div>
         </div>
       </section>
 
+      <section class="food-review-section" id="food-reviews" aria-labelledby="food-reviews-title">
+        <div class="food-review-card" aria-live="polite">
+          <p class="food-review-kicker">GÄSTERNAS ORD</p>
+          <h2 id="food-reviews-title">Vad tyckte gästerna om maten?</h2>
+          <p class="food-review-average" id="food-review-average">Hämtar gästernas betyg …</p>
+          <div class="guest-review-list food-review-list" id="food-review-list" aria-live="polite"></div>
+        </div>
+      </section>
+
       <section class="entertainment-section" id="entertainment" aria-labelledby="entertainment-title">
-        <div class="entertainment-card" aria-live="polite">
+        <div class="entertainment-card" id="music-reviews" aria-live="polite">
           <nav class="event-navigation" aria-label="Välj uppträdande">
             <button type="button" data-event-index="0">&lt; Föregående</button>
             <button type="button" data-event-index="1" aria-current="true">Idag</button>
             <button type="button" data-event-index="2">Nästa &gt;</button>
           </nav>
           <h2 class="entertainment-title" id="entertainment-title">DAGENS LIVEBAND</h2>
-          <div class="event-image-placeholder" role="img" aria-label="Bild saknas"></div>
+          <div class="event-image-placeholder" id="event-image-placeholder" role="img" aria-label="Bild saknas"></div>
+          <img class="event-image" id="event-image" alt="" hidden="hidden" />
           <div class="event-details" id="event-details">
             <h3 class="event-name" id="event-name">Bandets namn</h3>
             <p class="event-date" id="event-date">Speltid meddelas</p>
+            <p class="event-average-rating" id="event-average-rating">Hämtar gästernas betyg …</p>
             <button class="review-link" id="show-review" type="button" hidden="hidden">
               Läs recensioner &gt;
             </button>
           </div>
           <div class="review-details" id="review-details" hidden="hidden">
-            <p class="review-rating">Gäst 1 · <span aria-label="5 av 5 stjärnor">★★★★★</span></p>
-            <p class="review-quote">Fantastisk musik och mysig atmosfär!</p>
+            <h3 class="music-review-heading" id="music-review-heading">Gästernas recensioner</h3>
+            <p class="review-rating" id="review-rating"></p>
+            <div class="guest-review-list music-review-list" id="music-review-list" aria-live="polite"></div>
             <button class="review-back" id="hide-review" type="button">&lt; Tillbaka</button>
           </div>
         </div>
@@ -148,7 +148,6 @@
               <button type="button" id="increase-guests" aria-label="Fler personer">+</button>
             </div>
             <p class="guest-unit">personer</p>
-            <p class="booking-hint">Maximalt 10 personer per bokning</p>
           </div>
 
           <div class="booking-step" data-booking-step="2" hidden="hidden">
@@ -196,7 +195,7 @@
             <div class="calendar-legend" aria-label="Kalenderförklaring">
               <span><i class="legend-available"></i>Vit: Tillgänglig</span>
               <span><i class="legend-full"></i>Grå: Fullbokad</span>
-              <span><i class="legend-selected"></i>Champagne: Vald</span>
+              <span><i class="legend-selected"></i>Färgad: Vald</span>
             </div>
             <div class="time-picker" id="time-picker" hidden="hidden">
               <h4>Välj tid</h4>
@@ -245,8 +244,11 @@
     </footer>
 
     <nav class="section-rail" aria-label="Sidans avsnitt">
-      <a class="rail-link is-active" href="#menu" data-rail-link="menu">
-        <span class="rail-dot" aria-hidden="true"></span><span>Meny</span>
+      <a class="rail-link is-active" href="#lunch-menu" data-rail-link="lunch-menu">
+        <span class="rail-dot" aria-hidden="true"></span><span>Lunch</span>
+      </a>
+      <a class="rail-link" href="#dinner-menu" data-rail-link="dinner-menu">
+        <span class="rail-dot" aria-hidden="true"></span><span>Middag</span>
       </a>
       <a class="rail-link" href="#entertainment" data-rail-link="entertainment">
         <span class="rail-dot" aria-hidden="true"></span><span>Underhållning</span>
@@ -256,7 +258,7 @@
       </a>
     </nav>
 
-    <script src="menu.js" defer="defer"></script>
+    <script src="menu.js?v=2" defer="defer"></script>
   </h:body>
 </f:view>
 </html>

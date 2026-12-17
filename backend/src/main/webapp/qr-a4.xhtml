@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="sv" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>QR-koder — Antons Skafferi</title>
+  <style>
+    :root {
+      color: #342d26;
+      background: #faf9f6;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 32px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 10px;
+      color: #80603a;
+      font-size: 30px;
+      font-weight: 400;
+      letter-spacing: .1em;
+    }
+
+    .intro {
+      margin: 0 auto 34px;
+      max-width: 600px;
+      color: #73685e;
+      line-height: 1.5;
+    }
+
+    .qr-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .qr-card {
+      display: flex;
+      min-height: 390px;
+      flex-direction: column;
+      align-items: center;
+      padding: 25px 20px;
+      border: 1px solid #d8d0c4;
+      background: #fff;
+    }
+
+    .qr-card h2 {
+      margin: 0 0 18px;
+      color: #604b32;
+      font-size: 21px;
+      font-weight: 400;
+      letter-spacing: .06em;
+    }
+
+    .qr-card img {
+      width: 6.5cm;
+      height: 6.5cm;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    .scan-instruction {
+      margin: 16px 0 10px;
+      color: #73685e;
+      font-size: 14px;
+    }
+
+    .qr-url {
+      max-width: 100%;
+      margin: auto 0 0;
+      overflow-wrap: anywhere;
+      color: #51463c;
+      font-family: Arial, sans-serif;
+      font-size: 10px;
+    }
+
+    .print-button {
+      min-height: 48px;
+      margin-top: 28px;
+      padding: 10px 24px;
+      border: 0;
+      background: #b99570;
+      color: #fff;
+      font: inherit;
+      letter-spacing: .06em;
+      cursor: pointer;
+    }
+
+    .load-error {
+      color: #9c3d32;
+      font-family: Arial, sans-serif;
+    }
+
+    @page { size: A4; margin: 15mm; }
+
+    @media print {
+      :root { background: #fff; }
+      body { max-width: none; padding: 0; }
+      h1 { font-size: 24pt; }
+      .intro { margin-bottom: 22px; }
+      .qr-grid { gap: 8mm; }
+      .qr-card {
+        min-height: 0;
+        padding: 6mm;
+        break-inside: avoid;
+      }
+      .qr-card h2 { font-size: 16pt; }
+      .qr-card img { width: 6.5cm; height: 6.5cm; }
+      .scan-instruction { font-size: 10pt; }
+      .qr-url { font-size: 8pt; }
+      .print-button, .load-error { display: none !important; }
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 28px 16px; }
+      h1 { font-size: 23px; }
+      .qr-grid { grid-template-columns: 1fr; }
+      .qr-card { min-height: 350px; }
+    }
+  </style>
+</head>
+<body>
+  <main id="qr-print-content" hidden="hidden">
+    <h1>Antons Skafferi</h1>
+    <p class="intro">
+      Skanna QR-koden med mobilkameran och lämna ett betyg. Den ena koden gäller maten
+      och den andra kvällens musik.
+    </p>
+    <div class="qr-grid">
+      <section class="qr-card" aria-labelledby="food-title">
+        <h2 id="food-title">Betygsätt maten</h2>
+        <img id="food-qr" alt="QR-kod för matrecensioner" />
+        <p class="scan-instruction">Skanna med mobilkameran för att betygsätta maten.</p>
+        <p class="qr-url" id="food-url">&#160;</p>
+      </section>
+      <section class="qr-card" aria-labelledby="music-title">
+        <h2 id="music-title">Betygsätt kvällens musik</h2>
+        <img id="music-qr" alt="QR-kod för musikrecensioner" />
+        <p class="scan-instruction">Skanna med mobilkameran för att betygsätta kvällens musik.</p>
+        <p class="qr-url" id="music-url">&#160;</p>
+      </section>
+    </div>
+    <button class="print-button" type="button" id="print-qr">Skriv ut</button>
+  </main>
+  <p class="load-error" id="qr-error" role="status" hidden="hidden"></p>
+  <script src="qr-a4.js" defer="defer"></script>
+</body>
+</html>

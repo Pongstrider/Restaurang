@@ -2,6 +2,7 @@ package se.storgatan.schema.ui.screens.detail;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
 
@@ -26,12 +27,13 @@ public class ShiftDetailViewModel extends ViewModel {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final MutableLiveData<ShiftDetailUiState> state =
             new MutableLiveData<>(new ShiftDetailUiState());
+    private final Observer<Integer> changesObserver = value -> load();
 
     @Inject
     public ShiftDetailViewModel(ShiftRepository shiftRepository, SavedStateHandle savedStateHandle) {
         this.shiftRepository = shiftRepository;
         this.shiftId = savedStateHandle.get("shiftId");
-        load();
+        shiftRepository.getChanges().observeForever(changesObserver);
     }
 
     public LiveData<ShiftDetailUiState> getState() { return state; }
@@ -40,7 +42,6 @@ public class ShiftDetailViewModel extends ViewModel {
         executor.execute(() -> {
             try {
                 shiftRepository.unrelease(shiftId);
-                load();
             } catch (Exception e) {
                 ShiftDetailUiState current = current();
                 state.postValue(new ShiftDetailUiState(current.getShift(),
@@ -76,6 +77,7 @@ public class ShiftDetailViewModel extends ViewModel {
 
     @Override protected void onCleared() {
         super.onCleared();
+        shiftRepository.getChanges().removeObserver(changesObserver);
         executor.shutdownNow();
     }
 }

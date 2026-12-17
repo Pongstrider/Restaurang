@@ -1,8 +1,9 @@
 <resources>
     <string name="app_name">demo1</string>
-    <string name="table_number">Bord %1$02d</string>
-    <string name="backend_address_title">Serveradress</string>
-    <string name="backend_address_save">Spara</string>
-    <string name="backend_address_invalid">Ange en fullständig serveradress med http eller https.</string>
-    <string name="menu_load_error">Kunde inte hämta menyn. Tryck på Ladda om för att försöka igen eller håll knappen intryckt för att ändra serveradress.</string>
+    <string name="pay">Betala</string>
+    <string name="table_summary_empty">0 BORD · 0 PLATSER</string>
+    <string name="table_summary">%1$d BORD · %2$d PLATSER</string>
+    <string name="booking_count_empty">0 ST</string>
+    <string name="booking_count">%1$d ST</string>
+    <string name="drag_booking_hint">Håll inne en ej placerad bokning och dra den till ett ledigt bord</string>
 </resources>

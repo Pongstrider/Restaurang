@@ -27,6 +27,12 @@ public class ShiftDto {
     private String releasedToEmployeeId;
     private List<EmployeeDto> coworkers;
 
+    private ShiftType toShiftType(String value) {
+        if ("LUNCH".equals(value)) return ShiftType.DAY;
+        if ("MIDDAG".equals(value)) return ShiftType.EVENING;
+        return ShiftType.valueOf(value);
+    }
+
     public Shift toDomain() {
         ReleaseTarget target = null;
         if ("ALL".equals(releasedTo) || "ALL_SAME_ROLE".equals(releasedTo)) {
@@ -38,7 +44,7 @@ public class ShiftDto {
         return new Shift(
                 id,
                 LocalDate.parse(date),
-                ShiftType.valueOf(type),
+                toShiftType(type),
                 LocalTime.parse(start),
                 LocalTime.parse(end),
                 employeeId,

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="sv"
+      xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:f="jakarta.faces.core"
+      xmlns:h="jakarta.faces.html"
+      xmlns:ui="jakarta.faces.facelets">
+<f:view>
+  <h:head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Meny — Antons Skafferi</title>
+    <style>
+      @page { size: A4; margin: 16mm 18mm; }
+
+      * { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        background: #ece8e1;
+        color: #342d26;
+        font-family: Georgia, "Times New Roman", serif;
+      }
+
+      .toolbar {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        gap: 12px;
+        padding: 14px;
+        background: #faf9f6;
+        border-bottom: 1px solid #ddd3c6;
+      }
+
+      .toolbar a,
+      .toolbar button {
+        min-height: 44px;
+        padding: 10px 22px;
+        border: 1px solid #c9ae86;
+        border-radius: 4px;
+        background: #fff;
+        color: #342d26;
+        font: inherit;
+        font-size: 15px;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .toolbar button { background: #c9ae86; }
+
+      .page {
+        display: flex;
+        flex-direction: column;
+        width: 210mm;
+        min-height: 297mm;
+        margin: 24px auto;
+        padding: 18mm 20mm 14mm;
+        background: #fffdf9;
+        box-shadow: 0 2px 14px rgba(0, 0, 0, .12);
+      }
+
+      .page-head {
+        margin-bottom: 10mm;
+        text-align: center;
+      }
+
+      .page-head .name {
+        margin: 0;
+        color: #80603a;
+        font-size: 30pt;
+        font-weight: 400;
+        letter-spacing: .12em;
+      }
+
+      .page-head .kind {
+        margin: 3mm 0 0;
+        color: #73685e;
+        font-size: 12pt;
+        letter-spacing: .3em;
+        text-transform: uppercase;
+      }
+
+      .page-head .rule {
+        width: 30mm;
+        margin: 6mm auto 0;
+        border: 0;
+        border-top: 1px solid #c9ae86;
+      }
+
+      .menu-body { flex: 1; }
+
+      .group { margin-bottom: 8mm; break-inside: avoid; }
+
+      .group h2 {
+        margin: 0 0 3mm;
+        color: #80603a;
+        font-size: 13pt;
+        font-weight: 400;
+        letter-spacing: .25em;
+        text-align: center;
+        text-transform: uppercase;
+      }
+
+      .dish {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 6mm;
+        padding: 2.2mm 0;
+        break-inside: avoid;
+      }
+
+      .dish-name { font-size: 12pt; }
+
+      .dish-price {
+        font-size: 12pt;
+        white-space: nowrap;
+      }
+
+      .dish-description {
+        grid-column: 1 / -1;
+        margin-top: .6mm;
+        color: #73685e;
+        font-size: 10pt;
+        font-style: italic;
+      }
+
+      .empty {
+        color: #73685e;
+        text-align: center;
+      }
+
+      .qr-footer {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10mm;
+        margin-top: 8mm;
+        padding-top: 6mm;
+        border-top: 1px solid #ddd3c6;
+        break-inside: avoid;
+      }
+
+      .qr-footer[hidden] { display: none; }
+
+      .qr-footer p {
+        max-width: 60mm;
+        margin: 0;
+        color: #73685e;
+        font-size: 10pt;
+        line-height: 1.45;
+      }
+
+      .qr-footer figure {
+        margin: 0;
+        text-align: center;
+      }
+
+      .qr-footer img {
+        display: block;
+        width: 26mm;
+        height: 26mm;
+        image-rendering: pixelated;
+      }
+
+      .qr-footer figcaption {
+        margin-top: 1.5mm;
+        font-size: 9pt;
+      }
+
+      @media print {
+        body { background: #fff; }
+        .toolbar { display: none; }
+        .page {
+          width: auto;
+          min-height: 265mm;
+          margin: 0;
+          padding: 0;
+          box-shadow: none;
+          break-after: page;
+        }
+        .page:last-of-type { break-after: auto; }
+      }
+    </style>
+  </h:head>
+  <h:body>
+    <div class="toolbar">
+      <a href="admin.xhtml">Tillbaka till admin</a>
+      <button type="button" id="print-menu">Skriv ut / spara som PDF</button>
+    </div>
+
+    <section class="page" aria-label="À la carte">
+      <header class="page-head">
+        <p class="name">Antons Skafferi</p>
+        <p class="kind">À la carte</p>
+        <hr class="rule" />
+      </header>
+      <div class="menu-body">
+        <ui:repeat value="#{kundMenyBean.dinnerCategories}" var="category">
+          <section class="group">
+            <h2><h:outputText value="#{category.name}" /></h2>
+            <ui:repeat value="#{category.dishes}" var="dish">
+              <div class="dish">
+                <span class="dish-name"><h:outputText value="#{dish.name}" /></span>
+                <span class="dish-price"><h:outputText value="#{dish.price} kr" /></span>
+                <h:panelGroup styleClass="dish-description" rendered="#{not empty dish.description}">
+                  <h:outputText value="#{dish.description}" />
+                </h:panelGroup>
+              </div>
+            </ui:repeat>
+          </section>
+        </ui:repeat>
+        <h:panelGroup layout="block" styleClass="empty"
+                      rendered="#{empty kundMenyBean.dinnerDishes}">
+          Ingen publicerad middagsmeny. Publicera menyn i admin först.
+        </h:panelGroup>
+      </div>
+      <footer class="qr-footer" hidden="hidden">
+        <p>Vad tyckte du? Skanna med mobilkameran och lämna ett betyg.</p>
+        <figure>
+          <img class="qr-food" alt="QR-kod för att betygsätta maten" width="98" height="98" />
+          <figcaption>Maten</figcaption>
+        </figure>
+        <figure>
+          <img class="qr-music" alt="QR-kod för att betygsätta kvällens musik" width="98" height="98" />
+          <figcaption>Kvällens musik</figcaption>
+        </figure>
+      </footer>
+    </section>
+
+    <h:panelGroup layout="block" rendered="#{not empty kundMenyBean.lunchDays}">
+      <section class="page" aria-label="Veckans lunch">
+        <header class="page-head">
+          <p class="name">Antons Skafferi</p>
+          <p class="kind">Veckans lunch</p>
+          <hr class="rule" />
+        </header>
+        <div class="menu-body">
+          <ui:repeat value="#{kundMenyBean.lunchDays}" var="day">
+            <section class="group">
+              <h2><h:outputText value="#{day.name}" /></h2>
+              <ui:repeat value="#{day.dishes}" var="dish">
+                <div class="dish">
+                  <span class="dish-name"><h:outputText value="#{dish.name}" /></span>
+                  <span class="dish-price"><h:outputText value="#{dish.price} kr" /></span>
+                  <h:panelGroup styleClass="dish-description" rendered="#{not empty dish.description}">
+                    <h:outputText value="#{dish.description}" />
+                  </h:panelGroup>
+                </div>
+              </ui:repeat>
+              <h:panelGroup layout="block" styleClass="empty" rendered="#{empty day.dishes}">
+                Ingen lunch publicerad.
+              </h:panelGroup>
+            </section>
+          </ui:repeat>
+        </div>
+        <footer class="qr-footer" hidden="hidden">
+          <p>Vad tyckte du? Skanna med mobilkameran och lämna ett betyg.</p>
+          <figure>
+            <img class="qr-food" alt="QR-kod för att betygsätta maten" width="98" height="98" />
+            <figcaption>Maten</figcaption>
+          </figure>
+          <figure>
+            <img class="qr-music" alt="QR-kod för att betygsätta kvällens musik" width="98" height="98" />
+            <figcaption>Kvällens musik</figcaption>
+          </figure>
+        </footer>
+      </section>
+    </h:panelGroup>
+
+    <script src="meny-utskrift.js?v=1" defer="defer"></script>
+  </h:body>
+</f:view>
+</html>

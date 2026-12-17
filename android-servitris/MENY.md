@@ -14,7 +14,7 @@ $sql = (Resolve-Path ../backend/src/main/resources/SQL/init.sql).Path.Replace('\
 
 `init.sql` skapar `restaurant_db` vid behov och fungerar även för en befintlig databas. Den skapar menykategorier, kompletterar rätterna med beskrivning och kategori och skapar tabeller för stekgrader och tillbehör. Båda alternativtabellerna använder `(ratt_id, namn)` som primärnyckel. Äldre rätter kan ligga kvar utan kategori tills de kategoriseras. Samma fil innehåller också schemat för bord, besök, beställningar och kökslappar.
 
-Filen läser in de 13 rätterna från `MainActivity.kt` på `layout-framsida`. Tabellen `servitrismeny_import` sparar kopplingen mellan layoutens menykoder och databasens rätt-id. Samma fil kan köras igen. Importen behåller befintliga priser och känner igen tidigare importerade rätter även efter ett namnbyte. Antalet importerade rätter ska vara 13. En databas med egna rätter kan ha fler rader i `meny_ratter`.
+Filen läser in de 13 rätterna från `MainActivity.java` på `layout-framsida`. Tabellen `servitrismeny_import` sparar kopplingen mellan layoutens menykoder och databasens rätt-id. Samma fil kan köras igen. Importen behåller befintliga priser och känner igen tidigare importerade rätter även efter ett namnbyte. Antalet importerade rätter ska vara 13. En databas med egna rätter kan ha fler rader i `meny_ratter`.
 
 ## Återskapa Payara-konfigurationen
 
@@ -48,7 +48,9 @@ Pop-Location
 curl.exe --fail http://localhost:8080/restaurang/api/meny
 ```
 
-Använd `deploy --force=true` med samma context root vid omdistribution. Om Payara har en annan HTTP-port, ändra appens basadress med Gradle-egenskapen `restaurantApiUrl`. Emulatorns standardadress är `http://10.0.2.2:8080/restaurang/api/`.
+Appen använder `http://127.0.0.1:8080/restaurang/api/` som standard. Gradle-tasken `setupRestaurantApiTunnel` körs automatiskt före bygg/installering och skapar `adb reverse tcp:8080 tcp:8080` för varje ansluten Android-enhet. Samma inställning används för fysisk surfplatta, Waydroid och vanlig Android Studio-AVD; det spelar ingen roll om surfplattan är ansluten samtidigt.
+
+När en enhet kopplas från och tillbaka skapas dess tunnel vid nästa Android Studio-körning. Om tunneln behöver skapas manuellt, kör `adb -s <enhetens-serienummer> reverse tcp:8080 tcp:8080` i PowerShell. Payara behöver vara igång på Windows port 8080. Om Payara använder en annan port, konfigurera `restaurantApiUrl` och uppdatera porten i `setupRestaurantApiTunnel` i `app/build.gradle.kts` så att de stämmer överens.
 
 ## Kod från database-branchen
 

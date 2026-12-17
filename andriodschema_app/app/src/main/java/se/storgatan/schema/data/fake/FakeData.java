@@ -48,11 +48,11 @@ public final class FakeData {
     }
 
     private static Shift lunch(String id, LocalDate date, Employee who) {
-        return new Shift(id, date, ShiftType.LUNCH, LUNCH_START, LUNCH_END, who.getId(), ShiftStatus.ASSIGNED);
+        return new Shift(id, date, ShiftType.DAY, LUNCH_START, LUNCH_END, who.getId(), ShiftStatus.ASSIGNED);
     }
 
     private static Shift dinner(String id, LocalDate date, Employee who) {
-        return new Shift(id, date, ShiftType.MIDDAG, DINNER_START, DINNER_END, who.getId(), ShiftStatus.ASSIGNED);
+        return new Shift(id, date, ShiftType.EVENING, DINNER_START, DINNER_END, who.getId(), ShiftStatus.ASSIGNED);
     }
 
     private static Shift released(Shift shift, String reason, Employee by, Instant at, ReleaseTarget to) {
