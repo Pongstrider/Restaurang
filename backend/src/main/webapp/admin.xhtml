@@ -2,80 +2,371 @@
 <html lang="sv"
       xmlns="http://www.w3.org/1999/xhtml"
       xmlns:f="jakarta.faces.core"
-      xmlns:h="jakarta.faces.html">
+      xmlns:h="jakarta.faces.html"
+      xmlns:pt="jakarta.faces.passthrough"
+      xmlns:ui="jakarta.faces.facelets">
 <f:view>
   <h:head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#eeeae2" />
     <title>Administration — Antons Skafferi</title>
-    <link rel="stylesheet" href="admin.css" />
+    <link rel="stylesheet" href="admin.css?v=7" />
   </h:head>
   <h:body>
     <div class="admin-app">
       <aside class="admin-sidebar">
         <a class="admin-brand" href="index.xhtml">Restaurant<small>ADMINISTRATION</small></a>
         <nav class="admin-nav" aria-label="Administration">
-          <button type="button" class="is-active" data-admin-view="menus">Menyer</button>
+          <button type="button" class="is-active" data-admin-view="dinner-menu">Middagsmeny</button>
+          <button type="button" data-admin-view="lunch-menu">Lunchmeny</button>
           <button type="button" data-admin-view="schedule">Schema</button>
           <button type="button" data-admin-view="inventory">Inventarie</button>
           <button type="button" data-admin-view="staff">Personal</button>
+          <button type="button" data-admin-view="notifications">Notiser <span id="admin-notification-count" hidden="hidden">0</span></button>
           <button type="button" data-admin-view="music">Musik &amp; recensioner</button>
         </nav>
-        <span class="admin-user">Administratör</span>
+        <span class="admin-user">Restaurangansvarig</span>
       </aside>
 
       <main class="admin-main">
-        <section class="admin-view is-visible" id="view-menus" data-view="menus">
-          <h1>Menyer</h1>
+        <h:form id="menu-form">
+        <section class="admin-view is-visible" id="view-dinner-menu" data-view="dinner-menu">
+          <h1>Middagsmeny</h1>
           <div class="admin-panel current-menu">
             <h2>Aktuell middagsmeny</h2>
-            <p>Gäller tills du publicerar en ny meny.</p>
-          </div>
-          <div class="admin-panel lunch-week-selector" hidden="hidden">
-            <h2>Vecka 49 · 30 nov – 6 dec</h2>
-            <div class="week-days">
-              <button type="button">Mån 30</button><button type="button">Tis 1</button>
-              <button type="button" class="is-selected">Ons 2</button><button type="button">Tor 3</button>
-              <button type="button">Fre 4</button>
-            </div>
-          </div>
-          <div class="admin-tabs" role="tablist" aria-label="Menytyp">
-            <button type="button" role="tab" aria-selected="false" data-menu-type="lunch">Lunch</button>
-            <button type="button" role="tab" aria-selected="true" class="is-selected" data-menu-type="dinner">Middag</button>
+            <p>Gäller tills du publicerar en ny middagsmeny.</p>
           </div>
           <div class="menu-admin-grid">
             <div class="admin-panel menu-dishes-panel">
               <h2>Sparade rätter</h2>
-              <div id="saved-dishes"></div>
-              <button type="button" class="button button-primary full-button" id="create-dish">+ Skapa ny rätt</button>
+              <h:panelGroup id="saved-dishes" layout="block" styleClass="dish-categories">
+                <ui:repeat value="#{menyBean.savedCategories}" var="category">
+                  <section class="dish-category">
+                    <h3><h:outputText value="#{category.name}" /></h3>
+                    <div class="dish-category-items">
+                      <ui:repeat value="#{category.dishes}" var="dish">
+                        <div class="dish-entry">
+                          <span>
+                            <h:outputText value="#{dish.name}" />
+                            <small>
+                              <h:outputText value="#{dish.price}" /> kr
+                              <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                              <h:outputText value=" · Ingredienser: #{dish.recipeContents}"
+                                            rendered="#{not empty dish.recipeContents}" />
+                              <h:outputText value=" · Stekgrader: #{dish.steakGrades}"
+                                            rendered="#{not empty dish.steakGrades}" />
+                              <h:outputText value=" · Tillbehör: #{dish.accompaniments}"
+                                            rendered="#{not empty dish.accompaniments}" />
+                              <h:outputText value=" · I middagsmenyn" rendered="#{dish.inMenu}" />
+                            </small>
+                          </span>
+                          <h:commandButton value="+" styleClass="icon-button"
+                                           pt:aria-label="Lägg till #{dish.name}"
+                                           action="#{menyBean.addToMenu(dish.id)}">
+                            <f:ajax execute="@this"
+                                    render=":menu-form:saved-dishes :menu-form:dish-categories :menu-form:dinner-status-message"
+                                    onevent="menuAjaxStatus" />
+                          </h:commandButton>
+                          <h:commandButton value="×" styleClass="icon-button registry-delete"
+                                           pt:aria-label="Ta bort #{dish.name} från registret"
+                                           onclick="return confirm('Ta bort rätten från registret?');"
+                                           action="#{menyBean.deleteSavedDish(dish.id)}">
+                            <f:ajax execute="@this"
+                                    render=":menu-form:saved-dishes :menu-form:dish-categories :menu-form:dinner-status-message"
+                                    onevent="menuAjaxStatus" />
+                          </h:commandButton>
+                        </div>
+                      </ui:repeat>
+                    </div>
+                  </section>
+                </ui:repeat>
+                <h:outputText value="Inga sparade rätter finns i databasen."
+                              rendered="#{empty menyBean.savedDishes}" />
+              </h:panelGroup>
+              <h:commandButton id="create-dish" value="+ Skapa ny rätt"
+                               styleClass="button button-primary full-button"
+                               action="#{menyBean.prepareNewDish}">
+                <f:ajax execute="@this"
+                        render=":menu-form:create-dish-fields :menu-form:recipe-summary :menu-form:recipe-dish-name :menu-form:dish-messages :menu-form:dish-created-result :menu-form:dinner-status-message"
+                        onevent="openCreateDishAjaxStatus" />
+              </h:commandButton>
             </div>
             <div class="admin-panel active-menu-panel">
               <h2 id="active-menu-title">Middagsmeny · À la carte</h2>
-              <div class="dish-categories" id="dish-categories"></div>
-              <div id="lunch-menu-content" hidden="hidden">
-                <h3 class="lunch-menu-heading">Dagens lunch</h3>
-                <div id="lunch-dishes"></div>
-              </div>
-              <button type="button" class="button button-primary add-lunch-dish" id="add-lunch-dish" hidden="hidden">+ Lägg till rätt</button>
-              <div class="menu-actions" id="dinner-actions">
+              <h:panelGroup id="dish-categories" layout="block" styleClass="dish-categories">
+                <ui:repeat value="#{menyBean.menuCategories}" var="category">
+                  <section class="dish-category">
+                    <h3><h:outputText value="#{category.name}" /></h3>
+                    <div class="dish-category-items">
+                      <ui:repeat value="#{category.dishes}" var="dish">
+                        <div class="category-dish">
+                          <span>
+                            <h:outputText value="#{dish.name}" /> ·
+                            <h:outputText value="#{dish.price}" /> kr
+                            <small>
+                              <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                              <h:outputText value=" · Ingredienser: #{dish.recipeContents}"
+                                            rendered="#{not empty dish.recipeContents}" />
+                              <h:outputText value=" · Stekgrader: #{dish.steakGrades}"
+                                            rendered="#{not empty dish.steakGrades}" />
+                              <h:outputText value=" · Tillbehör: #{dish.accompaniments}"
+                                            rendered="#{not empty dish.accompaniments}" />
+                            </small>
+                          </span>
+                          <h:commandButton value="−"
+                                           style="width:26px;height:26px;border:1px solid var(--admin-line);border-radius:4px;background:#f1eee9;cursor:pointer"
+                                           pt:aria-label="Ta bort #{dish.name} från menyn"
+                                           action="#{menyBean.removeFromMenu(dish.id)}">
+                            <f:ajax execute="@this"
+                                    render=":menu-form:saved-dishes :menu-form:dish-categories :menu-form:dinner-status-message"
+                                    onevent="menuAjaxStatus" />
+                          </h:commandButton>
+                        </div>
+                      </ui:repeat>
+                    </div>
+                  </section>
+                </ui:repeat>
+                <h:outputText value="Inga rätter är valda till menyn ännu."
+                              rendered="#{empty menyBean.menuDishes}" />
+              </h:panelGroup>
+              <div class="menu-actions">
                 <button type="button" class="button" id="preview-dinner">Förhandsvisa</button>
-                <button type="button" class="button button-primary" id="publish-dinner">Publicera meny</button>
-              </div>
-              <div class="menu-actions" id="lunch-actions" hidden="hidden">
-                <button type="button" class="button" id="preview-lunch">Förhandsvisa</button>
-                <button type="button" class="button button-primary" id="publish-menu">Publicera meny</button>
+                <button type="button" class="button" id="print-dinner">Skriv ut</button>
+                <h:commandButton id="publish-dinner" value="Publicera meny"
+                                 styleClass="button button-primary" action="#{menyBean.publishMenu}">
+                  <f:ajax execute="@this" render=":menu-form:dinner-status-message"
+                          onevent="menuAjaxStatus" />
+                </h:commandButton>
               </div>
             </div>
           </div>
-          <p class="admin-status" id="menu-status" role="status" hidden="hidden"></p>
+          <p class="admin-status" id="dinner-status" role="status" hidden="hidden">
+            <h:outputText id="dinner-status-message" value="#{menyBean.statusMessage}" />
+          </p>
         </section>
+
+        <section class="admin-view" id="view-lunch-menu" data-view="lunch-menu" hidden="hidden">
+          <h1>Lunchmeny</h1>
+          <div class="menu-admin-grid">
+            <div class="admin-panel menu-dishes-panel">
+              <h2>Sparade lunchrätter</h2>
+              <h:panelGroup id="lunch-saved-dishes" layout="block" styleClass="dish-categories">
+                <ui:repeat value="#{lunchMenyBean.savedDishes}" var="dish">
+                  <div class="dish-entry">
+                    <span>
+                      <h:outputText value="#{dish.name}" />
+                      <small>
+                        <h:outputText value="#{dish.price}" /> kr
+                        <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                      </small>
+                    </span>
+                    <h:commandButton value="+" styleClass="icon-button"
+                                     pt:aria-label="Lägg till #{dish.name} i lunchmenyn"
+                                     disabled="#{lunchMenyBean.isSelected(dish.id)}"
+                                     action="#{lunchMenyBean.addDish(dish.id)}">
+                      <f:ajax execute="@this"
+                              render=":menu-form:lunch-saved-dishes :menu-form:lunch-dishes :menu-form:lunch-status-message"
+                              onevent="lunchAjaxStatus" />
+                    </h:commandButton>
+                    <h:commandButton value="×" styleClass="icon-button registry-delete"
+                                     pt:aria-label="Ta bort #{dish.name} från registret"
+                                     onclick="return confirm('Ta bort lunchrätten från registret?');"
+                                     action="#{lunchMenyBean.deleteSavedDish(dish.id)}">
+                      <f:ajax execute="@this"
+                              render=":menu-form:lunch-saved-dishes :menu-form:lunch-dishes :menu-form:lunch-status-message"
+                              onevent="lunchAjaxStatus" />
+                    </h:commandButton>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Inga lunchrätter finns sparade i databasen."
+                              rendered="#{empty lunchMenyBean.savedDishes}" />
+              </h:panelGroup>
+              <h:commandButton id="create-lunch-dish" value="+ Skapa lunchrätt"
+                               styleClass="button button-primary full-button"
+                               action="#{lunchMenyBean.prepareNewDish}">
+                <f:ajax execute="@this"
+                        render=":menu-form:lunch-dish-fields :menu-form:lunch-dish-messages :menu-form:lunch-dish-form-message :menu-form:lunch-dish-created-result"
+                        onevent="openCreateLunchDishAjaxStatus" />
+              </h:commandButton>
+            </div>
+
+            <div class="admin-panel active-menu-panel">
+              <h2>Dagens lunch</h2>
+              <h:outputLabel for="lunch-date" value="Datum" />
+              <h:inputText id="lunch-date" value="#{lunchMenyBean.selectedDate}" pt:type="date">
+                <f:ajax event="change" execute="@this"
+                        render=":menu-form:lunch-saved-dishes :menu-form:lunch-dishes :menu-form:lunch-status-message"
+                        listener="#{lunchMenyBean.changeDate}" onevent="lunchAjaxStatus" />
+              </h:inputText>
+              <h:panelGroup id="lunch-dishes" layout="block" styleClass="dish-categories">
+                <ui:repeat value="#{lunchMenyBean.lunchDishes}" var="dish">
+                  <div class="lunch-dish-entry">
+                    <span>
+                      <strong><h:outputText value="#{dish.name}" /></strong>
+                      <small>
+                        <h:outputText value="#{dish.price}" /> kr
+                        <h:outputText value=" · #{dish.description}" rendered="#{not empty dish.description}" />
+                      </small>
+                    </span>
+                    <h:commandButton value="−" styleClass="icon-button"
+                                     pt:aria-label="Ta bort #{dish.name} från lunchmenyn"
+                                     action="#{lunchMenyBean.removeDish(dish.id)}">
+                      <f:ajax execute="@this"
+                              render=":menu-form:lunch-saved-dishes :menu-form:lunch-dishes :menu-form:lunch-status-message"
+                              onevent="lunchAjaxStatus" />
+                    </h:commandButton>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Inga lunchrätter valda till lunchmenyn ännu."
+                              rendered="#{empty lunchMenyBean.lunchDishes}" />
+              </h:panelGroup>
+              <div class="menu-actions">
+                <h:commandButton id="save-lunch-draft" value="Spara utkast" styleClass="button"
+                                 action="#{lunchMenyBean.saveDraft}">
+                  <f:ajax execute="@this"
+                          render=":menu-form:lunch-saved-dishes :menu-form:lunch-dishes :menu-form:lunch-status-message"
+                          onevent="lunchAjaxStatus" />
+                </h:commandButton>
+                <h:commandButton id="publish-lunch" value="Publicera lunchmeny"
+                                 styleClass="button button-primary" action="#{lunchMenyBean.publishLunch}">
+                  <f:ajax execute="@this" render=":menu-form:lunch-status-message"
+                          onevent="lunchAjaxStatus" />
+                </h:commandButton>
+              </div>
+            </div>
+          </div>
+          <p class="admin-status" id="lunch-status" role="status" hidden="hidden">
+            <h:outputText id="lunch-status-message" value="#{lunchMenyBean.statusMessage}" />
+          </p>
+        </section>
+        <dialog class="admin-dialog dish-dialog" id="create-dish-dialog">
+          <h2>Skapa ny rätt</h2>
+          <h:messages id="dish-messages" styleClass="dish-messages" />
+          <h:panelGroup id="create-dish-fields" layout="block" styleClass="dish-fields">
+            <h:outputLabel for="dish-name" value="Rättens namn" />
+            <h:inputText id="dish-name" value="#{menyBean.newDishName}" maxlength="100"
+                         required="true" requiredMessage="Ange rättens namn." />
+
+            <h:outputLabel for="dish-category" value="Kategori" />
+            <h:selectOneMenu id="dish-category" value="#{menyBean.newDishCategoryId}"
+                             required="true" requiredMessage="Välj en kategori.">
+              <f:selectItem itemValue="#{null}" itemLabel="Välj kategori" noSelectionOption="true" />
+              <f:selectItems value="#{menyBean.categoryOptions}" var="category"
+                             itemValue="#{category.id}" itemLabel="#{category.name}" />
+            </h:selectOneMenu>
+
+            <h:outputLabel for="dish-price" value="Pris (kr)" />
+            <h:inputText id="dish-price" value="#{menyBean.newDishPrice}" pt:type="number"
+                         pt:min="1" pt:step="1" required="true"
+                         requiredMessage="Ange rättens pris." />
+
+            <h:outputLabel for="dish-description" value="Beskrivning" />
+            <h:inputTextarea id="dish-description" value="#{menyBean.newDishDescription}"
+                             maxlength="255" rows="3" />
+
+            <span class="dish-field-label">Ingredienser och mängder</span>
+            <div class="dish-recipe-summary">
+              <h:outputText id="recipe-summary" value="#{menyBean.recipeSummary}" />
+              <h:commandButton id="edit-recipe" type="button" value="Välj ingredienser"
+                               styleClass="button" onclick="openRecipeDialog(); return false;" />
+            </div>
+          </h:panelGroup>
+          <h:outputText id="dish-created-result" value="#{menyBean.dishCreated}" style="display:none" />
+          <div class="dialog-actions">
+            <h:commandButton id="cancel-create-dish" type="button" value="Avbryt" styleClass="button"
+                             onclick="document.getElementById('create-dish-dialog').close(); return false;" />
+            <h:commandButton id="save-dish" value="Bekräfta" styleClass="button button-primary"
+                             action="#{menyBean.saveDish}">
+              <f:ajax execute="@form"
+                      render=":menu-form:saved-dishes :menu-form:dish-categories :menu-form:dinner-status-message :menu-form:lunch-saved-dishes :menu-form:lunch-dishes :menu-form:lunch-status-message :menu-form:dish-messages :menu-form:dish-created-result :menu-form:create-dish-fields :menu-form:recipe-rows"
+                      onevent="createDishAjaxStatus" />
+            </h:commandButton>
+          </div>
+        </dialog>
+
+        <dialog class="admin-dialog dish-dialog recipe-dialog" id="recipe-dialog">
+          <h2>Ingredienser</h2>
+          <p class="recipe-dish-name"><h:outputText id="recipe-dish-name" value="#{menyBean.newDishName}" /></p>
+          <h:messages id="recipe-messages" styleClass="dish-messages" />
+          <div class="recipe-column-headings">
+            <span>Ingrediens från lagret</span><span>Mängd per portion (g)</span><span></span>
+          </div>
+          <h:panelGroup id="recipe-rows" layout="block" styleClass="recipe-rows">
+            <ui:repeat value="#{menyBean.recipeIngredients}" var="recipeIngredient" varStatus="row">
+              <div class="recipe-entry">
+                <h:selectOneMenu value="#{recipeIngredient.ingredientId}">
+                  <f:selectItem itemValue="#{null}" itemLabel="Välj ingrediens" noSelectionOption="true" />
+                  <f:selectItems value="#{menyBean.ingredientOptions}" var="ingredient"
+                                 itemValue="#{ingredient.id}" itemLabel="#{ingredient.name}" />
+                </h:selectOneMenu>
+                <h:inputText value="#{recipeIngredient.amountGrams}" pt:type="number"
+                             pt:min="0.001" pt:step="0.001" />
+                <h:commandButton value="−" styleClass="button recipe-remove"
+                                 pt:aria-label="Ta bort ingrediensrad"
+                                 action="#{menyBean.removeRecipeIngredient(row.index)}">
+                  <f:ajax execute="@this" render=":menu-form:recipe-rows :menu-form:recipe-summary" />
+                </h:commandButton>
+              </div>
+            </ui:repeat>
+            <h:outputText value="Inga ingredienser tillagda." rendered="#{empty menyBean.recipeIngredients}" />
+          </h:panelGroup>
+          <h:commandButton id="add-recipe-row" value="+ Lägg till ingrediens" styleClass="button"
+                           action="#{menyBean.addRecipeIngredient}">
+            <f:ajax execute="@this recipe-rows" render="recipe-rows :menu-form:recipe-summary" />
+          </h:commandButton>
+          <div class="dialog-actions">
+            <h:commandButton type="button" value="Avbryt" styleClass="button"
+                             onclick="document.getElementById('recipe-dialog').close(); return false;" />
+            <h:commandButton value="Spara" styleClass="button button-primary"
+                             action="#{menyBean.confirmRecipeSelection}">
+              <f:ajax execute="@this recipe-rows"
+                      render=":menu-form:recipe-summary :menu-form:recipe-messages"
+                      onevent="closeRecipeDialogAjaxStatus" />
+            </h:commandButton>
+          </div>
+        </dialog>
+
+        <dialog class="admin-dialog dish-dialog" id="create-lunch-dish-dialog">
+          <h2>Skapa lunchrätt</h2>
+          <h:messages id="lunch-dish-messages" styleClass="dish-messages" />
+          <h:panelGroup id="lunch-dish-form-message" layout="block" styleClass="dish-inline-message">
+            <h:outputText value="#{lunchMenyBean.statusMessage}"
+                          rendered="#{not lunchMenyBean.dishCreated and not empty lunchMenyBean.statusMessage}" />
+          </h:panelGroup>
+          <h:panelGroup id="lunch-dish-fields" layout="block" styleClass="dish-fields">
+            <h:outputLabel for="lunch-dish-name" value="Rättens namn" />
+            <h:inputText id="lunch-dish-name" value="#{lunchMenyBean.newDishName}" maxlength="100"
+                         required="true" requiredMessage="Ange rättens namn." />
+
+            <h:outputLabel for="lunch-dish-price" value="Pris (kr)" />
+            <h:inputText id="lunch-dish-price" value="#{lunchMenyBean.newDishPrice}" pt:type="number"
+                         pt:min="1" pt:step="1" required="true"
+                         requiredMessage="Ange rättens pris." />
+
+            <h:outputLabel for="lunch-dish-description" value="Beskrivning" />
+            <h:inputTextarea id="lunch-dish-description" value="#{lunchMenyBean.newDishDescription}"
+                             maxlength="255" rows="3" />
+          </h:panelGroup>
+          <h:outputText id="lunch-dish-created-result" value="#{lunchMenyBean.dishCreated}" style="display:none" />
+          <div class="dialog-actions">
+            <h:commandButton id="cancel-create-lunch-dish" type="button" value="Avbryt" styleClass="button"
+                             onclick="document.getElementById('create-lunch-dish-dialog').close(); return false;" />
+            <h:commandButton id="save-lunch-dish" value="Bekräfta" styleClass="button button-primary"
+                             action="#{lunchMenyBean.saveDish}">
+              <f:ajax execute="@this lunch-dish-fields"
+                      render=":menu-form:lunch-saved-dishes :menu-form:lunch-dishes :menu-form:lunch-status-message :menu-form:lunch-dish-messages :menu-form:lunch-dish-form-message :menu-form:lunch-dish-created-result :menu-form:lunch-dish-fields"
+                      onevent="createLunchDishAjaxStatus" />
+            </h:commandButton>
+          </div>
+        </dialog>
+        </h:form>
 
         <section class="admin-view" id="view-schedule" data-view="schedule" hidden="hidden">
           <h1>Schema</h1>
           <div class="admin-panel schedule-panel">
             <div class="panel-heading">
-              <h2 id="schedule-week">Vecka 49 · Arbetspass</h2>
+              <h2 id="schedule-week">Vecka · Arbetspass</h2>
               <div class="week-controls">
                 <button type="button" class="button" id="previous-week">‹ Föregående</button>
                 <button type="button" class="button" id="next-week">Nästa ›</button>
@@ -83,45 +374,161 @@
             </div>
             <div class="schedule-grid" id="schedule-grid"></div>
           </div>
+          <p class="admin-status" id="schedule-status" role="status" hidden="hidden"></p>
         </section>
 
+        <h:form id="inventory-form">
         <section class="admin-view" id="view-inventory" data-view="inventory" hidden="hidden">
           <h1>Inventarie</h1>
           <div class="inventory-columns">
             <div class="admin-panel inventory-panel">
-              <h2>Lager</h2>
-              <div id="stock-list"></div>
+              <h2>Ingredienser och lager</h2>
+              <h:panelGroup id="stock-list" layout="block">
+                <ui:repeat value="#{inventoryBean.inventoryList}" var="item">
+                  <div class="inventory-row">
+                    <h:outputText value="#{item.name}" />
+                    <h:commandButton value="×" styleClass="icon-button registry-delete"
+                                     pt:aria-label="Ta bort #{item.name} från registret"
+                                     onclick="return confirm('Ta bort ingrediensen från registret?');"
+                                     action="#{inventoryBean.deleteIngredient(item)}">
+                      <f:ajax execute="@this" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:commandButton value="−" styleClass="icon-button"
+                                     style="width:36px;min-width:36px;min-height:36px;padding:0;border:1px solid var(--admin-line);border-radius:5px;background:#f1eee9;color:inherit;cursor:pointer"
+                                     pt:aria-label="Minska #{item.name}"
+                                     action="#{inventoryBean.adjustInventory(item, -1)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:inputText value="#{item.amount}" pt:aria-label="#{item.name}, mängd i gram"
+                                 onchange="this.closest('.inventory-row').querySelector('.inventory-save').click()">
+                      <f:convertNumber pattern="#0.###" />
+                    </h:inputText>
+                    <h:commandButton value="+" styleClass="icon-button"
+                                     style="width:36px;min-width:36px;min-height:36px;padding:0;border:1px solid var(--admin-line);border-radius:5px;background:#f1eee9;color:inherit;cursor:pointer"
+                                     pt:aria-label="Öka #{item.name}"
+                                     action="#{inventoryBean.adjustInventory(item, 1)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:commandButton value="Spara" styleClass="inventory-save" style="display:none"
+                                     action="#{inventoryBean.saveInventoryAmount(item)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Inga ingredienser eller lagersaldon finns registrerade ännu."
+                              rendered="#{empty inventoryBean.inventoryList}" />
+              </h:panelGroup>
               <p class="scroll-hint">Scrolla för fler varor ↓</p>
               <button type="button" class="button full-button" id="add-ingredient">+ Lägg till ingrediens</button>
             </div>
             <div class="admin-panel inventory-panel">
               <h2>Inköpslista</h2>
-              <div id="shopping-list"></div>
+              <h:panelGroup id="shopping-list" layout="block">
+                <ui:repeat value="#{inventoryBean.shoppingList}" var="purchase">
+                  <div class="inventory-row">
+                    <h:outputText value="#{purchase.name}" />
+                    <h:commandButton value="−" styleClass="icon-button"
+                                     style="width:36px;min-width:36px;min-height:36px;padding:0;border:1px solid var(--admin-line);border-radius:5px;background:#f1eee9;color:inherit;cursor:pointer"
+                                     pt:aria-label="Minska #{purchase.name}"
+                                     action="#{inventoryBean.adjustPurchase(purchase, -1)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:inputText value="#{purchase.amount}" pt:aria-label="#{purchase.name}, mängd i gram"
+                                 onchange="this.closest('.inventory-row').querySelector('.purchase-save').click()">
+                      <f:convertNumber pattern="#0.###" />
+                    </h:inputText>
+                    <h:commandButton value="+" styleClass="icon-button"
+                                     style="width:36px;min-width:36px;min-height:36px;padding:0;border:1px solid var(--admin-line);border-radius:5px;background:#f1eee9;color:inherit;cursor:pointer"
+                                     pt:aria-label="Öka #{purchase.name}"
+                                     action="#{inventoryBean.adjustPurchase(purchase, 1)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                    <h:commandButton value="Spara" styleClass="purchase-save" style="display:none"
+                                     action="#{inventoryBean.savePurchaseAmount(purchase)}">
+                      <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                              onevent="inventoryAjaxStatus" />
+                    </h:commandButton>
+                  </div>
+                </ui:repeat>
+                <h:outputText value="Inga aktiva inköp finns i inköpslistan."
+                              rendered="#{empty inventoryBean.shoppingList}" />
+              </h:panelGroup>
               <p class="scroll-hint">Scrolla för fler varor ↓</p>
               <button type="button" class="button full-button" id="add-shopping-item">+ Lägg till vara</button>
-              <button type="button" class="button button-primary full-button" id="finish-shopping">Klart</button>
+              <h:commandButton id="finish-shopping" value="Klart" styleClass="button button-primary full-button"
+                               action="#{inventoryBean.completeShopping}">
+                <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                        onevent="inventoryAjaxStatus" />
+              </h:commandButton>
             </div>
           </div>
           <div class="admin-panel weekly-usage">
             <div class="panel-heading">
-              <h2>Denna vecka</h2>
-              <button type="button" class="button" id="reset-usage">Nollställ</button>
+              <h2>Använda ingredienser</h2>
+              <h:commandButton id="reset-usage" value="Nollställ" styleClass="button"
+                               action="#{inventoryBean.resetUsage}">
+                <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                        onevent="inventoryAjaxStatus" />
+              </h:commandButton>
             </div>
-            <div class="usage-grid" id="usage-grid"></div>
+            <h:panelGroup id="usage-grid" layout="block" styleClass="usage-grid">
+              <ui:repeat value="#{inventoryBean.usedIngredients}" var="used">
+                <div class="usage-item">
+                  <small><h:outputText value="#{used.name}" /></small>
+                  <strong>
+                    <h:outputText value="#{used.amount}">
+                      <f:convertNumber pattern="#0.###" />
+                    </h:outputText>
+                    <span> g</span>
+                  </strong>
+                </div>
+              </ui:repeat>
+              <h:outputText value="Ingen användning har registrerats ännu."
+                            rendered="#{empty inventoryBean.usedIngredients}" />
+            </h:panelGroup>
           </div>
-          <p class="admin-status" id="inventory-status" role="status" hidden="hidden"></p>
+          <p class="admin-status" id="inventory-status" role="status" hidden="hidden">
+            <h:outputText id="inventory-status-message" value="#{inventoryBean.statusMessage}" />
+          </p>
+        </section>
+        </h:form>
+
+        <section class="admin-view" id="view-notifications" data-view="notifications" hidden="hidden">
+          <h1>Notiser</h1>
+          <div class="admin-panel">
+            <div class="panel-heading">
+              <h2>Pass, passbyten och passövertaganden</h2>
+              <button type="button" class="button" id="mark-admin-notifications-read">Markera alla som lästa</button>
+            </div>
+            <div id="admin-notifications" aria-live="polite"></div>
+          </div>
         </section>
 
         <section class="admin-view" id="view-staff" data-view="staff" hidden="hidden">
           <h1>Personal</h1>
           <div class="admin-panel staff-panel">
-            <h2>Personalregister</h2>
+            <div class="panel-heading">
+              <h2>Personalregister</h2>
+              <button type="button" class="button button-primary" id="add-staff">Lägg till personal</button>
+            </div>
+            <p class="staff-note">Nya personalkonton får rollen Servitör.</p>
+            <p id="staff-status" class="staff-status" role="status" aria-live="polite" hidden="hidden"></p>
             <div class="staff-table" role="table" aria-label="Personalregister">
-              <div class="staff-row staff-heading" role="row"><span role="columnheader">Namn</span><span role="columnheader">Konto</span></div>
-              <div class="staff-row" role="row"><span role="cell">Anna Lind</span><span role="cell">Aktivt</span></div>
-              <div class="staff-row" role="row"><span role="cell">Erik Berg</span><span role="cell">Aktivt</span></div>
-              <div class="staff-row" role="row"><span role="cell">Sara Holm</span><span role="cell">Aktivt</span></div>
-              <div class="staff-row" role="row"><span role="cell">Alex Nilsson</span><span role="cell">Aktivt</span></div>
+              <div class="staff-row staff-heading" role="row">
+                <span role="columnheader">Namn</span>
+                <span role="columnheader">E-post</span>
+                <span role="columnheader">Roll</span>
+                <span role="columnheader">Åtgärd</span>
+              </div>
+              <div id="staff-list" role="rowgroup">
+                <p class="staff-empty">Hämtar personal…</p>
+              </div>
             </div>
           </div>
         </section>
@@ -130,31 +537,135 @@
           <h1>Musik &amp; recensioner</h1>
           <div class="admin-panel music-panel">
             <div class="panel-heading">
-              <h2>Kommande uppträdanden</h2>
-              <button type="button" class="button" id="add-performance">+ Boka uppträdande</button>
+              <h2>Uppträdanden</h2>
+              <button type="button" class="button button-primary" id="add-performance">+ Boka uppträdande</button>
             </div>
-            <div id="performances"></div>
+            <form class="performance-form" id="performance-form" enctype="multipart/form-data" hidden="hidden">
+              <h3 id="performance-form-title">Boka uppträdande</h3>
+              <label>Bandets namn
+                <input type="text" name="name" maxlength="150" required="required" />
+              </label>
+              <div class="performance-form-grid">
+                <label>Datum
+                  <input type="date" name="date" required="required" />
+                </label>
+                <label>Tid
+                  <input type="time" name="time" required="required" />
+                </label>
+              </div>
+              <label>Beskrivning
+                <textarea name="description" rows="3" maxlength="2000"></textarea>
+              </label>
+              <label>Bandbild · JPEG eller PNG, max 5 MB
+                <input type="file" name="image" accept="image/jpeg,image/png" />
+              </label>
+              <div class="performance-form-actions">
+                <button type="button" class="button" id="cancel-performance">Avbryt</button>
+                <button type="submit" class="button button-primary">Spara uppträdande</button>
+              </div>
+            </form>
+            <p class="admin-status" id="music-status" role="status" hidden="hidden"></p>
+            <div id="performances" aria-live="polite"></div>
           </div>
+
           <div class="admin-panel reviews-panel">
-            <h2>Tidigare uppträdanden · Recensioner</h2>
-            <div id="reviews"></div>
+            <h2>Gästernas recensioner</h2>
+            <div class="review-tabs" role="tablist" aria-label="Recensionstyp">
+              <button type="button" class="is-active" data-review-type="FOOD" role="tab" aria-selected="true">Mat</button>
+              <button type="button" data-review-type="MUSIC" role="tab" aria-selected="false">Musik</button>
+            </div>
+            <div id="reviews" aria-live="polite"></div>
+          </div>
+
+          <div class="admin-panel review-qr-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>QR-koder</h2>
+                <p>Skriv ut koderna och placera dem vid bord och scen.</p>
+              </div>
+              <a class="button button-primary" href="qr-a4.xhtml">
+                Skriv ut / spara som PDF
+              </a>
+            </div>
+            <div class="review-qr-grid">
+              <article class="review-qr-card">
+                <h3>Betygsätt maten</h3>
+                <img id="qr-food-image" alt="QR-kod för matrecensioner" hidden="hidden" />
+                <p class="review-qr-url" id="qr-food-url">Hämtar QR-kod…</p>
+                <button type="button" class="button" data-rotate-qr="FOOD">Byt nyckel</button>
+              </article>
+              <article class="review-qr-card">
+                <h3>Betygsätt kvällens musik</h3>
+                <img id="qr-music-image" alt="QR-kod för musikrecensioner" hidden="hidden" />
+                <p class="review-qr-url" id="qr-music-url">Hämtar QR-kod…</p>
+                <button type="button" class="button" data-rotate-qr="MUSIC">Byt nyckel</button>
+              </article>
+            </div>
           </div>
         </section>
       </main>
     </div>
+
+    <h:form id="inventory-dialog-form" style="display:none">
+      <h:inputHidden id="ingredient-name" value="#{inventoryBean.dialogIngredientName}" />
+      <h:inputHidden id="purchase-amount" value="#{inventoryBean.dialogPurchaseAmount}" />
+      <h:commandButton id="add-ingredient" value="Spara ingrediens"
+                       action="#{inventoryBean.addIngredientFromDialog}">
+        <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                onevent="inventoryAjaxStatus" />
+      </h:commandButton>
+      <h:commandButton id="add-purchase" value="Spara inköp"
+                       action="#{inventoryBean.addPurchaseFromDialog}">
+        <f:ajax execute="@form" render=":inventory-form:stock-list :inventory-form:shopping-list :inventory-form:usage-grid :inventory-form:inventory-status-message"
+                onevent="inventoryAjaxStatus" />
+      </h:commandButton>
+    </h:form>
 
     <dialog class="admin-dialog" id="admin-dialog">
       <form method="dialog" id="admin-dialog-form">
         <h2 id="dialog-title">Skapa ny</h2>
         <label id="dialog-label" for="dialog-input">Namn</label>
         <input id="dialog-input" name="value" required="required" />
+        <label id="purchase-amount-field" for="purchase-amount" hidden="hidden">
+          Mängd (gram)
+          <input id="purchase-amount-input" name="amount" type="number" min="0.001" step="0.001" />
+        </label>
         <div class="dialog-actions">
           <button type="button" class="button" id="dialog-cancel">Avbryt</button>
           <button type="submit" class="button button-primary">Spara</button>
         </div>
       </form>
     </dialog>
-    <script src="admin.js" defer="defer"></script>
+    <dialog class="admin-dialog" id="staff-dialog">
+      <form id="staff-form">
+        <h2>Lägg till personal</h2>
+        <label for="staff-name">Namn
+          <input id="staff-name" name="name" type="text" maxlength="100" autocomplete="name" required="required" />
+        </label>
+        <label for="staff-email">E-post
+          <input id="staff-email" name="email" type="email" maxlength="150" autocomplete="email" required="required" />
+        </label>
+        <label for="staff-password">Tillfälligt lösenord
+          <input id="staff-password" name="password" type="password" minlength="8" maxlength="128"
+                 autocomplete="new-password" required="required" />
+        </label>
+        <p id="staff-form-error" class="staff-form-error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button" id="staff-dialog-cancel">Avbryt</button>
+          <button type="submit" class="button button-primary">Skapa konto</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog class="admin-dialog" id="shift-employee-dialog">
+      <form method="dialog">
+        <h2>Välj personal</h2>
+        <div id="shift-employee-list"></div>
+        <div class="dialog-actions">
+          <button type="button" class="button" id="shift-dialog-cancel">Avbryt</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="admin.js?v=8" defer="defer"></script>
   </h:body>
 </f:view>
 </html>
