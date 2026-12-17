@@ -14,7 +14,7 @@ $sql = (Resolve-Path ../backend/src/main/resources/SQL/init.sql).Path.Replace('\
 
 `init.sql` skapar `restaurant_db` vid behov och fungerar även för en befintlig databas. Den skapar menykategorier, kompletterar rätterna med beskrivning och kategori och skapar tabeller för stekgrader och tillbehör. Båda alternativtabellerna använder `(ratt_id, namn)` som primärnyckel. Äldre rätter kan ligga kvar utan kategori tills de kategoriseras. Samma fil innehåller också schemat för bord, besök, beställningar och kökslappar.
 
-Filen läser in de 13 rätterna från `MainActivity.kt` på `layout-framsida`. Tabellen `servitrismeny_import` sparar kopplingen mellan layoutens menykoder och databasens rätt-id. Samma fil kan köras igen. Importen behåller befintliga priser och känner igen tidigare importerade rätter även efter ett namnbyte. Antalet importerade rätter ska vara 13. En databas med egna rätter kan ha fler rader i `meny_ratter`.
+Filen läser in de 13 rätterna från `MainActivity.java` på `layout-framsida`. Tabellen `servitrismeny_import` sparar kopplingen mellan layoutens menykoder och databasens rätt-id. Samma fil kan köras igen. Importen behåller befintliga priser och känner igen tidigare importerade rätter även efter ett namnbyte. Antalet importerade rätter ska vara 13. En databas med egna rätter kan ha fler rader i `meny_ratter`.
 
 ## Återskapa Payara-konfigurationen
 

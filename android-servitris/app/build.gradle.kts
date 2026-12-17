@@ -42,13 +42,13 @@ android {
         val apiUrl = configuredApiUrl ?: "http://127.0.0.1:8080/restaurang/api/"
         val escapedApiUrl = apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")
         buildConfigField("String", "RESTAURANT_API_URL", "\"$escapedApiUrl\"")
+        buildConfigField("boolean", "RESTAURANT_API_URL_CONFIGURED", (configuredApiUrl != null).toString())
         applicationId = "com.example.demo1"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
         }
@@ -83,10 +83,4 @@ tasks.named("preBuild").configure {
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
-    testImplementation(libs.junit)
-    androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation(libs.androidx.espresso.core)
-
-    implementation("com.squareup.retrofit2:retrofit:3.0.0")
-    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
 }

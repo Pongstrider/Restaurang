@@ -12,7 +12,17 @@ Bygg WAR-filen med `mvnw.cmd package` i `backend`. Distribuera `target/weather_a
 
 ## REST-API
 
-Basadress på värddatorn är `http://localhost:8080/restaurang/api/`. På emulatorn är den `http://10.0.2.2:8080/restaurang/api/`.
+Standardadressen är `http://127.0.0.1:8080/restaurang/api/`. Gradle kör `setupRestaurantApiTunnel` före appbygget och försöker skapa `adb reverse tcp:8080 tcp:8080` för varje ADB-enhet som är ansluten just då. Det fungerar för en Android Studio-AVD eller surfplatta när enhetens ADB stöder reverse och Payara är åtkomlig från datorn. En surfplatta utan aktiv ADB-tunnel behöver i stället datorns LAN-adress, till exempel `-PrestaurantApiUrl=http://192.168.1.20:8080/restaurang/api/`; Windows-brandväggen måste tillåta port 8080 från surfplattan.
+
+Waydroid i WSL är ett separat nätverksfall. I den kontrollerade miljön hade Android endast rutten `192.168.240.0/24`, medan WSL når Payara via Windows-gatewayen. Appen känner igen Waydroid och använder då `http://192.168.240.1:8080/restaurang/api/`. Starta relayen i en WSL-terminal och låt den vara igång medan appen används:
+
+```sh
+python3 "/mnt/c/Users/adamo/OneDrive - Mittuniversitetet/Dokument/IG028G/Restaurang/android-servitris/wsl-payara-relay.py"
+```
+
+Relayn lyssnar bara på Waydroid-bryggan och vidarebefordrar till WSL:s standard-gateway på port 8080. Den kräver inte root. Android Studio-AVD och surfplatta använder standardadressen med ADB reverse när de är anslutna via ADB. En surfplatta utan ADB-tunnel behöver datorns LAN-adress enligt exemplet ovan. En explicit `restaurantApiUrl` Gradle-egenskap åsidosätter den automatiska Waydroid-adressen.
+
+Den aktuella Waydroid-installationen rapporterar dessutom `Restricted networking mode: true` och `REJECT_ALL` för appens UID i `dumpsys netpolicy`, trots att `android.permission.INTERNET` är beviljad. WSL-relayn och Payara svarar med HTTP 200 från WSL och ett direkt Android-shellprov, men appens process får timeout. Waydroid måste tillåta nätverk för appens UID innan appens egna API-anrop kan lyckas.
 
 | Metod och väg | Svar |
 | --- | --- |
@@ -41,7 +51,7 @@ Servern läser namn och pris från menyn, sätter `skapadTid` och returnerar ord
 
 Svar med HTTP 409 har fälten `code` och `message`. `REQUEST_ID_CONFLICT` betyder att samma request-id redan har sparats med annat innehåll, även om de ändrade raderna är ogiltiga. `VISIT_CLOSED` betyder att skickningen till det avslutade besöket definitivt avvisades. `OPEN_KITCHEN_TICKETS` betyder att ett avslut blockerades av återstående kökslappar.
 
-Vid uteblivet svar sparar Android varukorgen och begäran lokalt. **Försök skicka igen** skickar samma request-id och innehåll även efter appomstart. Vid `VISIT_CLOSED` avslutas återförsöksläget och de oskickade raderna ligger kvar på sitt gamla besök tills användaren tar bort dem. **Avsluta besök** kontrollerar lokala oskickade och osäkra rader. Payara kontrollerar öppna kökslappar. Avslutet frigör bordet och behåller notan i besökets historik.
+Bekräftade beställningar, rader och kökslappar ligger i Payara-databasen och läses in när bordet öppnas igen. Oskickade varor ligger endast i appens minne tills de skickas. Varje skickning får ett request-id; Payara använder det för att undvika dubbletter när samma anrop återförsöks. **Avsluta besök** kontrollerar öppna kökslappar. Avslutet frigör bordet och behåller notan i besökets historik.
 
 ## Anpassa köksappens repository
 

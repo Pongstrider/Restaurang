@@ -51,34 +51,14 @@
                 android:textSize="28sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="16dp"
-                    android:text="PERSONALVY"
-                    android:textColor="#757575"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btnNyBokning"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_pill_green"
-                    android:paddingHorizontal="16dp"
-                    android:paddingVertical="10dp"
-                    android:text="Ny bokning"
-                    android:textColor="#FFFFFF"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:text="PERSONALVY"
+                android:textColor="#757575"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </RelativeLayout>
 
         <!-- Two-Pane Layout -->
@@ -99,14 +79,17 @@
                 android:orientation="vertical"
                 android:padding="24dp">
 
-                <RelativeLayout
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp">
+                    android:layout_marginBottom="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
@@ -126,16 +109,16 @@
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/txtTableSummary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:text="12 BORD · 42 PLATSER"
+                        android:text="@string/table_summary_empty"
                         android:textColor="#757575"
                         android:textSize="12sp"
                         android:textStyle="bold" />
-                </RelativeLayout>
+                </LinearLayout>
 
-                <!-- Grid of 12 Tables -->
+                <!-- Grid of Tables -->
                 <ScrollView
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
@@ -210,14 +193,17 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
-                <RelativeLayout
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp">
+                    android:layout_marginBottom="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
@@ -231,20 +217,20 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Sorterade efter ankomsttid"
+                            android:text="@string/drag_booking_hint"
                             android:textColor="#757575"
                             android:textSize="12sp" />
                     </LinearLayout>
 
                     <TextView
+                        android:id="@+id/txtBookingCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:text="4 ST"
+                        android:text="@string/booking_count_empty"
                         android:textColor="#757575"
                         android:textSize="12sp"
                         android:textStyle="bold" />
-                </RelativeLayout>
+                </LinearLayout>
 
                 <!-- Filter Pills -->
                 <LinearLayout
@@ -258,11 +244,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
-                        android:background="@drawable/bg_pill_dark_green"
+                        android:background="@drawable/bg_pill_gray"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="6dp"
                         android:text="Alla"
-                        android:textColor="#FFFFFF"
+                        android:textColor="#1D2421"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -270,11 +256,11 @@
                         android:id="@+id/pillFilterEjPlacerad"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_gray"
+                        android:background="@drawable/bg_pill_dark_green"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="6dp"
                         android:text="Ej placerad"
-                        android:textColor="#1D2421"
+                        android:textColor="#FFFFFF"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -334,17 +320,6 @@
                     android:textColor="#757575"
                     android:textSize="15sp" />
 
-                <TextView
-                    android:id="@+id/badgeBokat"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_badge_bokat"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="4dp"
-                    android:text="Bokat"
-                    android:textColor="#2F4F3E"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
