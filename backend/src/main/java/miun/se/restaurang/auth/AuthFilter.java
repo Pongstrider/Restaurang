@@ -47,9 +47,18 @@ public class AuthFilter implements ContainerRequestFilter {
         }
     }
 
+    /**
+     * Vägar utan inloggning: menyn, hemsidans publika delar samt servitris- och
+     * köksapparna (bord, besök/beställningar och köksbiljetter), som saknar inloggning.
+     */
     private boolean isPublicPath(String path) {
-        return "meny".equals(path) || path.startsWith("meny/")
-                || "public".equals(path) || path.startsWith("public/");
+        String p = path.startsWith("/") ? path.substring(1) : path;
+        return matches(p, "meny") || matches(p, "public")
+                || matches(p, "bord") || matches(p, "besok") || matches(p, "tickets");
+    }
+
+    private static boolean matches(String path, String root) {
+        return root.equals(path) || path.startsWith(root + "/");
     }
 
     private boolean isAdminPath(String path) {

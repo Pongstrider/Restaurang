@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+
+    <!-- Varumärke -->
+    <color name="brand">#B5682E</color>
+    <color name="brand_dark">#8A4F22</color>
+    <color name="brand_20">#33FFFFFF</color>
+
+    <!-- Rättgångar -->
+    <color name="course_forratt">#4F8A5C</color>
+    <color name="course_huvudratt">#B5682E</color>
+    <color name="course_efterratt">#8A4F7D</color>
+
+    <!-- Köksskärm -->
+    <color name="kitchen_bg">#F5F1EB</color>
+    <color name="divider">#DDD5CB</color>
+    <color name="header_title">#332821</color>
+    <color name="text_muted">#746D67</color>
+    <color name="outline_stroke">#DED6CC</color>
+    <color name="tab_text_inactive">#625B55</color>
+    <color name="tab_chip">#EBE5DD</color>
+    <color name="count_text">#4C4641</color>
+    <color name="updated_text">#8A827B</color>
+    <color name="empty_text">#9A918A</color>
+
+    <!-- Lapp -->
+    <color name="ticket_bg">#FFFDFA</color>
+    <color name="ticket_stroke">#E5DDD4</color>
+    <color name="ticket_title">#241D18</color>
+    <color name="step_done">#468A5F</color>
+    <color name="step_later">#9A918A</color>
+    <color name="step_single">#6F665F</color>
+    <color name="order_number">#6F665F</color>
+    <color name="served_bg">#F1F0EE</color>
+    <color name="served_text">#77716C</color>
+
+    <!-- Rätter -->
+    <color name="dish_bg">#FFFFFF</color>
+    <color name="dashed_stroke">#EAD9C8</color>
+    <color name="no_change_text">#6F665F</color>
+    <color name="portion_bg">#FFFAF5</color>
+    <color name="pill_grey">#B8ACA1</color>
+    <color name="allergy_text">#A3352D</color>
+    <color name="allergy_bg">#FFF0EF</color>
+    <color name="allergy_stroke">#F1CCC8</color>
+    <color name="allergy_edge">#B33B32</color>
+    <color name="note_text">#6B3A14</color>
+    <color name="note_bg">#FFF0E3</color>
+
+    <!-- Svep, offline, ny beställning -->
+    <color name="swipe_done">#468A5F</color>
+    <color name="offline_bg">#B33B32</color>
+    <color name="toast_bg">#FFF7EF</color>
+    <color name="toast_stroke">#E2C9B1</color>
+    <color name="toast_title">#6B3A14</color>
+    <color name="toast_text">#7D5636</color>
+
+    <!-- Väntar (bottenark) -->
+    <color name="waiting_stroke">#B8ACA1</color>
+    <color name="waiting_row_bg">#FFFDFA</color>
+    <color name="waiting_track">#EBE5DD</color>
+    <color name="waiting_held">#A3352D</color>
+</resources>

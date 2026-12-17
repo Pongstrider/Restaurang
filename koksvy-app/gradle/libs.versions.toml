@@ -1,0 +1,18 @@
+[versions]
+agp = "9.5.1"
+appcompat = "1.7.0"
+material = "1.12.0"
+recyclerview = "1.4.0"
+lifecycle = "2.9.4"
+flexbox = "3.0.0"
+
+[libraries]
+androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
+material = { group = "com.google.android.material", name = "material", version.ref = "material" }
+androidx-recyclerview = { group = "androidx.recyclerview", name = "recyclerview", version.ref = "recyclerview" }
+androidx-lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "lifecycle" }
+androidx-lifecycle-livedata = { group = "androidx.lifecycle", name = "lifecycle-livedata", version.ref = "lifecycle" }
+flexbox = { group = "com.google.android.flexbox", name = "flexbox", version.ref = "flexbox" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
