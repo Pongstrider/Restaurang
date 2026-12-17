@@ -646,3 +646,41 @@ END//
 DELIMITER ;
 CALL uppgradera_lunchmeny();
 DROP PROCEDURE uppgradera_lunchmeny;
+
+-- Servitrisen ser "Needs attention" när köket är klart med en rättgång som inte har hämtats.
+DROP PROCEDURE IF EXISTS uppgradera_kokslappar_hamtad;
+DELIMITER //
+CREATE PROCEDURE uppgradera_kokslappar_hamtad()
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+            AND TABLE_NAME = 'kokslappar' AND COLUMN_NAME = 'hamtad_tid'
+    ) THEN
+        ALTER TABLE kokslappar ADD hamtad_tid TIMESTAMP(6) NULL;
+    END IF;
+END//
+DELIMITER ;
+CALL uppgradera_kokslappar_hamtad();
+DROP PROCEDURE uppgradera_kokslappar_hamtad;
+
+-- Bordsbokningar från kundsidan. Servitrisappen placerar dem vid ett bord.
+CREATE TABLE IF NOT EXISTS bokningar (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    namn VARCHAR(100) NOT NULL,
+    epost VARCHAR(150) NULL,
+    telefon VARCHAR(30) NULL,
+    datum DATE NOT NULL,
+    tid TIME NOT NULL,
+    antal INT NOT NULL,
+    meddelande VARCHAR(500) NULL,
+    status VARCHAR(16) NOT NULL DEFAULT 'BOKAD',
+    bord_nr INT NULL,
+    besok_id INT NULL,
+    skapad_tid TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    CONSTRAINT chk_bokning_antal CHECK (antal BETWEEN 1 AND 10),
+    CONSTRAINT chk_bokning_status CHECK (status IN ('BOKAD', 'PLACERAD', 'AVBOKAD')),
+    CONSTRAINT chk_bokning_kontakt CHECK (epost IS NOT NULL OR telefon IS NOT NULL),
+    KEY idx_bokningar_datum (datum, tid),
+    CONSTRAINT fk_bokning_bord FOREIGN KEY (bord_nr) REFERENCES bord(nr),
+    CONSTRAINT fk_bokning_besok FOREIGN KEY (besok_id) REFERENCES bordsbesok(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

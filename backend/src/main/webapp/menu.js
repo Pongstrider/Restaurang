@@ -30,7 +30,11 @@
   const guestCount = document.getElementById("guest-count");
   const decreaseGuests = document.getElementById("decrease-guests");
   const increaseGuests = document.getElementById("increase-guests");
-  const dateButtons = [...document.querySelectorAll("[data-date]")];
+  const calendarDays = document.getElementById("calendar-days");
+  const calendarMonth = document.getElementById("calendar-month");
+  const calendarPrev = document.getElementById("calendar-prev");
+  const calendarNext = document.getElementById("calendar-next");
+  const bookingName = document.getElementById("booking-name");
   const timePicker = document.getElementById("time-picker");
   const timeButtons = [...document.querySelectorAll(".time-options button")];
   const chooseDateHint = document.getElementById("choose-date-hint");
@@ -48,6 +52,10 @@
   let guests = 2;
   let selectedDate = "";
   let selectedTime = "";
+  let calendarOffset = 0;
+  let bookingSending = false;
+  let bookingDone = false;
+  const BOOKING_MONTHS_AHEAD = 6;
 
   eventImage.addEventListener("error", () => {
     eventImage.hidden = true;
@@ -279,13 +287,13 @@
       step.hidden = Number(step.dataset.bookingStep) !== bookingStep;
     });
     bookingBack.hidden = bookingStep === 1;
-    bookingNext.textContent = bookingStep === 3 ? "BEKRÄFTA BOKNING" : "FORTSÄTT";
+    bookingNext.textContent = bookingDone ? "BOKAD ✓" : bookingStep === 3 ? "BEKRÄFTA BOKNING" : "FORTSÄTT";
+    if (bookingDone) bookingBack.hidden = true;
     bookingNext.disabled = bookingStep === 2
       ? !selectedDate || !selectedTime
       : bookingStep === 3
-        ? !contactInput.checkValidity()
+        ? bookingDone || bookingSending || !contactInput.checkValidity() || !bookingName.value.trim()
         : false;
-    bookingResult.hidden = true;
 
     bookingProgress.querySelectorAll("[data-progress-step]").forEach((item) => {
       const step = Number(item.dataset.progressStep);
@@ -390,19 +398,69 @@
     updateBooking();
   });
 
-  dateButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      selectedDate = button.dataset.date;
-      selectedTime = "";
-      dateButtons.forEach((dateButton) => {
-        dateButton.setAttribute("aria-pressed", String(dateButton === button));
-      });
-      timeButtons.forEach((timeButton) => timeButton.removeAttribute("aria-pressed"));
-      timePicker.hidden = false;
-      chooseDateHint.hidden = true;
-      updateBooking();
+  function renderCalendar() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const lastDay = new Date(today);
+    lastDay.setMonth(lastDay.getMonth() + BOOKING_MONTHS_AHEAD);
+    const first = new Date(today.getFullYear(), today.getMonth() + calendarOffset, 1);
+    const daysInMonth = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+
+    calendarMonth.textContent = new Intl.DateTimeFormat("sv-SE", { month: "long", year: "numeric" }).format(first);
+    calendarPrev.disabled = calendarOffset <= 0;
+    calendarNext.disabled = calendarOffset >= BOOKING_MONTHS_AHEAD;
+
+    const cells = [];
+    const leadingEmpty = (first.getDay() + 6) % 7; // måndag först
+    for (let i = 0; i < leadingEmpty; i++) {
+      const empty = document.createElement("span");
+      empty.className = "calendar-empty";
+      cells.push(empty);
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(first.getFullYear(), first.getMonth(), day);
+      const key = localDateKey(date);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = String(day);
+      button.dataset.date = key;
+      const bookable = date >= today && date <= lastDay;
+      if (!bookable) {
+        button.disabled = true;
+        button.classList.add("is-full");
+        button.setAttribute("aria-label", day + " " + calendarMonth.textContent + ", går inte att boka");
+      }
+      button.setAttribute("aria-pressed", String(key === selectedDate));
+      cells.push(button);
+    }
+    calendarDays.replaceChildren(...cells);
+  }
+
+  calendarDays.addEventListener("click", (event) => {
+    const button = event.target.closest("button[data-date]");
+    if (!button || button.disabled) return;
+    selectedDate = button.dataset.date;
+    selectedTime = "";
+    calendarDays.querySelectorAll("button[data-date]").forEach((dateButton) => {
+      dateButton.setAttribute("aria-pressed", String(dateButton === button));
     });
+    timeButtons.forEach((timeButton) => timeButton.removeAttribute("aria-pressed"));
+    timePicker.hidden = false;
+    chooseDateHint.hidden = true;
+    updateBooking();
   });
+
+  calendarPrev.addEventListener("click", () => {
+    calendarOffset = Math.max(0, calendarOffset - 1);
+    renderCalendar();
+  });
+
+  calendarNext.addEventListener("click", () => {
+    calendarOffset = Math.min(BOOKING_MONTHS_AHEAD, calendarOffset + 1);
+    renderCalendar();
+  });
+
+  renderCalendar();
 
   timeButtons.forEach((button) => {
     button.addEventListener("click", () => {
@@ -419,26 +477,66 @@
   });
 
   contactInput.addEventListener("input", updateBooking);
+  bookingName.addEventListener("input", updateBooking);
+
+  function showBookingResult(text, isError) {
+    bookingResult.textContent = text;
+    bookingResult.classList.toggle("is-error", Boolean(isError));
+    bookingResult.hidden = false;
+  }
 
   bookingBack.addEventListener("click", () => {
     if (bookingStep > 1) {
       bookingStep -= 1;
+      bookingResult.hidden = true;
       updateBooking();
     }
   });
 
-  bookingNext.addEventListener("click", () => {
+  bookingNext.addEventListener("click", async () => {
     if (bookingStep < 3) {
       bookingStep += 1;
       updateBooking();
       return;
     }
-    if (!contactInput.reportValidity()) {
+    if (!bookingName.reportValidity() || !contactInput.reportValidity()) {
       return;
     }
-    bookingResult.hidden = false;
-    confirmationHint.hidden = true;
-    bookingNext.disabled = true;
+    const byEmail = contactInput.type === "email";
+    const contact = contactInput.value.trim();
+    bookingSending = true;
+    updateBooking();
+    try {
+      const response = await fetch("api/bokningar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({
+          namn: bookingName.value.trim(),
+          epost: byEmail ? contact : null,
+          telefon: byEmail ? null : contact,
+          datum: selectedDate,
+          tid: selectedTime,
+          antal: guests
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.message || "Bokningen kunde inte skickas. Försök igen eller ring oss.");
+      }
+      bookingDone = true;
+      confirmationHint.hidden = true;
+      showBookingResult("Tack " + data.namn + "! Ditt bord för " + data.antal + " är bokat "
+        + data.datum + " kl. " + data.tid + ".", false);
+      bookingNext.textContent = "BOKAD ✓";
+      bookingNext.disabled = true;
+      bookingBack.hidden = true;
+      return;
+    } catch (e) {
+      showBookingResult(e.message || "Bokningen kunde inte skickas.", true);
+    } finally {
+      bookingSending = false;
+    }
+    updateBooking();
   });
 
   menuToggle.addEventListener("click", () => {

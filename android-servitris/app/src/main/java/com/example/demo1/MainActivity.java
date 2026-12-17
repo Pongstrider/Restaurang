@@ -99,10 +99,30 @@ public class MainActivity extends AppCompatActivity {
         fetchMenu();
     }
 
+    /** Bokningar från servern (dagens). Uppdateras tillsammans med borden. */
+    private final List<BookingItemData> bookings = new ArrayList<>();
+
+    /** Hämtar bord, "Needs attention" och bokningar var femte sekund medan appen syns. */
+    private static final long REFRESH_MS = 5_000;
+    private final Runnable autoRefresh = new Runnable() {
+        @Override
+        public void run() {
+            refreshTables();
+            mainHandler.postDelayed(this, REFRESH_MS);
+        }
+    };
+
     @Override
     protected void onResume() {
         super.onResume();
-        refreshTables();
+        mainHandler.removeCallbacks(autoRefresh);
+        mainHandler.post(autoRefresh);
+    }
+
+    @Override
+    protected void onPause() {
+        mainHandler.removeCallbacks(autoRefresh);
+        super.onPause();
     }
 
     @Override
@@ -115,32 +135,101 @@ public class MainActivity extends AppCompatActivity {
         ioExecutor.execute(() -> {
             try {
                 List<com.example.demo1.data.DiningTable> serverTables = orderRepository.tables();
+                List<BookingItemData> serverBookings;
+                try {
+                    serverBookings = orderRepository.bookings();
+                } catch (Exception e) {
+                    Log.w(TAG, "Kunde inte läsa bokningarna", e);
+                    serverBookings = null;
+                }
+                List<BookingItemData> loadedBookings = serverBookings;
                 mainHandler.post(() -> {
                     if (isDestroyed()) return;
-                    tables.clear();
-                    for (com.example.demo1.data.DiningTable serverTable : serverTables) {
-                        int number = serverTable.getNumber();
-                        com.example.demo1.data.Visit visit = serverTable.getVisit();
-                        String name = "Bord " + (number < 10 ? "0" + number : number);
-                        String guest = visit == null ? null : visit.getGuestName();
-                        tables.add(new TableInfoModel(
-                                number, name, serverTable.getSeats() + " platser",
-                                visit == null ? "LEDIGT" : "UPPTAGET",
-                                visit == null ? TableStatus.Ledig : TableStatus.Upptagen,
-                                visit == null ? serverTable.getSeats() : visit.getGuests(),
-                                guest, new ArrayList<>(), new ArrayList<>(), false, false, null, "Dryck"
-                        ));
+                    applyServerTables(serverTables);
+                    if (loadedBookings != null) {
+                        bookings.clear();
+                        bookings.addAll(loadedBookings);
                     }
                     renderTablesGrid();
                     renderBookings();
                 });
             } catch (Exception e) {
                 Log.e(TAG, "Kunde inte läsa borden från Payara", e);
-                mainHandler.post(() -> {
-                    if (isDestroyed()) return;
-                    Toast.makeText(this, "Kunde inte läsa borden från Payara: " + e.getMessage(), Toast.LENGTH_LONG).show();
-                });
             }
+        });
+    }
+
+    /**
+     * Uppdaterar borden med serverns läge. Befintliga bordsobjekt behålls (med varukorg m.m.)
+     * så att en pågående beställning inte försvinner vid den automatiska uppdateringen.
+     */
+    private void applyServerTables(List<com.example.demo1.data.DiningTable> serverTables) {
+        List<TableInfoModel> updated = new ArrayList<>();
+        for (com.example.demo1.data.DiningTable serverTable : serverTables) {
+            int number = serverTable.getNumber();
+            com.example.demo1.data.Visit visit = serverTable.getVisit();
+            TableInfoModel table = null;
+            for (TableInfoModel existing : tables) {
+                if (existing.getId() == number) {
+                    table = existing;
+                    break;
+                }
+            }
+            if (table == null) {
+                String name = "Bord " + (number < 10 ? "0" + number : number);
+                table = new TableInfoModel(number, name, serverTable.getSeats() + " platser", "LEDIGT",
+                        TableStatus.Ledig, serverTable.getSeats(), null, new ArrayList<>(), new ArrayList<>(),
+                        false, false, null, "Dryck");
+            }
+            table.setSeats(serverTable.getSeats() + " platser");
+            if (visit == null) {
+                table.setVisitId(0);
+                table.setStatus(TableStatus.Ledig);
+                table.setStatusText("LEDIGT");
+                table.setGuestCount(serverTable.getSeats());
+                table.setBookingName(null);
+                table.setAttentionMessage(null);
+                table.getCartItems().clear();
+                table.getSentOrders().clear();
+                table.setDrinksSent(false);
+                table.setFoodSent(false);
+            } else {
+                table.setVisitId(visit.getId());
+                table.setGuestCount(visit.getGuests());
+                table.setBookingName(visit.getGuestName());
+                if (serverTable.getReadyFood().isEmpty()) {
+                    table.setStatus(TableStatus.Upptagen);
+                    table.setStatusText("UPPTAGET");
+                    table.setAttentionMessage(null);
+                } else {
+                    table.setStatus(TableStatus.Attention);
+                    table.setStatusText("NEEDS ATTENTION");
+                    table.setAttentionMessage("Klart i köket: " + android.text.TextUtils.join(", ", serverTable.getReadyFood()));
+                }
+            }
+            updated.add(table);
+        }
+        tables.clear();
+        tables.addAll(updated);
+    }
+
+    /** Servitrisen har hämtat maten: servern slutar visa bordet som "Needs attention". */
+    private void markFoodPickedUp(TableInfoModel table) {
+        int visitId = table.getVisitId();
+        table.setStatus(TableStatus.Upptagen);
+        table.setStatusText("UPPTAGET");
+        table.setAttentionMessage(null);
+        renderTablesGrid();
+        if (visitId == 0) return;
+        ioExecutor.execute(() -> {
+            try {
+                orderRepository.pickedUp(visitId);
+            } catch (Exception e) {
+                Log.e(TAG, "Kunde inte markera maten som hämtad", e);
+                mainHandler.post(() -> Toast.makeText(this,
+                        "Kunde inte spara att maten är hämtad: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            }
+            refreshTables();
         });
     }
 
@@ -234,7 +323,8 @@ public class MainActivity extends AppCompatActivity {
         int guests = booking.getGuests();
         ioExecutor.execute(() -> {
             try {
-                orderRepository.openVisit(tableId, name, guests);
+                com.example.demo1.data.Visit visit = orderRepository.openVisit(tableId, name, guests);
+                orderRepository.placeBooking(booking.getId(), tableId, visit.getId());
                 mainHandler.post(() -> {
                     if (isDestroyed()) return;
                     selectedBooking = null;
@@ -381,26 +471,15 @@ public class MainActivity extends AppCompatActivity {
 
     private void renderBookings() {
         layoutBookings.removeAllViews();
-        List<BookingItemData> bookings = new ArrayList<>();
-        bookings.add(new BookingItemData("Anna Andersson", "17:30 · 2 gäster", 2));
-        bookings.add(new BookingItemData("Erik Johansson", "18:00 · 4 gäster", 4));
-        bookings.add(new BookingItemData("Sara Nilsson", "18:30 · 6 gäster", 6));
-        bookings.add(new BookingItemData("Johan Svensson", "19:00 · 3 gäster", 3));
 
         int px14 = dpToPx(14);
         int px8 = dpToPx(8);
         int displayedBookingCount = 0;
 
         for (BookingItemData b : bookings) {
-            boolean isAssigned = false;
-            String assignedTableName = "";
-            for (TableInfoModel t : tables) {
-                if (b.getName().equals(t.getBookingName()) && t.getStatus() == TableStatus.Upptagen) {
-                    isAssigned = true;
-                    assignedTableName = t.getName();
-                    break;
-                }
-            }
+            boolean isAssigned = b.getTableNumber() != null;
+            int assignedNumber = isAssigned ? b.getTableNumber() : 0;
+            String assignedTableName = "Bord " + (assignedNumber < 10 ? "0" + assignedNumber : assignedNumber);
 
             if ("Ej placerad".equals(bookingFilter) && isAssigned) {
                 continue;
@@ -411,7 +490,7 @@ public class MainActivity extends AppCompatActivity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(px14, px14, px14, px14);
 
-            boolean isSelected = (selectedBooking != null && selectedBooking.getName().equals(b.getName()));
+            boolean isSelected = (selectedBooking != null && selectedBooking.getId() == b.getId());
             if (isSelected) {
                 row.setBackgroundResource(R.drawable.bg_item_border_selected);
             } else {
@@ -451,7 +530,7 @@ public class MainActivity extends AppCompatActivity {
 
             if (!isAssigned) {
                 row.setOnClickListener(v -> {
-                    if (selectedBooking != null && selectedBooking.getName().equals(b.getName())) {
+                    if (selectedBooking != null && selectedBooking.getId() == b.getId()) {
                         selectedBooking = null;
                     } else {
                         selectedBooking = b;
@@ -558,10 +637,7 @@ public class MainActivity extends AppCompatActivity {
 
             btnDone.setOnClickListener(v -> {
                 dialog.dismiss();
-                table.setStatus(TableStatus.Upptagen);
-                table.setStatusText("UPPTAGET");
-                table.setAttentionMessage(null);
-                renderTablesGrid();
+                markFoodPickedUp(table);
             });
 
             btnOpen.setOnClickListener(v -> {
@@ -585,17 +661,18 @@ public class MainActivity extends AppCompatActivity {
         container.addView(title);
         container.addView(sub);
 
-        List<BookingItemData> bookings = new ArrayList<>();
-        bookings.add(new BookingItemData("Anna Andersson", "17:30 · 2 gäster", 2));
-        bookings.add(new BookingItemData("Sara Nilsson", "18:30 · 6 gäster", 6));
-        bookings.add(new BookingItemData("Johan Svensson", "19:00 · 3 gäster", 3));
+        List<BookingItemData> unplaced = new ArrayList<>();
+        for (BookingItemData booking : bookings) {
+            if (booking.getTableNumber() == null) unplaced.add(booking);
+        }
+        if (unplaced.isEmpty()) sub.setText("Inga oplacerade bokningar i dag.");
 
         LinearLayout listLayout = new LinearLayout(this);
         listLayout.setOrientation(LinearLayout.VERTICAL);
 
         android.app.Dialog dialog = createCustomDialog(container);
 
-        for (BookingItemData b : bookings) {
+        for (BookingItemData b : unplaced) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setPadding(dpToPx(14), dpToPx(14), dpToPx(14), dpToPx(14));
