@@ -1,5 +1,7 @@
 package se.antonsskafferi.koksvy.data;
 
+import se.antonsskafferi.koksvy.BuildConfig;
+
 import android.content.Context;
 
 import se.antonsskafferi.koksvy.schedule.KitchenClock;
@@ -18,8 +20,8 @@ public final class RepositoryProvider {
     /** false = backend på Payara, true = gamla mock-repot med påhittade beställningar. */
     public static final boolean USE_MOCK = false;
 
-    /** Backend på Payara. 10.0.2.2 = datorn som kör emulatorn. */
-    public static final String BASE_URL = "http://10.0.2.2:8080/restaurang/api/";
+    /** Backend på Payara via adb reverse (byggs in av Gradle-uppgiften setupRestaurantApiTunnel). */
+    public static final String BASE_URL = BuildConfig.RESTAURANT_API_URL;
 
     /** Riktig tid – den enda klockan appen använder. */
     private static final KitchenClock CLOCK = new SystemKitchenClock();
@@ -53,11 +55,17 @@ public final class RepositoryProvider {
         return instance;
     }
 
+    /**
+     * Byter adress på det repository som redan används. Ett nytt repository skulle inte nås av
+     * vyn (den håller kvar det gamla) och det gamla skulle fortsätta fråga fel adress.
+     */
     public static synchronized void setBaseUrl(String url) {
         currentUrl = url;
-        instance = USE_MOCK
-                ? new MockOrderRepository(CLOCK, CONFIG)
-                : new PayaraOrderRepository(url, CLOCK, CONFIG);
+        if (instance instanceof PayaraOrderRepository) {
+            ((PayaraOrderRepository) instance).setBaseUrl(url);
+        } else if (instance == null) {
+            get();
+        }
     }
 
     public static KitchenClock clock() {
