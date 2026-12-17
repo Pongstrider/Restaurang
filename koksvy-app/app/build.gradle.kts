@@ -8,7 +8,7 @@ android {
 
     defaultConfig {
         val apiUrl = providers.gradleProperty("restaurantApiUrl")
-            .orElse("http://localhost:8080/restaurang/api/").get()
+            .orElse("http://10.0.2.2:8080/restaurang/api/").get()
         val escapedApiUrl = apiUrl.replace("\\", "\\\\").replace("\"", "\\\"")
         buildConfigField("String", "RESTAURANT_API_URL", "\"$escapedApiUrl\"")
         applicationId = "se.antonsskafferi.koksvy"
