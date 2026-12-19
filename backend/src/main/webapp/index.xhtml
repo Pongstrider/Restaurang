@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#cdb18d" />
     <title>Antons Skafferi — Restaurang</title>
-    <link rel="stylesheet" href="styles.css?v=6" />
+    <link rel="stylesheet" href="styles.css?v=7" />
   </h:head>
   <h:body>
     <header class="site-header">
@@ -112,16 +112,16 @@
             <button type="button" data-event-index="2">Nästa &gt;</button>
           </nav>
           <h2 class="entertainment-title" id="entertainment-title">DAGENS LIVEBAND</h2>
-          <div class="event-image-placeholder" id="event-image-placeholder" role="img" aria-label="Bild saknas"></div>
-          <img class="event-image" id="event-image" alt="" hidden="hidden" />
           <div class="event-details" id="event-details">
             <h3 class="event-name" id="event-name">Bandets namn</h3>
             <p class="event-date" id="event-date">Speltid meddelas</p>
-            <p class="event-average-rating" id="event-average-rating">Hämtar gästernas betyg …</p>
-            <button class="review-link" id="show-review" type="button" hidden="hidden">
-              Läs recensioner &gt;
-            </button>
           </div>
+          <div class="event-image-placeholder" id="event-image-placeholder" role="img" aria-label="Bild saknas"></div>
+          <img class="event-image" id="event-image" alt="" hidden="hidden" />
+          <p class="event-average-rating" id="event-average-rating" hidden="hidden"></p>
+          <button class="review-link" id="show-review" type="button" hidden="hidden">
+            Läs recensioner &gt;
+          </button>
           <div class="review-details" id="review-details" hidden="hidden">
             <h3 class="music-review-heading" id="music-review-heading">Gästernas recensioner</h3>
             <p class="review-rating" id="review-rating"></p>
@@ -232,7 +232,7 @@
       </a>
     </nav>
 
-    <script src="menu.js?v=3" defer="defer"></script>
+    <script src="menu.js?v=5" defer="defer"></script>
   </h:body>
 </f:view>
 </html>

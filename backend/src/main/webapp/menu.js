@@ -209,6 +209,7 @@
     } catch (error) {
       eventSlots.fill(null);
       renderEvent();
+      eventAverageRating.hidden = false;
       eventAverageRating.textContent = error.message || "Uppträdandena kunde inte hämtas.";
     }
   }
@@ -236,11 +237,17 @@
 
   function renderEvent() {
     const event = eventSlots[selectedEvent];
+    // API:t anger lokal speltid i Sverige, även när besökaren är utomlands.
+    const now = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Stockholm" }).replace(" ", "T");
+    const started = event && event.startsAt <= now;
+    const hasReviews = started && Number(event.reviewCount) > 0;
+    if (!hasReviews) showingReview = false;
     const titles = ["FÖREGÅENDE UPPTRÄDANDE", "DAGENS LIVEBAND", "KOMMANDE UPPTRÄDANDE"];
     entertainmentTitle.textContent = showingReview ? "GÄSTERNAS RECENSIONER" : titles[selectedEvent];
     eventName.textContent = event ? event.bandName : "Inget uppträdande hittades";
     eventDate.textContent = event ? formatPerformanceDate(event.startsAt) : "Nya spelningar visas här när de lagts in.";
-    eventAverageRating.textContent = event ? musicAverageText(event) : "";
+    eventAverageRating.hidden = !started || showingReview;
+    eventAverageRating.textContent = started ? musicAverageText(event) : "";
     eventImage.hidden = !event || !event.imagePath;
     eventImagePlaceholder.hidden = Boolean(event && event.imagePath);
     eventImagePlaceholder.setAttribute("aria-label", event ? "Bild saknas för " + event.bandName : "Ingen uppträdandebild");
@@ -253,7 +260,7 @@
     }
     eventDetails.hidden = showingReview;
     reviewDetails.hidden = !showingReview;
-    showReview.hidden = !event || Number(event.reviewCount) === 0 || showingReview;
+    showReview.hidden = !hasReviews || showingReview;
     eventNavigation.hidden = false;
 
     eventButtons.forEach((button) => {
@@ -267,7 +274,7 @@
       }
     });
 
-    if (event) {
+    if (started) {
       musicReviewHeading.textContent = "Recensioner · " + event.bandName;
       musicReviewRating.textContent = musicAverageText(event);
       if (showingReview) loadMusicReviews(event);
@@ -330,7 +337,7 @@
     contactLabel.textContent = method === "email" ? "Din mejladress" : "Ditt telefonnummer";
     confirmationHint.textContent = method === "email"
       ? "Bekräftelse skickas via mejl"
-      : "Bekräftelse skickas via sms";
+      : "SMS simuleras. Inget SMS skickas.";
     updateBooking();
   }
 

@@ -1,6 +1,7 @@
 package miun.se.restaurang;
 
 import jakarta.annotation.Resource;
+import jakarta.inject.Inject;
 import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonNumber;
@@ -17,6 +18,8 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
+import miun.se.restaurang.notification.BookingConfirmationService;
+import miun.se.restaurang.notification.BookingConfirmationService.Booking;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -52,6 +55,9 @@ public class BokningResource {
     @Resource(lookup = "jdbc/database")
     private DataSource database;
 
+    @Inject
+    private BookingConfirmationService confirmations;
+
     @POST
     public Response create(JsonObject request) {
         if (request == null) throw error(400, "Bokningen saknas.");
@@ -71,7 +77,7 @@ public class BokningResource {
         if (date.equals(LocalDate.now()) && time.isBefore(LocalTime.now())) throw error(400, "Tiden har redan varit.");
         int guests = guests(request);
 
-        return run(connection -> {
+        JsonObject saved = run(connection -> {
             try (var statement = connection.prepareStatement("""
                     INSERT INTO bokningar (namn,epost,telefon,datum,tid,antal,meddelande)
                     VALUES (?,?,?,?,?,?,?)
@@ -86,10 +92,20 @@ public class BokningResource {
                 statement.executeUpdate();
                 try (var keys = statement.getGeneratedKeys()) {
                     keys.next();
-                    return Response.status(201).entity(find(connection, keys.getInt(1))).build();
+                    return find(connection, keys.getInt(1));
                 }
             }
         });
+
+        // Först nu är bokningen sparad och databasanslutningen stängd.
+        // Om Payara inte kan starta bakgrundsjobbet gäller bokningen ändå.
+        int id = saved.getInt("id");
+        try {
+            confirmations.schedule(new Booking(id, name, date, time, guests), email, phone);
+        } catch (RuntimeException failure) {
+            LOG.log(Level.WARNING, "Kunde inte köa bekräftelsen för bokning {0}.", id);
+        }
+        return Response.status(201).entity(saved).build();
     }
 
     /** Bokningar för ett datum (standard i dag), utom avbokade. */

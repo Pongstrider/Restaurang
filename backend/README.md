@@ -83,6 +83,87 @@ Byt sökvägen till `asadmin.bat` om Payara 7 är installerat på en annan plats
 
 Appen nås på `http://localhost:8080/restaurang/api/`.
 
+## Bokningsbekräftelser för Antons Skafferi
+
+Efter en lyckad `POST /api/bokningar` startar Payara bekräftelsen i bakgrunden.
+Om Brevo saknar konfiguration eller svarar med ett fel gäller bokningen ändå.
+Jobben sparas inte vid omstart och misslyckade utskick skickas inte om automatiskt.
+
+Använd kundsidans vanliga formulär på `/restaurang/#booking`. Bekräftelsen kräver
+ingen egen databasändring. Ordinarie bokning måste redan fungera med den
+befintliga tabellen `bokningar`. Med Brevo konfigurerat skickas mejlet automatiskt
+till adressen i formuläret. Telefonvalet ger endast ett simulerat SMS.
+
+### Demonstrera utan att skicka meddelanden
+
+Öppna `BookingConfirmationServiceTest` i IntelliJ och kör
+`demonstratesSimulatedSmsWithFictionalBooking`. Konsolen visar ett fiktivt SMS.
+Testet kräver varken Payara, databas eller Brevo. Med `SMS_DEMO=true` i Payaras
+miljö visas även SMS-texten i `glassfish/domains/domain1/logs/server.log` vid
+telefonbokningar. Använd bara demoläget lokalt. Namn och telefonnummer utelämnas.
+En bokning via hemsidan sparas alltid som en vanlig bokning, även i demoläget.
+
+### Prova hela bekräftelseflödet lokalt utan utskick
+
+`BookingConfirmationIT` kör Java-koden för bokningar med fiktiva uppgifter.
+Testet använder H2 i arbetsminnet och fångar mejlet innan något skickas.
+Det ansluter varken till MySQL eller Brevo. Payara behöver bara vara installerat.
+Kör i PowerShell från `backend` med sökvägen till din lokala Payara-installation.
+
+```powershell
+$env:JAVA_HOME = Split-Path -Parent (Split-Path -Parent (Get-Command javac).Source)
+$payara = 'C:\Payara\payara7'
+$m = "$payara\glassfish\modules"
+$testLibs = "$payara\h2db\bin\h2.jar,$m\jakarta.json.jar,$m\jersey-common.jar,$m\osgi-resource-locator.jar"
+.\mvnw.cmd "-Dmaven.compiler.release=17" "-Dmaven.test.additionalClasspath=$testLibs" "-Dtest=*Test,BookingConfirmationIT" test
+```
+
+Öppna `target/provbokning-mejl.html` och `target/provbokning-sms.txt` efter testet.
+Testerna simulerar också en saknad bokningstabell, en avvisad kö och ett nätverksfel.
+Felmeddelanden från de fallen är väntade. Kontrollera att Maven visar `BUILD SUCCESS`.
+
+### Aktivera riktiga mejl i lokal Payara 7
+
+1. I Brevo, öppna **Settings → Senders, Domains, IPs → Senders → Add a sender**.
+   Ange **Antons Skafferi** och verifiera din avsändaradress.
+2. Under **Settings → SMTP & API → API Keys & MCP → Generate API key**, välj
+   **Restricted** och **Transactional email → All**. Lämna övriga behörigheter på
+   **None**. Använd en API-nyckel, inte en SMTP-nyckel.
+3. Stoppa den lokala domänen `domain1` om den körs. Öppna **Terminal** i IntelliJ
+   och kör följande i PowerShell från `backend`. Anpassa sökvägen till Payara vid behov.
+   JDK 21 används för Payara 7 och Maven kompilerar appen för Java 17.
+
+```powershell
+$env:JAVA_HOME = Split-Path -Parent (Split-Path -Parent (Get-Command javac).Source)
+.\mvnw.cmd "-Dmaven.compiler.release=17" package
+```
+
+När bygget visar `BUILD SUCCESS`, starta domänen med följande kommandon.
+Nyckeln läses in med dold inmatning. Den sparas inte i kommandot eller i projektet.
+
+```powershell
+$asadmin = 'C:\Payara\payara7\glassfish\bin\asadmin.bat'
+$env:BREVO_SENDER_EMAIL = Read-Host 'Verifierad avsändaradress'
+$env:SMS_DEMO = 'true'
+$key = Read-Host 'Brevo API-nyckel' -AsSecureString
+try {
+    $env:BREVO_API_KEY = [System.Net.NetworkCredential]::new('', $key).Password
+    & $asadmin start-domain domain1
+} finally {
+    Remove-Item Env:BREVO_API_KEY -ErrorAction SilentlyContinue
+    $key.Dispose()
+}
+```
+
+När domänen har startat, driftsätt WAR-filen på gruppens vanliga sätt.
+Om poolen heter `MySQLPool` kan du köra `.\start-server.ps1 -Asadmin $asadmin`.
+Starta inte en andra server med **Run**. Miljövariablerna måste finnas när
+Payara startar. Upprepa startkommandona vid nästa start från en ny terminal.
+
+**Med giltig konfiguration skickar bokningar med mejladress riktiga mejl.**
+`SMS_DEMO` styr bara loggningen av simulerade SMS. Saknas en Brevo-variabel
+loggas en varning och inget mejl skickas.
+
 ## API-endpoints
 
 Inloggning sker utan token. `POST /auth/login` är endast för personalappen och `POST /auth/admin-login` endast för adminwebben. `GET /meny` och allt under `/public/` är publikt. Övriga endpoints kräver headern `Authorization: Bearer <token>`; allt under `/admin/` kräver dessutom ett aktivt konto med rollen `ADMIN`.

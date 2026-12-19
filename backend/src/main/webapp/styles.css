@@ -488,14 +488,14 @@ button {
 }
 
 .event-name {
-  margin: 32px 0 0;
+  margin: 0;
   font-size: clamp(25px, 2vw, 32px);
   font-weight: 400;
   letter-spacing: 0.08em;
 }
 
 .event-date {
-  margin: 22px 0 0;
+  margin: 10px 0 24px;
   color: #73685e;
   font-size: 16px;
 }
@@ -520,6 +520,7 @@ button {
   background: #c1a17a;
 }
 
+.review-link[hidden],
 .review-details[hidden],
 .event-details[hidden] {
   display: none;
